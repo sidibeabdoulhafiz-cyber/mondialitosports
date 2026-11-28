@@ -13,9 +13,12 @@
 <body class="min-h-screen bg-[#F6F7FB] dark:bg-zinc-900">
     @php
         $estAdmin = auth()->user()?->estAdmin();
-        $enAttente = $estAdmin ? \App\Models\Equipe::where('statut', 'en_attente')->count() : 0;
         $aVerifier = $estAdmin ? \App\Models\Paiement::where('statut', 'en_verification')->count() : 0;
-        $aSaisir = $estAdmin ? \App\Models\Fixture::whereIn('statut', ['planifie', 'encours'])->where('date_planifie', '<', now()->subHours(2))->count() : 0;
+        $courant = $estAdmin ? \App\Support\TournoiCourant::tournoi() : null;
+        $idCourant = $courant?->id ?? 0;
+        $enAttente = $estAdmin ? \App\Models\Equipe::where('tournoi_id', $idCourant)->where('statut', 'en_attente')->count() : 0;
+        $choixTournois = $estAdmin ? \App\Models\Tournoi::orderByDesc('date_debut')->get(['id', 'nom', 'statut']) : collect();
+        $aSaisir = $estAdmin ? \App\Models\Fixture::where('tournoi_id', $idCourant)->whereIn('statut', ['planifie', 'encours'])->where('date_planifie', '<', now()->subHours(2))->count() : 0;
     @endphp
 
     <flux:sidebar sticky collapsible="mobile"
@@ -40,17 +43,43 @@
                     Tableau de bord
                 </flux:sidebar.item>
 
-                <flux:sidebar.group heading="Compétition" class="mt-4">
-                    <flux:sidebar.item icon="trophy" :href="route('admin.tournois.index')" :current="request()->routeIs('admin.tournois.*')" wire:navigate>Tournois</flux:sidebar.item>
-                    <flux:sidebar.item icon="calendar-days" :href="route('admin.matchs.index')" :current="request()->routeIs('admin.matchs.*', 'admin.match.*')" wire:navigate
-                        :badge="$aSaisir ?: null" badge:color="amber">Matchs et résultats</flux:sidebar.item>
+                <flux:sidebar.item icon="trophy" :href="route('admin.tournois.index')" :current="request()->routeIs('admin.tournois.index')" wire:navigate>Tous les tournois</flux:sidebar.item>
+
+                {{-- Tournoi de travail : les pages ci-dessous s'ouvrent sur lui --}}
+                <div class="mt-4 rounded-xl bg-[#F3F5FC] p-2 dark:bg-zinc-900">
+                    <flux:dropdown position="bottom" align="start" class="w-full">
+                        <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white dark:hover:bg-zinc-800">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[11px] text-zinc-500">Tournoi en cours de gestion</span>
+                                <span class="block truncate text-sm font-semibold text-[#000A67] dark:text-white">{{ $courant?->nom ?? 'Aucun tournoi' }}</span>
+                            </span>
+                            <flux:icon name="chevron-up-down" class="size-4 shrink-0 text-zinc-400" />
+                        </button>
+                        <flux:menu class="max-h-80 overflow-y-auto">
+                            @foreach ($choixTournois as $t)
+                                <flux:menu.item :href="route('admin.tournoi-courant', $t)" :icon="$courant?->id === $t->id ? 'check' : null">
+                                    {{ $t->nom }}
+                                </flux:menu.item>
+                            @endforeach
+                            <flux:menu.separator />
+                            <flux:menu.item icon="plus" :href="route('admin.tournois.index', ['creer' => 1])">Créer un tournoi</flux:menu.item>
+                        </flux:menu>
+                    </flux:dropdown>
+
+                    <flux:sidebar.nav class="mt-1">
+                    @if ($courant)
+                        <flux:sidebar.item icon="squares-plus" :href="route('admin.tournois.detail', $courant)" :current="request()->routeIs('admin.tournois.detail')" wire:navigate>Vue d’ensemble</flux:sidebar.item>
+                    @endif
                     <flux:sidebar.item icon="user-group" :href="route('admin.equipe.index')" :current="request()->routeIs('admin.equipe.*')" wire:navigate
                         :badge="$enAttente ?: null" badge:color="blue">Équipes</flux:sidebar.item>
                     <flux:sidebar.item icon="user" :href="route('admin.joueurs.index')" :current="request()->routeIs('admin.joueurs.*', 'admin.joueur.*')" wire:navigate>Joueurs</flux:sidebar.item>
                     <flux:sidebar.item icon="squares-2x2" :href="route('admin.poule.index')" :current="request()->routeIs('admin.poule.*')" wire:navigate>Poules</flux:sidebar.item>
+                    <flux:sidebar.item icon="calendar-days" :href="route('admin.matchs.index')" :current="request()->routeIs('admin.matchs.*', 'admin.match.*')" wire:navigate
+                        :badge="$aSaisir ?: null" badge:color="amber">Matchs et résultats</flux:sidebar.item>
                     <flux:sidebar.item icon="list-bullet" :href="route('admin.classements.index')" :current="request()->routeIs('admin.classements.*')" wire:navigate>Classements</flux:sidebar.item>
                     <flux:sidebar.item icon="arrows-pointing-in" :href="route('admin.phases.index')" :current="request()->routeIs('admin.phases.*', 'admin.croisements.*')" wire:navigate>Phases finales</flux:sidebar.item>
-                </flux:sidebar.group>
+                    </flux:sidebar.nav>
+                </div>
 
                 <flux:sidebar.group heading="Ventes et licences" class="mt-4">
                     <flux:sidebar.item icon="banknotes" :href="route('admin.paiements')" :current="request()->routeIs('admin.paiements*')" wire:navigate

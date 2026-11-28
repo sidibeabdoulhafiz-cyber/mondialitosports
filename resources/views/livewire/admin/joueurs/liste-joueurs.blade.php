@@ -2,9 +2,9 @@
 
     {{-- HEADER --}}
     <div>
-        <flux:heading size="xl" class="font-bold">Gestion des joueurs</flux:heading>
+        <flux:heading size="xl" class="font-bold">Joueurs</flux:heading>
         <flux:text class="text-zinc-500 dark:text-zinc-400">
-            Gérez tous vos joueurs depuis cet espace
+            Les joueurs des équipes du tournoi. Leurs licences se créent dans « Licences ».
         </flux:text>
     </div>
 

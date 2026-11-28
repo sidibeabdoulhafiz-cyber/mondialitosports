@@ -120,6 +120,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // ══════════════════════════════════════════════════════
 Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(function () {
 
+    // Tournoi de travail (choisi dans le menu) : les pages Compétition s'ouvrent dessus
+    Route::get('/tournoi-courant/{tournoi}', function (\App\Models\Tournoi $tournoi) {
+        \App\Support\TournoiCourant::definir($tournoi->id);
+        $precedente = url()->previous();
+        $propre = preg_replace('/([?&])tournoi=\d+&?/', '$1', $precedente);
+
+        return redirect(rtrim($propre, '?&') ?: route('admin.tournois.detail', $tournoi));
+    })->name('admin.tournoi-courant');
+
     // Tournois
     Route::get('/tournois', ListeTournois::class)->name('admin.tournois.index');
     Route::get('/tournois/{tournoi}', DetailTournoi::class)->name('admin.tournois.detail');

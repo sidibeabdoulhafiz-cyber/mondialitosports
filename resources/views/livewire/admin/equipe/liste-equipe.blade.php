@@ -1,181 +1,79 @@
-<div class="p-6 space-y-6">
-
-    {{-- HEADER --}}
-    <div>
-        <flux:heading size="xl" class="font-bold">Gestion des equipes</flux:heading>
-        <flux:text class="text-zinc-500 dark:text-zinc-400">
-            Gérez tous vos equipe depuis cet espace
-        </flux:text>
+@php
+    $filtres = ['' => 'Toutes', 'en_attente' => 'À valider', 'approuve' => 'Inscrites', 'rejete' => 'Refusées'];
+@endphp
+<div class="space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <flux:heading size="xl">Équipes</flux:heading>
+            <flux:text class="mt-1">Les inscriptions en ligne arrivent ici « à valider » ; vérifiez le paiement avant d’inscrire.</flux:text>
+        </div>
+        <flux:button variant="primary" icon="plus" wire:click="ouvreModalCreation">Inscrire une équipe</flux:button>
     </div>
 
-    {{-- FILTRE + BOUTON --}}
-    <flux:card class="p-4">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="grid gap-3 sm:grid-cols-2">
+        <flux:select wire:model.live="tournoi_id" label="Tournoi">
+            @foreach ($tournois as $t)
+                <option value="{{ $t->id }}">{{ $t->nom }}</option>
+            @endforeach
+        </flux:select>
+        <flux:input wire:model.live.debounce.300ms="recherche" label="Rechercher" icon="magnifying-glass" placeholder="Nom de l’équipe" />
+    </div>
 
-            <flux:button icon="plus" wire:click="ouvreModalCreation">
-                Inscrire une equipe
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
+        @foreach ($filtres as $cle => $libelle)
+            @php $n = $cle === '' ? $compteurs->sum() : ($compteurs[$cle] ?? 0); @endphp
+            <flux:button size="sm" :variant="$statut === $cle ? 'primary' : 'outline'" wire:click="filtrer('{{ $cle }}')">
+                {{ $libelle }} <span class="ml-1 tabular-nums opacity-70">{{ $n }}</span>
             </flux:button>
+        @endforeach
+    </div>
 
-            <div class="w-full md:w-1/3">
-                <flux:select wire:model.live="statut" label="Filtrer par statut">
-                    <option value="">Tout</option>
-                    <option value="en_attente">En attente</option>
-                    <option value="approuve">Approuver</option>
-                    <option value="rejete">Rejeter</option>
-                </flux:select>
+    <flux:card class="p-0">
+        @forelse ($equipes as $e)
+            @php $p = $e->paiements->sortByDesc('id')->first(); $st = $e->statut->value; @endphp
+            <div class="flex flex-wrap items-center gap-3 border-b border-zinc-100 px-4 py-3 last:border-0 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50" wire:key="eq-{{ $e->id }}">
+                <x-ms.equipe-logo :equipe="$e" taille="sm" />
+                <button type="button" wire:click="voir({{ $e->id }})" class="min-w-0 flex-1 text-left">
+                    <p class="truncate text-sm font-semibold hover:underline">{{ $e->nom }}</p>
+                    <p class="truncate text-xs text-zinc-500">
+                        {{ $e->userPresident?->name ?? 'Sans président' }} · {{ $e->ville?->nom ?? '—' }} · {{ $e->joueurs_count }} joueur{{ $e->joueurs_count > 1 ? 's' : '' }}@if ($e->poule) · {{ $e->poule->nom }}@endif
+                    </p>
+                </button>
+                @if ($p)
+                    <flux:badge size="sm" :color="['valide' => 'green', 'en_verification' => 'blue', 'refuse' => 'amber'][$p->statut->value] ?? 'zinc'">Paiement : {{ mb_strtolower($p->statut->label()) }}</flux:badge>
+                @endif
+                @if ($st === 'en_attente')
+                    <flux:button size="sm" variant="primary" wire:click="changerStatut({{ $e->id }}, 'approuve')"
+                        :wire:confirm="$p && $p->statut->value !== 'valide' ? 'Le paiement n’est pas validé. Inscrire quand même cette équipe ?' : null">Inscrire</flux:button>
+                @else
+                    <flux:badge size="sm" :color="$st === 'approuve' ? 'green' : 'red'">{{ $st === 'approuve' ? 'Inscrite' : 'Refusée' }}</flux:badge>
+                @endif
+                <flux:dropdown align="end">
+                    <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" aria-label="Autres actions" />
+                    <flux:menu>
+                        <flux:menu.item icon="eye" wire:click="voir({{ $e->id }})">Fiche et joueurs</flux:menu.item>
+                        <flux:menu.item icon="pencil" wire:click="edit({{ $e->id }})">Modifier</flux:menu.item>
+                        <flux:menu.separator />
+                        @if ($st !== 'approuve')<flux:menu.item icon="check-badge" wire:click="changerStatut({{ $e->id }}, 'approuve')">Inscrire</flux:menu.item>@endif
+                        @if ($st !== 'en_attente')<flux:menu.item icon="clock" wire:click="changerStatut({{ $e->id }}, 'en_attente')">Remettre en attente</flux:menu.item>@endif
+                        @if ($st !== 'rejete')<flux:menu.item icon="x-circle" wire:click="changerStatut({{ $e->id }}, 'rejete')" wire:confirm="Refuser l’inscription de {{ $e->nom }} ?">Refuser</flux:menu.item>@endif
+                        <flux:menu.separator />
+                        <flux:menu.item icon="trash" variant="danger" wire:click="supprimer({{ $e->id }})" wire:confirm="Supprimer {{ $e->nom }} et ses joueurs ?">Supprimer</flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
             </div>
-
-        </div>
+        @empty
+            <div class="px-4 py-14 text-center">
+                <flux:icon name="user-group" class="mx-auto mb-3 size-10 text-zinc-300" />
+                <flux:heading>Aucune équipe dans cette liste</flux:heading>
+                <flux:text class="mt-1">Les équipes s’inscrivent en ligne quand le tournoi a ses inscriptions ouvertes, ou vous pouvez les inscrire ici.</flux:text>
+            </div>
+        @endforelse
     </flux:card>
 
-    {{-- TABLE --}}
-    <flux:card>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left">
-                <thead class="border-b border-zinc-200 dark:border-zinc-700">
-                    <tr class="text-sm text-zinc-500">
-                        <th class="py-3 px-2">Nom</th>
-                        <th class="py-3 px-2">President</th>
-                        <th class="py-3 px-2">Inscription</th>
-                        <th class="py-3 px-2">Ville</th>
-                        <th class="py-3 px-2">Tournoi</th>
-                        <th class="py-3 px-2">Statut</th>
-                        <th class="py-3 px-2 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
+    @if ($equipes->hasPages())
+        {{ $equipes->links() }}
+    @endif
 
-                    @forelse($equipes as $equipe)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
-
-                            {{-- NOM --}}
-                            <td class="py-3 px-2">
-                                <div class="flex items-center gap-3">
-                                    @if ($equipe->logo)
-                                        <img src="{{ asset('storage/' . $equipe->logo) }}"
-                                            class="w-8 h-8 rounded-lg object-cover">
-                                    @else
-                                        <div
-                                            class="w-8 h-8 bg-orange-100 dark:bg-orange-500/20
-                                                rounded-lg flex items-center justify-center">
-                                            <flux:icon name="user-group" class="w-4 h-4 text-orange-500" />
-                                        </div>
-                                    @endif
-                                    <div>
-                                        <p class="font-semibold text-sm text-zinc-800 dark:text-white">
-                                            {{ $equipe->nom }}
-                                        </p>
-                                        <p class="text-xs text-zinc-400">
-                                            Inscrite le {{ $equipe->created_at?->format('d/m/Y') }}
-                                        </p>
-                                    
-                                    </div>
-                                </div>
-                            </td>
-
-                            {{-- President --}}
-                            <td class="py-3 px-2 text-sm text-zinc-600 dark:text-zinc-300">
-                                {{ $equipe->userPresident->name ?? '—' }}
-                            </td>
-                            {{-- frais --}}
-                            <td class="py-3 px-2 text-sm text-zinc-600 dark:text-zinc-300">
-                                {{ $equipe->tournoi->frais_inscription . ' FCFA' ?? '—' }}
-                            </td>
-
-                            {{-- VILLE --}}
-                            <td class="py-3 px-2 text-sm text-zinc-600 dark:text-zinc-300">
-                                {{ $equipe->ville?->nom ?? '—' }}
-                            </td>
-
-                            {{-- TOURNOI --}}
-                            <td class="py-3 px-2 text-sm text-zinc-600 dark:text-zinc-300">
-                                {{ $equipe->tournoi?->nom ?? '—' }}
-                            </td>
-
-
-                            {{-- STATUT --}}
-                            <td class="py-3 px-2">
-                                <flux:badge
-                                    :color="match($equipe->statut->value ?? '') {
-                                    'approuve'  => 'green',
-                                    'en_attente' => 'blue',
-                                    'rejete'=> 'red',
-                                    default => 'zinc'
-                                    }">
-                                    {{ $equipe->statut_label }}
-                                </flux:badge>
-                            </td>
-
-                            {{-- ACTIONS --}}
-                            <td class="py-3 px-2 text-right">
-                                <div class="flex items-center justify-end gap-1">
-
-                                    <flux:button size="sm" variant="ghost" icon="eye"
-                                        wire:click="voir({{ $equipe->id }})">
-                                        Voir
-                                    </flux:button>
-
-                                    <flux:button size="sm" variant="ghost" icon="pencil"
-                                        wire:click="edit({{ $equipe->id }})">
-                                        Modifier
-                                    </flux:button>
-
-                                    <flux:dropdown>
-                                        <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" />
-                                        <flux:menu>
-
-                                            <flux:menu.item icon="check-badge"
-                                                wire:click="changerStatut({{ $equipe->id }}, 'approuve')">
-                                                Approuve l'equipe
-                                            </flux:menu.item>
-
-                                            <flux:menu.item icon="stop"
-                                                wire:click="changerStatut({{ $equipe->id }}, 'en_attente')">
-                                                Mettre l'equipe en attente
-                                            </flux:menu.item>
-
-                                            <flux:menu.item icon="x-circle"
-                                                wire:click="changerStatut({{ $equipe->id }}, 'rejete')">
-                                                Rejeter l'equipe
-                                            </flux:menu.item>
-
-                                            <flux:menu.separator />
-                                            <flux:menu.item icon="trash" variant="danger"
-                                                wire:click="supprimer({{ $equipe->id }})"
-                                                wire:confirm="Supprimer ce equipe ? Action irréversible.">
-                                                Supprimer
-                                            </flux:menu.item>
-                                        </flux:menu>
-                                    </flux:dropdown>
-
-                                </div>
-                            </td>
-
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="py-12 text-center">
-                                <flux:icon name="user-group" class="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-                                <flux:text class="text-zinc-400">
-                                    Aucune equipe trouvée
-                                </flux:text>
-                            </td>
-                        </tr>
-                    @endforelse
-
-                </tbody>
-            </table>
-        </div>
-
-        {{-- PAGINATION --}}
-        @if ($equipes->hasPages())
-            <div class="mt-4 px-2">
-                {{ $equipes->links() }}
-            </div>
-        @endif
-
-    </flux:card>
-
-    {{-- MODAL CRÉATION --}}
     <livewire:admin.equipes.create-equipe />
 </div>

@@ -30,9 +30,8 @@ class GestionPhases extends Component
     {
         $this->equipesQualifiees = collect();
 
-        $tournoiActif = Tournoi::where('statut', 'en_cours')->first();
-        $this->tournoi_id = $tournoiActif?->id;
-        $this->tournois = Tournoi::all();
+        $this->tournoi_id = \App\Support\TournoiCourant::id();
+        $this->tournois = Tournoi::orderByDesc('date_debut')->get();
 
         if ($this->tournoi_id) {
             $this->tournoiSelectionne = Tournoi::with('equipes', 'poules.classements.equipe', 'classements')
@@ -109,6 +108,7 @@ class GestionPhases extends Component
 
     public function updatedTournoiId()
     {
+        \App\Support\TournoiCourant::definir((int) $this->tournoi_id);
         if (!$this->tournoi_id) {
             $this->tournoiSelectionne = null;
             $this->equipesQualifiees = [];

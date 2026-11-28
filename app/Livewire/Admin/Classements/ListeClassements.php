@@ -13,14 +13,13 @@ class ListeClassements extends Component
 
     public function mount()
     {
-        $this->tournois = Tournoi::all();
-        $tournoiActif =Tournoi::where('statut', 'en_cours')->first();
-        $this->tournoi_id = $tournoiActif ? $tournoiActif->id : null;
+        $this->tournois = Tournoi::orderByDesc('date_debut')->get();
+        $this->tournoi_id = \App\Support\TournoiCourant::id();
     }
 
     public function updatedTournoiId()
     {
-        //je viens
+        \App\Support\TournoiCourant::definir((int) $this->tournoi_id);
     }
 
     public function render()

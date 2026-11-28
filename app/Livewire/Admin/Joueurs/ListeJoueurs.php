@@ -26,8 +26,9 @@ class ListeJoueurs extends Component
 
     public function mount()
     {
-        $this->tournois = Tournoi::all();
-        $this->equipes = [];
+        $this->tournois = Tournoi::orderByDesc('date_debut')->get();
+        $this->tournoi_id = \App\Support\TournoiCourant::id();
+        $this->equipes = $this->tournoi_id ? Equipe::where('tournoi_id', $this->tournoi_id)->orderBy('nom')->get() : [];
     }
 
 
@@ -51,7 +52,8 @@ class ListeJoueurs extends Component
     public function updatedTournoiId()
     {
         $this->equipe_id = '';
-        $this->equipes = Equipe::where('tournoi_id', $this->tournoi_id)->get();
+        \App\Support\TournoiCourant::definir((int) $this->tournoi_id);
+        $this->equipes = Equipe::where('tournoi_id', $this->tournoi_id)->orderBy('nom')->get();
         $this->resetPage();
     }
 

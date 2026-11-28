@@ -39,9 +39,10 @@ new class extends Component {
     }
 
     #[On('open-modal-equipe')]
-    public function ouvrirModal()
+    public function ouvrirModal($tournoi = null)
     {
         $this->resetFields();
+        $this->tournoiId = $tournoi ?: \App\Support\TournoiCourant::id();   // pré-rempli avec le tournoi en cours de gestion
         $this->isEdit = false;
         Flux::modal('modal-equipe')->show();
     }
@@ -70,8 +71,8 @@ new class extends Component {
             'tournoiId' => 'required|exists:tournois,id',
             'villeId' => 'required|exists:villes,id',
             'presidentId' => 'nullable|exists:users,id',
-            'logo' => 'nullable',
-        ]);
+            'logo' => $this->logo instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile ? 'image|max:2048' : 'nullable',
+        ], ['logo.image' => 'Le logo doit être une image (JPG, PNG…).', 'logo.max' => 'Le logo ne doit pas dépasser 2 Mo.']);
 
         if ($this->isEdit) {
             $equipe = Equipe::findOrFail($this->equipeId);

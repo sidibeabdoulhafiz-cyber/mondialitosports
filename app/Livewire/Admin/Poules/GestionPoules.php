@@ -24,16 +24,10 @@ class GestionPoules extends Component
 
     public function mount()
     {
-        $this->tournois = Tournoi::all();
-        $tournoiActif = Tournoi::where('statut', 'en_cours')->first();
-        $this->tournoi_id = $tournoiActif ? $tournoiActif->id : null;
-        if ($tournoiActif) {
-            $this->poules     = Poule::where('tournoi_id', $this->tournoi_id)
-                ->with('equipes.ville')
-                ->get();
-        }
-
+        $this->tournois = Tournoi::orderByDesc('date_debut')->get();
+        $this->tournoi_id = \App\Support\TournoiCourant::id();
         $this->poules = collect();
+        $this->updatedTournoiId();   // charge les poules du tournoi de travail dès l'ouverture
     }
 
     public function resetFields()
@@ -49,6 +43,7 @@ class GestionPoules extends Component
             return $this->resetFields();
         }
 
+        \App\Support\TournoiCourant::definir((int) $this->tournoi_id);
         $tournoi = Tournoi::with('equipes')->findOrFail($this->tournoi_id);
         $this->nomTournoi = $tournoi->nom;
         $this->nbrEquipe  = $tournoi->equipes->count();

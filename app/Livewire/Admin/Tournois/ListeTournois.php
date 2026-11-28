@@ -12,7 +12,8 @@ use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 
-#[Layout('layouts::app')] // On indique à Livewire d'utiliser le layout Flux
+#[Layout('layouts::app')]
+#[\Livewire\Attributes\Title('Tournois')]
 
 class ListeTournois extends Component
 {
@@ -60,24 +61,35 @@ class ListeTournois extends Component
         $this->dispatch('ouvrir-modal-edit', id: $id);
         $this->isEdit = true;
     }
-    //changement de statut
+    public function mount(): void
+    {
+        if (request()->boolean('creer')) {
+            $this->ouvrirModal();
+        }
+    }
+
+    public function filtrer(string $statut): void
+    {
+        $this->statut = in_array($statut, ['', 'brouillon', 'ouvert', 'en_cours', 'termine'], true) ? $statut : '';
+        $this->resetPage();
+    }
+
+    /** Changement de statut, avec un message qui dit ce que cela change sur le site. */
     public function changerStatut(Tournoi $tournoi, string $statut): void
     {
         if ($tournoi->statut->value === $statut) {
-            Flux::toast(
-                heading: 'Erreur',
-                text: 'Statut déjà actif',
-                variant: 'danger'
-            );
-        } else {
-            $tournoi->changerStatut($statut);
+            Flux::toast(text: 'Le tournoi a déjà ce statut.');
 
-            Flux::toast(
-                heading: 'success',
-                text: 'Statut du tournoi modifié avec succès',
-                variant: 'success'
-            );
+            return;
         }
+        $tournoi->changerStatut($statut);
+        Flux::toast(variant: 'success', text: match ($statut) {
+            'ouvert' => $tournoi->nom.' : inscriptions ouvertes, le tournoi est visible sur le site.',
+            'en_cours' => $tournoi->nom.' a démarré.',
+            'termine' => $tournoi->nom.' est terminé : résultats et classements restent consultables.',
+            'brouillon' => $tournoi->nom.' est repassé en brouillon : il n’est plus visible sur le site.',
+            default => 'Statut modifié.',
+        });
     }
 
     // Sauvegarder
@@ -148,9 +160,16 @@ class ListeTournois extends Component
         \Flux\Flux::toast(variant: 'success', text: $t->nom.' est maintenant le tournoi actif du site.');
     }
 
+    /** Suppression seulement d'un tournoi vide : un tournoi joué ou payé se garde (statut « Terminé »). */
     public function supprimer(Tournoi $tournoi)
     {
+        if ($tournoi->equipes()->exists() || $tournoi->fixtures()->exists()) {
+            Flux::toast(variant: 'danger', text: 'Ce tournoi a déjà des équipes ou des matchs : il ne peut pas être supprimé. Passez-le en « Terminé » pour l’archiver.');
+
+            return;
+        }
         $tournoi->delete();
+        Flux::toast(text: 'Tournoi supprimé.');
     }
 
     public function voir(int $id): void
@@ -162,18 +181,24 @@ class ListeTournois extends Component
     #[On('tournoi-cree-ou-modifier')]
     public function render()
     {
-        $tournois = Tournoi::with(['ville'])
-            ->withCount('equipes')
-            ->when(
-                $this->statut,
-                fn($q) => $q->where('statut', $this->statut)
-            )
-            ->latest()
-            ->paginate(10);
+        $tournois = Tournoi::with(['ville', 'typeTournoi'])
+            ->withCount([
+                'equipes as approuvees' => fn ($q) => $q->where('statut', 'approuve'),
+                'equipes as en_attente' => fn ($q) => $q->where('statut', 'en_attente'),
+                'fixtures as matchs',
+                'fixtures as joues' => fn ($q) => $q->where('statut', 'termine'),
+            ])
+            ->when($this->statut, fn ($q) => $q->where('statut', $this->statut))
+            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 when 'brouillon' then 2 else 3 end")
+            ->orderByDesc('date_debut')
+            ->paginate(12);
 
-        return view(
-            'livewire.admin.tournois.liste-tournois',
-            compact('tournois')
-        );
+        $compteurs = Tournoi::selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
+
+        return view('livewire.admin.tournois.liste-tournois', [
+            'tournois' => $tournois,
+            'compteurs' => $compteurs,
+            'courant' => \App\Support\TournoiCourant::id(),
+        ]);
     }
 }

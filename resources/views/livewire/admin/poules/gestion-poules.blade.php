@@ -2,9 +2,9 @@
 
     {{-- HEADER --}}
     <div>
-        <flux:heading size="xl" class="font-bold">Phase de Groupes & Tirage</flux:heading>
+        <flux:heading size="xl" class="font-bold">Poules et tirage</flux:heading>
         <flux:text class="text-zinc-500 dark:text-zinc-400">
-            Gérez les poules et générez les matchs automatiquement
+            Placez les équipes dans les poules (à la main ou par tirage), puis générez tous les matchs de poule en une fois.
         </flux:text>
     </div>
 
@@ -36,13 +36,13 @@
                 {{-- Vider --}}
                 <flux:button icon="trash" wire:click="deleteEquipePouleConfirmation"
                     variant="danger">
-                    Vider
+                    Vider les poules
                 </flux:button>
 
                 {{-- Générer matchs --}}
                 <flux:button icon="calendar-days" wire:click="confirmerGenerationMatchs"
                     style="background-color: #FEF503; color: #000A67; font-weight: bold;">
-                    Générer matchs
+                    Générer les matchs
                 </flux:button>
             </div>
 
@@ -277,7 +277,7 @@
                 </flux:button>
                 <flux:button variant="danger" class="flex-1"
                     wire:click="supprimerEquipesPoule">
-                    Vider
+                    Vider les poules
                 </flux:button>
             </div>
         </div>

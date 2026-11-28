@@ -233,6 +233,30 @@ Liens ajoutés : pieds de page, bloc « Billets et votes » sur la page du tourn
 - Pied de page : Facebook, Instagram, TikTok en icônes rondes (survol jaune), nom lu par les lecteurs d’écran et affiché au survol ; un réseau sans adresse dans le `.env` n’apparaît pas. Composant `<x-ms.icone-reseau nom="…">`.
 - Tests : 69/69.
 
+### 29/11/2026 — Audit général (livré dans le lot 10)
+Méthode : 74 tests ; migrations + données de démo sur **MariaDB** (équivalent du MySQL de LWS) ; navigation automatique de 101 pages (visiteur, client, admin) avec relevé des codes HTTP, des erreurs JavaScript et des liens internes ; revue sécurité (sorties non échappées, envois de fichiers, .env de production) ; état du dépôt sur le PC (lots 1 à 9 installés et envoyés sur GitHub).
+Corrigés :
+- **Classement de poule** : il n'était recalculé qu'à la saisie d'un but ou d'un carton ; un match passé à « terminé » (surtout un 0-0) n'était pas compté. Désormais recalculé automatiquement à chaque changement de statut ou de score d'un match de poule, et à sa suppression.
+- **Feuille de match** : une minute **inventée au hasard** était enregistrée quand le champ restait vide → minute laissée vide ; validation (buteur obligatoire, minute 0-130, type) ; seuls les joueurs des deux équipes du match peuvent marquer ou être sanctionnés.
+- **Phases finales** : le bouton « Supprimer les croisements » ne faisait rien (erreur JavaScript) → corrigé, avec confirmation.
+- **Envois de fichiers admin** (photo de joueur, logo d'équipe, logo de tournoi) : contrôle « image, 2 Mo maximum » ajouté (un fichier quelconque pouvait être déposé dans le dossier public).
+- **Polices** : l'admin et les pages de connexion chargeaient des polices depuis Google/Bunny (lent, dépendance extérieure) → DM Sans embarquée partout.
+- Fichiers inutiles du kit de départ retirés (`welcome.blade.php`, `layouts/app/header.blade.php` avec liens vers la doc Laravel).
+Vérifié sans anomalie : toutes les pages publiques et admin (200), accès refusés là où il faut (403/404), aucune erreur dans les journaux, sitemap/robots, paiement → billets → contrôle sur MariaDB.
+Tests : **74/74**.
+
+### 29/11/2026 — Lot 11 : ergonomie du back-office (tournois)
+Retour utilisateur : « l’ergonomie n’est pas au rendez-vous dans le backend, surtout au niveau des tournois ».
+Problèmes constatés : chaque page Compétition redemandait le tournoi (et prenait par défaut un « en cours » au hasard) ; page Poules vide à l’ouverture (bug) ; aucune indication de l’ordre des étapes ; colonne « Actions » vide dans le détail ; liste des équipes tous tournois mélangés avec une colonne « Inscription : FCFA » vide ; tableau des matchs illisible (colonnes écrasées, actions coupées), alerte rouge à chaque ouverture, bouton « Terminé les matchs » qui ouvrait « Nouveau match » ; pagination en anglais ; titres sans accents.
+Changements :
+- **Tournoi en cours de gestion** (`App\Support\TournoiCourant`, session) : choisi dans le menu (liste déroulante), ou automatiquement en ouvrant un tournoi ; Équipes, Joueurs, Poules, Matchs, Classements, Phases finales s’ouvrent dessus (et `?tournoi=ID` dans les liens). Menu Compétition réordonné dans l’ordre du travail ; pastilles « à valider » / « à saisir » limitées à ce tournoi.
+- **Liste des tournois** : une fiche par tournoi (signature d’appartenance, statut, « Tournoi actif du site »), avancement (équipes, à valider, matchs joués + barre), bouton « Gérer », menu ⋯ qui ne propose que les changements de statut possibles ; filtres avec compteurs ; suppression refusée si le tournoi a des équipes ou des matchs.
+- **Vue d’ensemble d’un tournoi** : 6 étapes (paramétrage, inscriptions, poules et tirage, matchs de poule, phase finale, clôture) avec état, chiffres et bouton vers l’outil ; « Étape actuelle » mise en évidence ; résultats à saisir, prochains matchs, inscriptions à valider (Inscrire / Refuser, alerte si le paiement n’est pas validé) ; onglets Équipes, Matchs (par phase), Classement.
+- **Matchs et résultats** : ordre de travail (en cours, à jouer, joués) ; ligne compacte (date, rencontre, score, poule/terrain) ; bouton « Score » ; filtres par statut avec compteurs ; bandeau discret pour les matchs commencés depuis plus de 2 h ; « Terminer » demande confirmation du score ; « Reporter » ajouté ; mise en page empilée sur téléphone.
+- **Équipes** : filtre par tournoi + recherche + statut avec compteurs ; statut du paiement visible ; « Inscrire » en un clic ; suppression refusée si l’équipe a des matchs ; création pré-remplie avec le tournoi en cours.
+- Poules : chargées dès l’ouverture ; libellés clarifiés. Pagination en français.
+Tests : `tests/Feature/ErgonomieAdminTest.php` → **79/79**.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave, nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines), photo du fondateur.
