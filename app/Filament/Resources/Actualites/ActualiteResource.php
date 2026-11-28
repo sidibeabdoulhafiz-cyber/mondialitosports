@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Actualites;
 
+use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Actualites\Pages\CreateActualite;
 use App\Filament\Resources\Actualites\Pages\EditActualite;
 use App\Filament\Resources\Actualites\Pages\ListActualites;
@@ -11,7 +12,6 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\MarkdownEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -73,8 +73,7 @@ class ActualiteResource extends Resource
                         ->dehydrateStateUsing(fn ($state) => Actualite::normaliserMotsCles($state)),
                 ]),
                 Section::make('Image')->schema([
-                    FileUpload::make('image')->hiddenLabel()->image()->disk('public')->directory('actualites')->maxSize(2048)
-                        ->imageEditor()->imageAspectRatio('16:9')->automaticallyResizeImagesToWidth('1600'),
+                    ChampImage::paysage('image', 'actualites')->hiddenLabel(),
                 ]),
             ]),
         ]);

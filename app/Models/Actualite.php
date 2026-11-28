@@ -8,6 +8,11 @@ use Illuminate\Support\Str;
 
 class Actualite extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['image'];
+
     protected $fillable = [
         'user_id',
         'titre',
@@ -43,6 +48,13 @@ class Actualite extends Model
             $a->mots_cles = static::normaliserMotsCles($a->mots_cles);
             if ($a->est_publie && ! $a->published_at) {
                 $a->published_at = now();
+            }
+        });
+
+        // Alerte : nouvel article (publication différée : voir la commande push:articles-programmes)
+        static::saved(function (Actualite $a) {
+            if ($a->est_publie && ($a->wasRecentlyCreated || $a->wasChanged(['est_publie', 'published_at']))) {
+                \App\Events\ActualitePubliee::dispatch($a);
             }
         });
     }

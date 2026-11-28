@@ -52,7 +52,8 @@
             </div>
             <label class="block">
                 <span class="text-sm font-semibold">Logo (facultatif)</span>
-                <input type="file" wire:model="logo" accept="image/*" class="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ms-ciel file:px-4 file:py-2 file:font-semibold file:text-ms-navy">
+                <input type="file" wire:model="logo" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp" class="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ms-ciel file:px-4 file:py-2 file:font-semibold file:text-ms-navy">
+                <p class="mt-1 text-xs text-ms-gris">JPG, PNG, WebP, GIF, AVIF ou BMP, 3 Mo au plus.</p>
                 @error('logo')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
             </label>
             <label class="flex items-start gap-3 text-sm">

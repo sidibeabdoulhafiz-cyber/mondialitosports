@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VoteCandidat extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['photo'];
+
     protected $fillable = ['vote_id', 'nom', 'precision', 'photo', 'ordre'];
 
     public function vote(): BelongsTo

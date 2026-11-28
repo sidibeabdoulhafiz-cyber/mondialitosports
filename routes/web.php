@@ -81,6 +81,14 @@ Route::get('/annonce/{annonce}', function (\App\Models\Annonce $annonce) {
     return redirect()->away($annonce->lien);
 })->middleware('throttle:30,1')->name('annonces.clic');
 
+// Notifications Web Push : abonnement d'un navigateur (visiteur ou compte), sans inscription obligatoire
+Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\AbonnementPushController::class)->group(function () {
+    Route::post('/notifications/abonnement', 'enregistrer')->name('push.abonnement');
+    Route::post('/notifications/abonnement/etat', 'etat')->name('push.etat');
+    Route::delete('/notifications/abonnement', 'supprimer')->name('push.desabonnement');
+    Route::post('/notifications/renouveler', 'renouveler')->name('push.renouveler');
+});
+
 // ══════════════════════════════════════════════════════
 // APRÈS CONNEXION
 // Les administrateurs vont au tableau de bord ; les autres comptes reviennent sur le site.

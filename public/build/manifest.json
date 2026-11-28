@@ -1,6 +1,6 @@
 {
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-BKCJoote.js",
+    "file": "assets/browser-CE7vuPtI.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-OCEZwSNB.css",
+    "file": "assets/app-DjnYk1bd.css",
     "name": "app",
     "names": [
       "app.css"
@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DM8O7Oqu.js",
+    "file": "assets/app-CSfpnIyk.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

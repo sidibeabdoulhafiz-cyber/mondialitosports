@@ -16,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Notifications : Web Push standard (VAPID). Remplaçable par un transport Firebase plus tard.
+        $this->app->bind(\App\Contracts\EnvoiPush::class, \App\Services\Push\EnvoiWebPush::class);
     }
 
     /**
@@ -25,8 +26,19 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Envoi des e-mails par l'API de Brevo (MAIL_MAILER=brevo ou failover)
+        \Illuminate\Support\Facades\Mail::extend('brevo', fn (array $config) => (new \Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory(null, \Symfony\Component\HttpClient\HttpClient::create(['timeout' => 15])))
+            ->create(new \Symfony\Component\Mailer\Transport\Dsn('brevo+api', 'default', (string) ($config['key'] ?? ''))));
         Schema::defaultStringLength(191);
         \App\Support\Parametres::appliquer();   // réglages saisis dans l'administration (Wave, réseaux, contacts)
+
+        // Images envoyées : adresse construite sur le site réellement ouvert (et non sur APP_URL).
+        // Sinon, si APP_URL vaut http://localhost alors qu'on travaille sur http://127.0.0.1:8000, les images
+        // existantes restent « en chargement » dans le back-office et ne peuvent être ni retirées ni remplacées.
+        if (! $this->app->runningInConsole()) {
+            config(['filesystems.disks.public.url' => request()->getSchemeAndHttpHost().'/storage']);
+        }
     }
 
     /**

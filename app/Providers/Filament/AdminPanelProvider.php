@@ -76,6 +76,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Compétition'),
                 NavigationGroup::make('Ventes et licences'),
                 NavigationGroup::make('Site public'),
+                NavigationGroup::make('Notifications'),
                 NavigationGroup::make('Réglages'),
             ])
             ->navigationItems([

@@ -21,4 +21,18 @@ return [
         'YouTube' => env('MONDIALITO_YOUTUBE'),
         'X' => env('MONDIALITO_X'),
     ],
+
+    // Notifications Web Push (standard VAPID, sans Firebase). Clés créées par « php artisan push:cles ».
+    // Ne changez jamais les clés une fois en ligne : les abonnements existants deviendraient inutilisables.
+    'push' => [
+        'cle_publique' => env('VAPID_PUBLIC_KEY'),
+        'cle_privee' => env('VAPID_PRIVATE_KEY'),
+        'contact' => env('VAPID_SUBJECT', 'mailto:'.env('MONDIALITO_EMAIL', 'mondialitosports@gmail.com')),
+        // Envois automatiques (réglables dans Admin → Paramètres)
+        'auto' => [
+            'actualites' => true,
+            'matchs' => true,
+            'tournois' => true,
+        ],
+    ],
 ];

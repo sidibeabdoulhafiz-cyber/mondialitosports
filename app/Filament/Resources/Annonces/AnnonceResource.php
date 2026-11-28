@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Annonces;
 
+use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Annonces\Pages\ManageAnnonces;
 use App\Models\Annonce;
 use BackedEnum;
@@ -9,7 +10,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -48,7 +48,7 @@ class AnnonceResource extends Resource
             DatePicker::make('fin_at')->label('Au')->native(false)->displayFormat('d/m/Y')->afterOrEqual('debut_at'),
             TextInput::make('ordre')->numeric()->default(0)->minValue(0),
             Toggle::make('est_active')->label('Active')->default(true)->inline(false),
-            FileUpload::make('image')->image()->disk('public')->directory('annonces')->maxSize(2048)->imageEditor()->columnSpanFull(),
+            ChampImage::paysage('image', 'annonces')->columnSpanFull(),
         ]);
     }
 

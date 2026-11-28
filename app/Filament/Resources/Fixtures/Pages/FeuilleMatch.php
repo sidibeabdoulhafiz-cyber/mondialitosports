@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Fixtures\Pages;
 
+use App\Filament\Support\ChampImage;
 use App\Enums\StatutFixture;
 use App\Filament\Resources\Fixtures\FixtureResource;
 use App\Models\Fixture;
 use App\Models\Joueur;
 use App\Services\FeuilleMatchService;
 use Filament\Actions\Action;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
@@ -81,7 +81,7 @@ class FeuilleMatch extends Page
             $statut('rouvrir', 'Rouvrir le match', 'encours', Heroicon::OutlinedArrowUturnLeft, 'gray', 'Le match repasse « en cours » pour corriger la feuille ; il ne compte plus au classement tant qu’il n’est pas terminé.'),
             Action::make('image')->label('Image')->icon(Heroicon::OutlinedPhoto)->color('gray')
                 ->fillForm(fn () => ['image' => $this->record->image])
-                ->schema([FileUpload::make('image')->label('Affiche ou photo du match')->image()->disk('public')->directory('matchs')->imageEditor()->maxSize(4096)])
+                ->schema([ChampImage::paysage('image', 'matchs')->label('Affiche ou photo du match')])
                 ->action(function (array $data) {
                     $this->record->update(['image' => $data['image'] ?? null]);
                     Notification::make()->success()->title('Image du match enregistrée.')->send();

@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Fixture extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['image'];
+
     /**
      * Le classement de la poule suit toujours les résultats : il est recalculé dès qu'un match de poule
      * change de statut ou de score (y compris un 0-0 passé à « terminé »), ou est supprimé.
@@ -25,6 +30,18 @@ class Fixture extends Model
             }
         });
         static::deleted($recalculer);
+
+        // Alertes : coup d'envoi et score final
+        static::saved(function (Fixture $f) {
+            if (! $f->wasChanged('statut')) {
+                return;
+            }
+            match ($f->statut?->value) {
+                'encours' => \App\Events\MatchCommence::dispatch($f),
+                'termine' => \App\Events\MatchTermine::dispatch($f),
+                default => null,
+            };
+        });
     }
 
     use changerStatut;

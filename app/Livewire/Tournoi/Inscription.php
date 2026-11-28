@@ -48,14 +48,15 @@ class Inscription extends Component
             'nom' => ['required', 'string', 'min:2', 'max:60', Rule::unique('equipes', 'nom')->where('tournoi_id', $this->tournoi->id)],
             'ville_id' => ['nullable', 'exists:villes,id'],
             'telephone' => ['required', 'string', 'regex:/^[0-9 +().-]{8,20}$/'],
-            'logo' => ['nullable', 'image', 'max:1024'],
+            'logo' => ['nullable', 'image', \App\Filament\Support\ChampImage::REGLE, 'max:3072'],
             'reglement' => ['accepted'],
         ], [
             'nom.unique' => 'Une équipe porte déjà ce nom dans ce tournoi.',
             'telephone.required' => 'Indiquez un numéro pour que l’organisation puisse vous joindre.',
             'telephone.regex' => 'Numéro de téléphone invalide.',
             'reglement.accepted' => 'Vous devez accepter le règlement du tournoi.',
-            'logo.max' => 'Le logo ne doit pas dépasser 1 Mo.',
+            'logo.mimes' => 'Formats acceptés : JPG, PNG, WebP, GIF, AVIF ou BMP.',
+            'logo.max' => 'Le logo ne doit pas dépasser 3 Mo.',
         ]);
 
         $user = auth()->user();

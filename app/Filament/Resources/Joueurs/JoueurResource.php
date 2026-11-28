@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Joueurs;
 
+use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Joueurs\Pages\CreateJoueur;
 use App\Filament\Resources\Joueurs\Pages\EditJoueur;
 use App\Filament\Resources\Joueurs\Pages\ListJoueurs;
@@ -13,7 +14,6 @@ use App\Support\TournoiCourant;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -66,7 +66,7 @@ class JoueurResource extends Resource
                 TextInput::make('taille')->label('Taille')->numeric()->suffix('cm'),
                 TextInput::make('poids')->label('Poids')->numeric()->suffix('kg'),
                 Toggle::make('est_actif')->label('Joueur actif')->default(true)->helperText('Un joueur inactif n’apparaît plus dans l’effectif public.'),
-                FileUpload::make('photo')->image()->avatar()->disk('public')->directory('joueurs')->imageEditor()->maxSize(2048),
+                ChampImage::carre('photo', 'joueurs'),
             ]))),
         ]);
     }

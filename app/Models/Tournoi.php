@@ -11,6 +11,11 @@ use App\Enums\ChoixDerniereEquipe;
 
 class Tournoi extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['logo', 'photo_couverture'];
+
     protected $fillable = [
         'type_tournoi_id',
         'ville_id',
@@ -71,6 +76,10 @@ class Tournoi extends Model
         static::saved(function (Tournoi $t) {
             if ($t->mis_en_avant && $t->wasChanged('mis_en_avant')) {
                 static::whereKeyNot($t->getKey())->where('mis_en_avant', true)->update(['mis_en_avant' => false]);
+            }
+            // Alerte : inscriptions ouvertes
+            if ($t->statut === StatutTournoi::Ouvert && ($t->wasRecentlyCreated || $t->wasChanged('statut'))) {
+                \App\Events\InscriptionsOuvertes::dispatch($t);
             }
         });
     }

@@ -18,7 +18,10 @@ Partez de `.env.production.example` (copiez-le en `.env`) et remplissez :
 | `APP_URL` | `https://mondialitosports.com` |
 | `APP_KEY` | générée par `php artisan key:generate` |
 | `DB_*` | les informations de la base MySQL |
-| `MAIL_*` | les réglages SMTP de la boîte LWS |
+| `MAIL_MAILER` | `failover` : Brevo d’abord, puis la boîte LWS en secours, puis le journal |
+| `BREVO_API_KEY` | clé API Brevo (Brevo → SMTP & API → Clés API) |
+| `MAIL_*` | les réglages SMTP de la boîte LWS (secours) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | créées par `php artisan push:cles` (notifications) ; ne plus jamais les changer |
 | `MONDIALITO_EMAIL` | l’adresse qui reçoit les messages du formulaire de contact et les justificatifs Wave |
 | `WAVE_LINK` | facultatif : le lien Wave se colle désormais dans **Admin → Réglages → Paramètres** (il remplace la valeur du `.env`) |
 
@@ -34,11 +37,20 @@ php artisan db:seed --force       # première fois : postes, villes, types de to
 php artisan storage:link          # photos, logos, images d'articles
 php artisan mondialito:admin      # crée votre compte administrateur (mot de passe solide)
 php artisan filament:assets       # fichiers du back-office (déjà dans le dépôt, sans risque de relancer)
+php artisan push:cles             # première fois : clés des notifications, écrites dans le .env
 php artisan optimize
 ```
 
 Les fichiers compilés (`public/build`, `public/js/filament`, `public/css/filament`) sont déjà dans le dépôt : `npm` n’est pas nécessaire sur le serveur.
 **PHP 8.3 minimum** (Laravel 13, Filament 5). Vérifiez la version dans le panneau LWS avant la mise à jour.
+
+**Tâche planifiée (cron LWS)**, chaque minute : `php /chemin/du/site/artisan schedule:run`. Elle envoie les alertes des articles à publication programmée.
+
+**PHP** : `upload_max_filesize` et `post_max_size` à 8M au moins (images jusqu’à 3 Mo), dans le panneau LWS.
+
+**Brevo (e-mails)** : dans Brevo, Expéditeurs, domaines et IP dédiées → Domaines → ajoutez `mondialitosports.com`, puis copiez chez LWS (zone DNS) les enregistrements proposés (code Brevo, DKIM, et `include:spf.brevo.com` dans le SPF existant). Validez l’adresse d’envoi (`MAIL_FROM_ADDRESS`). Testez avec Admin → Paramètres → « Envoyer un e-mail d’essai ».
+
+**Notifications** : elles exigent le HTTPS (certificat SSL actif chez LWS). Sur iPhone, le visiteur doit d’abord ajouter le site à son écran d’accueil.
 
 Le site doit être servi depuis le dossier **`public/`**. Si l’hébergement ne permet pas de choisir ce dossier, demandez au support LWS comment faire pointer le domaine vers `public/`.
 
@@ -46,6 +58,8 @@ Le site doit être servi depuis le dossier **`public/`**. Si l’hébergement ne
 
 - [ ] Créer un compte : l’e-mail de vérification arrive.
 - [ ] Formulaire de contact : le message arrive dans `MONDIALITO_EMAIL`.
+- [ ] Admin → Paramètres → « Envoyer un e-mail d’essai » : il arrive (sinon vérifier la clé Brevo et le domaine).
+- [ ] Sur un téléphone Android : « Recevoir les alertes » en bas du site, puis Notifications → Nouvelle notification vers ce navigateur.
 - [ ] Paiement réel de faible montant (offre de billet à 100 F CFA, par exemple) : lien Wave au bon montant, justificatif, validation dans Admin → Paiements, billet à QR code dans « Mon espace ».
 - [ ] Scanner le QR code du billet avec un autre téléphone connecté en agent de contrôle : « Entrée OK », puis « Refusé » au second scan.
 - [ ] `https://mondialitosports.com/sitemap.xml` et `/robots.txt` s’affichent ; déclarer le sitemap dans Google Search Console.
@@ -70,6 +84,10 @@ Le back-office est sur **https://mondialitosports.com/admin** (connexion par la 
 | Créer les licences des joueurs | Licences → Créer les licences |
 | Publier une actualité | Site public → Actualités ; cocher « À la une » pour qu’elle passe dans le carrousel de l’accueil |
 | Ajouter une ville ou un village | Réglages → Villes et villages |
+| Envoyer une notification | Notifications → Envois et historique → Nouvelle notification (tous, un sujet, un compte ou un navigateur) |
+| Voir qui reçoit les alertes | Notifications → Abonnés (désabonner, écrire à un navigateur) |
+| Couper une alerte automatique | Paramètres → Alertes automatiques |
+| Changer une image | La croix retire l’image actuelle, puis déposez la nouvelle et enregistrez (l’ancienne est effacée du serveur) |
 
 ## 6. Mises à jour suivantes
 

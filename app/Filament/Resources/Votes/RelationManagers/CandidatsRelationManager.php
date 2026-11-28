@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Votes\RelationManagers;
 
+use App\Filament\Support\ChampImage;
 use App\Models\VoteCandidat;
 use App\Models\VoteParticipation;
 use App\Support\Avatar;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -32,7 +32,7 @@ class CandidatsRelationManager extends RelationManager
         return $schema->components([
             TextInput::make('nom')->required()->maxLength(120),
             TextInput::make('precision')->label('Précision')->maxLength(120)->placeholder('Équipe, poste…'),
-            FileUpload::make('photo')->image()->disk('public')->directory('votes')->maxSize(2048)->imageEditor()->avatar(),
+            ChampImage::carre('photo', 'votes'),
         ]);
     }
 

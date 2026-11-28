@@ -9,6 +9,10 @@
                 </p>
             </div>
             <x-ms.reseaux />
+            <div class="mt-6">
+                <p class="mb-2 text-sm font-semibold text-ms-jaune">Alertes</p>
+                <x-ms.alertes ton="sombre" />
+            </div>
         </div>
         <nav class="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Liens du site">
             <a href="{{ route('accueil') }}" wire:navigate class="hover:text-white">Retour au site</a>

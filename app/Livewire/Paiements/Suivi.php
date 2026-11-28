@@ -41,14 +41,15 @@ class Suivi extends Component
             'transaction_id' => ['required', 'string', 'min:6', 'max:64', 'regex:/^[A-Za-z0-9_\-\s]+$/'],
             'montant_declare' => ['required', 'integer', 'min:1'],
             'telephone' => ['nullable', 'string', 'regex:/^[0-9 +().-]{8,20}$/'],
-            'capture' => ['required', 'image', 'max:4096'],
+            'capture' => ['required', 'image', \App\Filament\Support\ChampImage::REGLE, 'max:3072'],
         ], [
             'transaction_id.required' => 'Recopiez le numéro de transaction indiqué dans Wave.',
             'transaction_id.regex' => 'Le numéro de transaction ne contient que des lettres, des chiffres et « _ ».',
             'montant_declare.required' => 'Indiquez le montant inscrit sur le reçu.',
             'capture.required' => 'Ajoutez la capture d’écran du reçu Wave.',
             'capture.image' => 'La capture doit être une image (photo ou capture d’écran).',
-            'capture.max' => 'L’image ne doit pas dépasser 4 Mo.',
+            'capture.mimes' => 'Formats acceptés : JPG, PNG, WebP, GIF, AVIF ou BMP.',
+            'capture.max' => 'L’image ne doit pas dépasser 3 Mo.',
         ]);
 
         $this->paiement = $service->soumettreJustificatif(

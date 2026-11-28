@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Fixtures;
 
+use App\Filament\Support\ChampImage;
 use App\Enums\StatutFixture;
 use App\Filament\Resources\Fixtures\Pages\CreateFixture;
 use App\Filament\Resources\Fixtures\Pages\EditFixture;
@@ -19,7 +20,6 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -85,9 +85,7 @@ class FixtureResource extends Resource
                 Select::make('statut')->options(StatutFixture::class)->default(StatutFixture::Planifier->value)->required()->native(false),
             ]),
             Section::make('Image du match')->columnSpan(['lg' => 1])->schema([
-                FileUpload::make('image')->label('Affiche ou photo')->image()->disk('public')->directory('matchs')
-                    ->imageEditor()->automaticallyResizeImagesToWidth('1600')->maxSize(4096)
-                    ->helperText('Affichée sur la fiche du match et en fond du tableau des scores sur le site.'),
+                ChampImage::paysage('image', 'matchs')->label('Affiche ou photo'),
             ]),
         ]);
     }

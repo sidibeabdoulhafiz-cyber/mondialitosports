@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Annonce extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['image'];
+
     public const EMPLACEMENTS = [
         'accueil' => 'Page d’accueil',
         'actualites' => 'Actualités (liste et articles)',

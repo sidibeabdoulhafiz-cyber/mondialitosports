@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Equipe extends Model implements \App\Contracts\Payable
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['logo'];
+
     protected $fillable = [
         'tournoi_id',
         'ville_id',

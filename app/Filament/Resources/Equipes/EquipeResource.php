@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Equipes;
 
+use App\Filament\Support\ChampImage;
 use App\Enums\StatutEquipe;
 use App\Filament\Resources\Equipes\Pages\CreateEquipe;
 use App\Filament\Resources\Equipes\Pages\EditEquipe;
@@ -18,7 +19,6 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
@@ -66,7 +66,7 @@ class EquipeResource extends Resource
                 Select::make('poule_id')->label('Poule')->relationship('poule', 'nom', fn (Builder $q, $get) => $q->where('tournoi_id', $get('tournoi_id')))
                     ->helperText('Se règle aussi depuis « Poules et tirage ».'),
                 Select::make('statut')->options(StatutEquipe::class)->default(StatutEquipe::Approuve->value)->required()->native(false),
-                FileUpload::make('logo')->image()->avatar()->disk('public')->directory('logos/equipes')->maxSize(2048),
+                ChampImage::carre('logo', 'logos/equipes'),
             ]),
         ]);
     }

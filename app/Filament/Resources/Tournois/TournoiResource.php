@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Tournois;
 
+use App\Filament\Support\ChampImage;
 use App\Enums\ChoixDerniereEquipe;
 use App\Enums\StatutTournoi;
 use App\Filament\Resources\Tournois\Pages\CreateTournoi;
@@ -17,7 +18,6 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -129,10 +129,8 @@ class TournoiResource extends Resource
                 ]),
 
                 Section::make('Images')->schema([
-                    FileUpload::make('logo')->label('Logo')->image()->avatar()->disk('public')->directory('logos/tournois')->maxSize(2048),
-                    FileUpload::make('photo_couverture')->label('Image de couverture')->image()->disk('public')->directory('tournois')
-                        ->imageEditor()->imageAspectRatio('16:9')->automaticallyResizeImagesToWidth('1920')->maxSize(4096)
-                        ->helperText('Fond du bandeau de l’accueil et haut de la page du tournoi. Format paysage (16:9).'),
+                    ChampImage::carre('logo', 'logos/tournois')->label('Logo'),
+                    ChampImage::paysage('photo_couverture', 'tournois')->label('Image de couverture'),
                 ]),
             ]),
         ]);

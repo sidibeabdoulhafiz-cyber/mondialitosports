@@ -24,6 +24,9 @@ final class Parametres
         'reseau_tiktok' => 'mondialito.reseaux.TikTok',
         'reseau_youtube' => 'mondialito.reseaux.YouTube',
         'reseau_x' => 'mondialito.reseaux.X',
+        'push_auto_actualites' => 'mondialito.push.auto.actualites',
+        'push_auto_matchs' => 'mondialito.push.auto.matchs',
+        'push_auto_tournois' => 'mondialito.push.auto.tournois',
     ];
 
     private const CACHE = 'mondialito.parametres';
@@ -56,7 +59,7 @@ final class Parametres
             if (! isset(self::CHAMPS[$cle])) {
                 continue;
             }
-            $valeur = is_string($valeur) ? trim($valeur) : $valeur;
+            $valeur = is_bool($valeur) ? ($valeur ? '1' : '0') : (is_string($valeur) ? trim($valeur) : $valeur);
             Parametre::updateOrCreate(['cle' => $cle], ['valeur' => $valeur === '' ? null : $valeur]);
         }
         Cache::forget(self::CACHE);

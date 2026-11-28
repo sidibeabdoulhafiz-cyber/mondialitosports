@@ -49,6 +49,13 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        // Brevo (ex-Sendinblue) par son API HTTPS : plus fiable que le SMTP sur un hébergement mutualisé.
+        // Clé API : Brevo → SMTP & API → Clés API, à mettre dans BREVO_API_KEY (fichier .env uniquement).
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],
@@ -79,12 +86,15 @@ return [
             'transport' => 'array',
         ],
 
+        // Production (MAIL_MAILER=failover) : Brevo d'abord, puis la boîte e-mail LWS (SMTP) si Brevo
+        // ne répond pas, et en dernier recours le journal (storage/logs) pour ne jamais perdre un message.
         'failover' => [
             'transport' => 'failover',
-            'mailers' => [
-                'smtp',
+            'mailers' => array_values(array_filter([
+                env('BREVO_API_KEY') ? 'brevo' : null,
+                env('MAIL_HOST') ? 'smtp' : null,
                 'log',
-            ],
+            ])),
             'retry_after' => 60,
         ],
 

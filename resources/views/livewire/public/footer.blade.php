@@ -11,6 +11,10 @@
                 <strong class="text-white">Le média qui fait vivre le sport.</strong> Actualité sportive en Côte d’Ivoire, en Afrique et dans le monde, couverture des compétitions et valorisation des acteurs du sport.
             </p>
             <x-ms.reseaux class="mt-5" />
+            <div class="mt-6">
+                <p class="mb-2 text-sm font-semibold text-ms-jaune">Alertes</p>
+                <x-ms.alertes ton="sombre" />
+            </div>
         </div>
 
         <nav aria-label="Plan du site">

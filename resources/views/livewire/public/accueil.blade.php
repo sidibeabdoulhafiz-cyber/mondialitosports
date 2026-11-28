@@ -150,11 +150,16 @@
                         @endforeach
                     </div>
                 @endif
+                <div class="mt-10 flex flex-col gap-3 rounded-2xl bg-ms-fond px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="font-semibold">Soyez prévenu dès qu’un article est publié.</p>
+                    <x-ms.alertes />
+                </div>
             @else
                 {{-- Aucun article publié pour l'instant --}}
                 <div class="rounded-2xl bg-ms-fond px-6 py-10 text-center">
                     <p class="text-lg font-semibold">Les premières actualités arrivent bientôt.</p>
-                    <p class="mt-1 text-ms-gris">En attendant, suivez Mondialito Sports sur nos réseaux.</p>
+                    <p class="mt-1 text-ms-gris">Activez les alertes pour être prévenu du premier article.</p>
+                    <x-ms.alertes class="mt-4 flex flex-col items-center" />
                     @auth
                         @if (auth()->user()->estAdmin())
                             <a href="{{ url('/admin/actualites/create') }}" class="ms-focus mt-5 inline-flex rounded-full bg-ms-bleu px-5 py-2.5 text-sm font-semibold text-white hover:bg-ms-navy">Publier un article</a>

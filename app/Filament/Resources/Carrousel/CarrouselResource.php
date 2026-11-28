@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Carrousel;
 
+use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Carrousel\Pages\ManageCarrousel;
 use App\Models\Carousel;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -45,8 +45,7 @@ class CarrouselResource extends Resource
             TextInput::make('sous_titre')->label('Sous-titre')->maxLength(255)->columnSpanFull(),
             TextInput::make('chemin')->label('Lien du bouton')->maxLength(255)->placeholder('/tournois ou https://…'),
             Toggle::make('est_actif')->label('Affiché')->default(true)->inline(false),
-            FileUpload::make('image')->image()->disk('public')->directory('carousels')->maxSize(2048)->imageEditor()
-                ->imageAspectRatio('16:9')->automaticallyResizeImagesToWidth('1920')->columnSpanFull(),
+            ChampImage::paysage('image', 'carousels')->columnSpanFull(),
         ]);
     }
 

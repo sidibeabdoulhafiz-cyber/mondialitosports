@@ -7,6 +7,7 @@ use App\Support\Wave;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -44,7 +45,7 @@ class Parametres extends Page
     {
         $valeurs = [];
         foreach (array_keys(Reglages::CHAMPS) as $cle) {
-            $valeurs[$cle] = Reglages::valeur($cle);
+            $valeurs[$cle] = str_starts_with($cle, 'push_auto_') ? Reglages::valeur($cle) !== '0' : Reglages::valeur($cle);
         }
         $this->form->fill($valeurs);
     }
@@ -71,6 +72,16 @@ class Parametres extends Page
                         : 'Tant que ce lien est vide, les clients ne peuvent pas payer par Wave sur le site.')
                         ->color(fn (Get $get) => filled($get('wave_link')) ? 'gray' : 'warning'),
                 ]),
+            Section::make('Alertes automatiques')->icon(Heroicon::OutlinedBellAlert)
+                ->description('Notifications envoyées toutes seules aux abonnés du sujet concerné. Chaque événement n’est annoncé qu’une fois.')
+                ->columns(3)->schema([
+                    Toggle::make('push_auto_actualites')->label('Article publié'),
+                    Toggle::make('push_auto_matchs')->label('Coup d’envoi et score final'),
+                    Toggle::make('push_auto_tournois')->label('Inscriptions ouvertes'),
+                ]),
+            Section::make('E-mails')->icon(Heroicon::OutlinedEnvelope)
+                ->description('Réglé dans le fichier .env du serveur (la clé Brevo n’apparaît jamais ici). Bouton « Envoyer un e-mail d’essai » en haut de la page.')
+                ->schema([Text::make(fn () => 'Envoi actuel : '.static::modeEmails().'.')->weight('bold')]),
             Section::make('Contacts')->icon(Heroicon::OutlinedPhone)->columns(2)->schema([
                 TextInput::make('telephone')->label('Téléphone')->tel()->maxLength(30),
                 TextInput::make('whatsapp')->label('WhatsApp (chiffres, avec 225)')->maxLength(20)->regex('/^\d{8,15}$/')
@@ -94,6 +105,39 @@ class Parametres extends Page
     {
         Reglages::enregistrer($this->form->getState());
         Notification::make()->success()->title('Paramètres enregistrés.')->send();
+    }
+
+    /** Mode d'envoi des e-mails, tel que réglé dans le .env (les clés n'apparaissent jamais ici). */
+    public static function modeEmails(): string
+    {
+        $defaut = config('mail.default');
+        $chaine = $defaut === 'failover' ? config('mail.mailers.failover.mailers', []) : [$defaut];
+        $noms = ['brevo' => 'Brevo (API)', 'smtp' => 'Boîte e-mail LWS (SMTP)', 'log' => 'Journal du site (aucun envoi réel)', 'array' => 'Test (aucun envoi)'];
+
+        return collect($chaine)->map(fn ($m) => $noms[$m] ?? $m)->implode(', puis ');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('essaiEmail')->label('Envoyer un e-mail d’essai')->icon(Heroicon::OutlinedEnvelope)->color('gray')
+                ->modalHeading('E-mail d’essai')
+                ->modalDescription(fn () => 'Envoi actuel : '.static::modeEmails().'. Le message part vers '.auth()->user()->email.'.')
+                ->modalSubmitActionLabel('Envoyer')
+                ->action(function () {
+                    try {
+                        \Illuminate\Support\Facades\Mail::raw(
+                            "Bonjour,\n\nCet e-mail d’essai confirme que Mondialito Sports peut envoyer des messages (".static::modeEmails().").\n\nL’équipe Mondialito Sports",
+                            fn ($m) => $m->to(auth()->user()->email)->subject('E-mail d’essai — Mondialito Sports'),
+                        );
+                        Notification::make()->success()->title('E-mail envoyé à '.auth()->user()->email.'.')
+                            ->body('Vérifiez aussi le dossier « Indésirables ».')->send();
+                    } catch (\Throwable $e) {
+                        report($e);
+                        Notification::make()->danger()->title('L’envoi a échoué.')->body(\Illuminate\Support\Str::limit($e->getMessage(), 200))->persistent()->send();
+                    }
+                }),
+        ];
     }
 
     protected function getFormActions(): array

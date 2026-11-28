@@ -90,6 +90,11 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     }
 
     /** Avatar du back-office : initiales générées sur place (aucun service externe). */
+    public function abonnementsPush(): HasMany
+    {
+        return $this->hasMany(AbonnementPush::class);
+    }
+
     public function getFilamentAvatarUrl(): ?string
     {
         return $this->photo ? asset('storage/'.$this->photo) : \App\Support\Avatar::url($this->name);

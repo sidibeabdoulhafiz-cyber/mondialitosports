@@ -282,6 +282,18 @@ Tests : anciens tests admin réécrits pour Filament (feuille de match, CSC, sta
 - Toujours affichée : sans article publié, message « Les premières actualités arrivent bientôt » (et bouton « Publier un article » pour un administrateur connecté).
 - Tests : 87/87.
 
+### 29/11/2026 — Lot 15 : notifications Web Push, images, Brevo
+**Notifications Web Push (VAPID, sans Firebase)** — `minishlink/web-push` 11 :
+- Tables `abonnements_push` (endpoint haché unique, clés, sujets, compte éventuel, canal « webpush » prêt pour FCM plus tard, échecs) et `notifications_push` (historique : message, cible, origine, auteur, compteurs, statut).
+- `App\Contracts\EnvoiPush` → `EnvoiWebPush` ; `Notificateur` (programmer après la réponse, envoi par lots, abonnements expirés supprimés, retrait après 5 échecs, une seule alerte automatique par événement) ; tâche `EnvoyerNotificationPush`.
+- Abonnement / sujets / désabonnement : `POST|DELETE /notifications/abonnement`, `/etat`, `/renouveler` (service worker, hors CSRF, exige l’ancienne adresse). `public/sw.js` (affichage, clic, renouvellement). Composant `<x-ms.alertes>` (pied de page public et tournoi, section Actualité de l’accueil), boutons synchronisés, cas iPhone et autorisation bloquée.
+- Événements Laravel : `ActualitePubliee`, `MatchCommence`, `MatchTermine`, `InscriptionsOuvertes` (après validation de la transaction) → écouteur `AlertesPush` ; articles programmés : `push:articles-programmes` toutes les 5 min (cron). Coupure par type dans Paramètres.
+- Filament, groupe « Notifications » : Envois et historique (composer : tous, sujet, compte, navigateur, nombre de destinataires affiché ; renvoyer ; résultat détaillé), Abonnés (sujets, compte, dernière alerte, échecs, envoi individuel, désabonnement).
+- `php artisan push:cles` : crée les clés VAPID dans le .env une seule fois.
+**Images** : l’erreur « validation.dimensions » venait du contrôle strict du rapport largeur/hauteur de Filament → retiré ; champ commun `ChampImage` (JPG, PNG, WebP, GIF, AVIF, BMP, 3 Mo, recadrage facultatif, réduction dans le navigateur) ; remplacer/retirer une image efface l’ancien fichier (trait `NettoieImages`) ; adresse des images construite sur le site ouvert (avec APP_URL=localhost et `php artisan serve` sur 127.0.0.1, les images existantes restaient « en chargement » et ne pouvaient pas être retirées) ; messages de validation français complets.
+**Brevo** : transport API (`symfony/brevo-mailer`), `MAIL_MAILER=failover` = Brevo → SMTP LWS → journal ; mode affiché et e-mail d’essai dans Paramètres.
+Tests : **107/107**.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).
