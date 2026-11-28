@@ -300,7 +300,12 @@ Tests : **107/107**.
 
 ### 29/11/2026 — Lot 17 : adresse d’expédition protégée
 - Une adresse invalide dans `MAIL_FROM_ADDRESS` (ex. le serveur `smtp-relay.brevo.com` collé à la place) provoquait une erreur 500 à l’inscription. L’adresse de contact du site est désormais utilisée à la place, avec un avertissement dans le journal et dans Admin → Paramètres (qui affiche aussi l’adresse d’expédition).
+- Windows : `putenv` ne suffit pas (OpenSSL lit `OPENSSL_CONF` au démarrage de PHP) ; le .bat du lot 17 règle la variable d’environnement Windows (`setx OPENSSL_CONF …\extras\ssl\openssl.cnf`) puis crée les clés.
 - Tests : 108/108.
+
+### 29/11/2026 — Lot 18 : page d’accueil du tournoi en mode debug
+- Erreur 500 « Multiple root elements detected for component: [tournoi.bienvenue] » quand le tournoi a une image de couverture (Livewire ne le signale qu’avec APP_DEBUG=true, donc sur le PC) : la vue a maintenant un seul élément racine.
+- Les tests tournent désormais avec APP_DEBUG=true, et un test parcourt toutes les pages publiques avec un tournoi qui a une couverture et un logo. 109/109.
 
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.

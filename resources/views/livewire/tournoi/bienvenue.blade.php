@@ -1,3 +1,4 @@
+<div>{{-- Racine unique exigée par Livewire --}}
 @if ($tournoi && $tournoi->photo_couverture)
     {{-- Image de couverture du tournoi (réglée dans l'administration) --}}
     <div class="relative h-44 overflow-hidden bg-ms-navy sm:h-64">
@@ -142,4 +143,5 @@
             </aside>
         </div>
     @endif
+</div>
 </div>

@@ -6,6 +6,8 @@ namespace App\Support;
  * Sous Windows (WAMP, Laragon…), OpenSSL ne sait pas créer de clé sans son fichier openssl.cnf :
  * « Unable to create the key » à la création des clés des notifications et à chaque envoi.
  * On lui indique le fichier fourni avec PHP. Sans effet sous Linux (serveur LWS).
+ * Selon la version de PHP, la variable doit exister avant le démarrage de PHP : le lot 17 la règle
+ * aussi pour Windows (setx OPENSSL_CONF), il faut alors ouvrir un nouveau terminal.
  */
 final class OpensslWindows
 {
