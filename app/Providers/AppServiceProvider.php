@@ -16,6 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        \App\Support\OpensslWindows::configurer();   // clés des notifications sous WAMP (Windows)
+
         // Notifications : Web Push standard (VAPID). Remplaçable par un transport Firebase plus tard.
         $this->app->bind(\App\Contracts\EnvoiPush::class, \App\Services\Push\EnvoiWebPush::class);
     }

@@ -150,15 +150,17 @@
                         @endforeach
                     </div>
                 @endif
-                <div class="mt-10 flex flex-col gap-3 rounded-2xl bg-ms-fond px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="font-semibold">Soyez prévenu dès qu’un article est publié.</p>
-                    <x-ms.alertes />
-                </div>
+                @if (config('mondialito.push.cle_publique'))
+                    <div class="mt-10 flex flex-col gap-3 rounded-2xl bg-ms-fond px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p class="font-semibold">Soyez prévenu dès qu’un article est publié.</p>
+                        <x-ms.alertes />
+                    </div>
+                @endif
             @else
                 {{-- Aucun article publié pour l'instant --}}
                 <div class="rounded-2xl bg-ms-fond px-6 py-10 text-center">
                     <p class="text-lg font-semibold">Les premières actualités arrivent bientôt.</p>
-                    <p class="mt-1 text-ms-gris">Activez les alertes pour être prévenu du premier article.</p>
+                    @if (config('mondialito.push.cle_publique'))<p class="mt-1 text-ms-gris">Activez les alertes pour être prévenu du premier article.</p>@endif
                     <x-ms.alertes class="mt-4 flex flex-col items-center" />
                     @auth
                         @if (auth()->user()->estAdmin())

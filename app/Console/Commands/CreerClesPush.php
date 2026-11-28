@@ -24,7 +24,15 @@ class CreerClesPush extends Command
             return self::SUCCESS;
         }
 
-        $cles = VAPID::createVapidKeys();
+        \App\Support\OpensslWindows::configurer();
+        try {
+            $cles = VAPID::createVapidKeys();
+        } catch (\Throwable $e) {
+            $this->error('OpenSSL n’a pas pu créer les clés : '.$e->getMessage());
+            $this->line('Sous Windows, indiquez le fichier openssl.cnf de PHP : variable OPENSSL_CONF (ex. C:\\wamp64\\bin\\php\\php8.4.0\\extras\\ssl\\openssl.cnf).');
+
+            return self::FAILURE;
+        }
 
         if ($this->option('afficher')) {
             $this->line('VAPID_PUBLIC_KEY='.$cles['publicKey']);
