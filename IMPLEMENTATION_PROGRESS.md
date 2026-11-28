@@ -298,6 +298,10 @@ Tests : **107/107**.
 - Sous WAMP, `push:cles` échouait (« Unable to create the key ») : OpenSSL Windows a besoin de son `openssl.cnf`. `App\Support\OpensslWindows` le désigne automatiquement (fichier `extras/ssl/openssl.cnf` livré avec PHP), à la création des clés comme à chaque envoi. Sans effet sous Linux.
 - L’encadré « Soyez prévenu… » de l’accueil n’apparaît que si les clés existent (il s’affichait vide).
 
+### 29/11/2026 — Lot 17 : adresse d’expédition protégée
+- Une adresse invalide dans `MAIL_FROM_ADDRESS` (ex. le serveur `smtp-relay.brevo.com` collé à la place) provoquait une erreur 500 à l’inscription. L’adresse de contact du site est désormais utilisée à la place, avec un avertissement dans le journal et dans Admin → Paramètres (qui affiche aussi l’adresse d’expédition).
+- Tests : 108/108.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

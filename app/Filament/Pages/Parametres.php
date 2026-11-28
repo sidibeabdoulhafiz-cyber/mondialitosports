@@ -81,7 +81,12 @@ class Parametres extends Page
                 ]),
             Section::make('E-mails')->icon(Heroicon::OutlinedEnvelope)
                 ->description('Réglé dans le fichier .env du serveur (la clé Brevo n’apparaît jamais ici). Bouton « Envoyer un e-mail d’essai » en haut de la page.')
-                ->schema([Text::make(fn () => 'Envoi actuel : '.static::modeEmails().'.')->weight('bold')]),
+                ->schema([
+                    Text::make(fn () => 'Envoi actuel : '.static::modeEmails().'.')->weight('bold'),
+                    Text::make(fn () => 'Adresse d’expédition : '.config('mail.from.address').' (« '.config('mail.from.name').' »). Elle doit être validée dans Brevo.'),
+                    Text::make('Attention : MAIL_FROM_ADDRESS dans le .env n’est pas une adresse e-mail ; l’adresse de contact est utilisée à la place.')
+                        ->color('danger')->visible(fn () => ! filter_var(env('MAIL_FROM_ADDRESS', config('mail.from.address')), FILTER_VALIDATE_EMAIL)),
+                ]),
             Section::make('Contacts')->icon(Heroicon::OutlinedPhone)->columns(2)->schema([
                 TextInput::make('telephone')->label('Téléphone')->tel()->maxLength(30),
                 TextInput::make('whatsapp')->label('WhatsApp (chiffres, avec 225)')->maxLength(20)->regex('/^\d{8,15}$/')

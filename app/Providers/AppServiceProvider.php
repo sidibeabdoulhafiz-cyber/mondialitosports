@@ -29,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        // Adresse d'expédition invalide dans le .env (ex. « smtp-relay.brevo.com ») : au lieu d'une erreur 500
+        // à l'inscription, on expédie depuis l'adresse de contact du site et on le signale dans le journal.
+        if (! filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL)) {
+            \Illuminate\Support\Facades\Log::warning('MAIL_FROM_ADDRESS invalide dans le .env : '.config('mail.from.address').'. Adresse de contact utilisée à la place.');
+            config(['mail.from.address' => config('mondialito.email')]);
+        }
+
         // Envoi des e-mails par l'API de Brevo (MAIL_MAILER=brevo ou failover)
         \Illuminate\Support\Facades\Mail::extend('brevo', fn (array $config) => (new \Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory(null, \Symfony\Component\HttpClient\HttpClient::create(['timeout' => 15])))
             ->create(new \Symfony\Component\Mailer\Transport\Dsn('brevo+api', 'default', (string) ($config['key'] ?? ''))));
