@@ -24,6 +24,47 @@ class Licence extends Model
         'est_gratuit' => 'boolean',
     ];
 
+    /** Numéro lisible et non devinable : MS-2026-7K3P9 */
+    public static function nouveauNumero(?int $annee = null): string
+    {
+        do {
+            $n = 'MS-'.($annee ?? now()->year).'-'.strtr(strtoupper(\Illuminate\Support\Str::random(5)), ['0' => '7', 'O' => 'P', 'I' => 'K', '1' => '9', 'L' => 'M']);
+        } while (static::where('numero_licence', $n)->exists());
+
+        return $n;
+    }
+
+    /**
+     * Crée les licences manquantes des joueurs actifs des équipes approuvées d'un tournoi.
+     * Retourne le nombre de licences créées.
+     */
+    public static function genererPourTournoi(Tournoi $tournoi): int
+    {
+        $deja = static::where('tournoi_id', $tournoi->id)->pluck('joueur_id')->flip();
+        $joueurs = Joueur::whereHas('equipe', fn ($q) => $q->where('tournoi_id', $tournoi->id)->where('statut', 'approuve'))
+            ->where(fn ($q) => $q->where('est_actif', true)->orWhereNull('est_actif'))
+            ->get(['id', 'equipe_id']);
+
+        $crees = 0;
+        foreach ($joueurs as $j) {
+            if ($deja->has($j->id)) {
+                continue;
+            }
+            static::create([
+                'joueur_id' => $j->id,
+                'equipe_id' => $j->equipe_id,
+                'tournoi_id' => $tournoi->id,
+                'est_gratuit' => true,
+                'statut' => StatutLicence::Active,
+                'numero_licence' => static::nouveauNumero($tournoi->date_debut?->year),
+                'expire_at' => $tournoi->date_fin?->endOfDay(),
+            ]);
+            $crees++;
+        }
+
+        return $crees;
+    }
+
     //relations
     public function joueur()
     {

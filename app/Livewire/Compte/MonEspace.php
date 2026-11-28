@@ -20,6 +20,8 @@ class MonEspace extends Component
 
         return view('livewire.compte.mon-espace', [
             'equipes' => Equipe::with(['tournoi', 'paiements'])->where('president_id', $id)->latest()->get(),
+            'billets' => \App\Models\Ticket::with(['offre.tournoi', 'offre.fixture.equipeDomicile', 'offre.fixture.equipeExterieur'])
+                ->whereHas('commande', fn ($q) => $q->where('user_id', $id))->latest('id')->get(),
             'paiements' => Paiement::with('payable')->where('user_id', $id)->latest()->get(),
             'ouverts' => Tournoi::where('statut', 'ouvert')->latest('date_debut')->get(['id', 'nom', 'slug', 'date_debut', 'montant_inscription']),
         ]);

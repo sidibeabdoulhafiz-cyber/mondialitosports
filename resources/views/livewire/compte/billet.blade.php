@@ -1,0 +1,41 @@
+@php $o = $ticket->offre; $f = $o?->fixture; @endphp
+<div class="ms-page min-h-[70vh] py-8 sm:py-12">
+    <div class="mx-auto max-w-sm px-4">
+        <a href="{{ route('compte') }}" wire:navigate class="ms-lien text-sm">Mon espace</a>
+
+        <article class="mt-4 overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-ms-ligne">
+            <header class="bg-ms-navy px-6 pb-6 pt-5 text-white">
+                <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" class="h-7 w-auto">
+                <h1 class="ms-titre mt-4 text-4xl leading-none">{{ $o?->libelle }}</h1>
+                <p class="mt-1 text-sm text-white/75">{{ $o?->tournoi?->nom }}</p>
+                @if ($f)
+                    <p class="mt-3 text-sm font-semibold">{{ $f->equipeDomicile?->nom ?? 'À définir' }} – {{ $f->equipeExterieur?->nom ?? 'À définir' }}</p>
+                    @if ($f->date_planifie)<p class="text-sm text-white/75">{{ $f->date_planifie->translatedFormat('l j F, H\hi') }}</p>@endif
+                @endif
+            </header>
+
+            <div class="relative border-t-2 border-dashed border-ms-ligne">
+                <span class="absolute -left-3 -top-3 size-6 rounded-full bg-ms-fond" aria-hidden="true"></span>
+                <span class="absolute -right-3 -top-3 size-6 rounded-full bg-ms-fond" aria-hidden="true"></span>
+            </div>
+
+            <div class="px-6 py-6 text-center">
+                @if ($ticket->statut === 'valide')
+                    <div wire:ignore data-qr="{{ $ticket->lienControle() }}" data-qr-libelle="QR code du billet {{ $ticket->numero }}" class="mx-auto aspect-square w-full max-w-[260px] [&_svg]:size-full"></div>
+                    <p class="mt-3 text-sm text-ms-gris">Présentez ce QR code à l’entrée. Il ne peut servir qu’une fois.</p>
+                @else
+                    <p class="rounded-2xl bg-ms-fond px-4 py-10 font-semibold {{ $ticket->statut === 'annule' ? 'text-ms-direct' : '' }}">
+                        {{ $ticket->statut === 'utilise' ? 'Billet utilisé le '.$ticket->utilise_at?->translatedFormat('j M à H\hi') : 'Billet annulé' }}
+                    </p>
+                @endif
+                <dl class="mt-5 grid grid-cols-2 gap-3 text-left text-sm">
+                    <div><dt class="text-ms-gris">Titulaire</dt><dd class="font-bold">{{ $ticket->titulaire }}</dd></div>
+                    <div><dt class="text-ms-gris">N° du billet</dt><dd class="font-mono font-bold">{{ $ticket->numero }}</dd></div>
+                </dl>
+            </div>
+        </article>
+
+        <button type="button" onclick="window.print()" class="ms-focus mt-5 w-full rounded-full px-6 py-3 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-white print:hidden">Imprimer ou enregistrer en PDF</button>
+        <p class="mt-3 text-center text-xs text-ms-gris print:hidden">Astuce : faites une capture d’écran du billet pour l’avoir même sans connexion.</p>
+    </div>
+</div>

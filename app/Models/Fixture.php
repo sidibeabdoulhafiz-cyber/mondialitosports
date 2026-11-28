@@ -51,9 +51,9 @@ class Fixture extends Model
     {
         return $this->belongsTo(Tournoi::class);
     }
-    public function tickets()
+    public function offresBillets()
     {
-        return $this->hasMany(Ticket::class);
+        return $this->hasMany(OffreBillet::class);
     }
     //relation avec phase
     public function phase()

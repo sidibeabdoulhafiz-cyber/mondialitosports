@@ -83,6 +83,26 @@
                     </div>
                 </section>
 
+                @if ($offres->isNotEmpty() || $votes->isNotEmpty())
+                    <section class="ms-carte overflow-hidden" aria-labelledby="titre-participer">
+                        <h2 id="titre-participer" class="ms-titre bg-ms-jaune px-5 py-3 text-2xl text-ms-navy">Billets et votes</h2>
+                        <ul class="divide-y divide-ms-ligne">
+                            @foreach ($offres as $o)
+                                <li><a href="{{ route('billetterie.offre', $o) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 px-5 py-3 hover:bg-ms-fond">
+                                    <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $o->libelle }}</span><span class="text-xs text-ms-gris">Billet — {{ $o->prixFormate() }}</span></span>
+                                    <span class="shrink-0 text-sm font-semibold text-ms-bleu">Réserver</span>
+                                </a></li>
+                            @endforeach
+                            @foreach ($votes as $v)
+                                <li><a href="{{ route('votes.show', $v) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 px-5 py-3 hover:bg-ms-fond">
+                                    <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $v->titre }}</span><span class="text-xs text-ms-gris">Vote {{ $v->etat() === 'ouvert' ? 'ouvert' : 'à venir' }}</span></span>
+                                    <span class="shrink-0 text-sm font-semibold text-ms-bleu">Voter</span>
+                                </a></li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
                 <section class="ms-carte p-5" aria-labelledby="titre-buteurs">
                     <h2 id="titre-buteurs" class="ms-titre text-2xl">Meilleurs buteurs</h2>
                     @if ($buteurs->isEmpty())

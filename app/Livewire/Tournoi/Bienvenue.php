@@ -57,7 +57,10 @@ class Bienvenue extends Component
             Seo::jsonLd(SeoTournoi::evenement($tournoi));
         }
 
-        return view('livewire.tournoi.bienvenue', compact('tournoi', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs'))
+        $offres = \App\Models\OffreBillet::enVente()->where('tournoi_id', $tournoi->id)->get()->filter->estEnVente()->take(3);
+        $votes = \App\Models\Vote::publies()->where('tournoi_id', $tournoi->id)->get()->filter(fn ($v) => $v->etat() !== 'clos');
+
+        return view('livewire.tournoi.bienvenue', compact('tournoi', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs', 'offres', 'votes'))
             ->title($tournoi->nom.' — Mondialito Sports')->layoutData(['tournoi' => $tournoi]);
     }
 }

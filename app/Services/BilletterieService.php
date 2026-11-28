@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CommandeBillet;
+use App\Models\OffreBillet;
+use App\Models\Ticket;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Billetterie : la commande bloque les places, le paiement suit la logique Wave + justificatif.
+ * Les billets (QR codes) ne sont émis qu'après validation par un administrateur (ou tout de suite si l'entrée est gratuite).
+ */
+class BilletterieService
+{
+    public function __construct(private PaiementService $paiements) {}
+
+    public function commander(OffreBillet $offre, User $user, int $quantite, string $titulaire): CommandeBillet
+    {
+        $titulaire = trim(preg_replace('/\s+/', ' ', $titulaire));
+
+        $commande = DB::transaction(function () use ($offre, $user, $quantite, $titulaire) {
+            $o = OffreBillet::whereKey($offre->id)->lockForUpdate()->firstOrFail();
+
+            if (! $o->est_active || ($o->vente_fin_at && $o->vente_fin_at->isPast())) {
+                throw ValidationException::withMessages(['quantite' => 'La vente de ces billets est terminée.']);
+            }
+            if ($quantite < 1 || $quantite > $o->max_par_commande) {
+                throw ValidationException::withMessages(['quantite' => 'Vous pouvez prendre de 1 à '.$o->max_par_commande.' billets par commande.']);
+            }
+            $restantes = $o->placesRestantes();
+            if ($restantes !== null && $quantite > $restantes) {
+                throw ValidationException::withMessages(['quantite' => $restantes === 0 ? 'Il ne reste plus de place.' : 'Il ne reste que '.$restantes.' place'.($restantes > 1 ? 's' : '').'.']);
+            }
+            // Pas plus d'une commande en attente de paiement par offre : évite de bloquer des places pour rien.
+            if (CommandeBillet::where('offre_billet_id', $o->id)->where('user_id', $user->id)->where('statut', 'en_attente')->reservantes()->exists()) {
+                throw ValidationException::withMessages(['quantite' => 'Vous avez déjà une commande en attente de paiement pour ces billets. Retrouvez-la dans « Mon espace ».']);
+            }
+
+            $c = new CommandeBillet;
+            $c->forceFill([
+                'offre_billet_id' => $o->id,
+                'user_id' => $user->id,
+                'quantite' => $quantite,
+                'montant' => $o->prix * $quantite,
+                'titulaire' => $titulaire,
+                'statut' => 'en_attente',
+            ])->save();
+
+            return $c;
+        });
+
+        if ($commande->montant === 0) {
+            $commande->emettreBillets();     // entrée gratuite : billets tout de suite
+        } else {
+            $this->paiements->demander($commande, 'ticket', $commande->montant, $user);
+        }
+
+        return $commande->fresh();
+    }
+
+    /**
+     * Contrôle à l'entrée : un billet ne passe qu'une fois (verrou en base, même si deux agents scannent en même temps).
+     *
+     * @return array{0: bool, 1: string} [accepté, message]
+     */
+    public function valider(Ticket $ticket, User $agent): array
+    {
+        abort_unless($agent->peutControler(), 403);
+
+        return DB::transaction(function () use ($ticket, $agent) {
+            $t = Ticket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            if ($t->statut === 'annule') {
+                return [false, 'Billet annulé : entrée refusée.'];
+            }
+            if ($t->statut === 'utilise') {
+                return [false, 'Billet déjà utilisé le '.$t->utilise_at?->translatedFormat('j M à H\hi').'.'];
+            }
+            $t->forceFill(['statut' => 'utilise', 'utilise_at' => now(), 'controle_par' => $agent->id])->save();
+
+            return [true, 'Entrée validée pour '.$t->titulaire.'.'];
+        });
+    }
+}

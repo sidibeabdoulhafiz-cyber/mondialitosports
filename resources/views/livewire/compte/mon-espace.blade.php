@@ -12,6 +12,34 @@
             <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">{{ session('succes') }}</p>
         @endif
 
+        @if (auth()->user()->peutControler())
+            <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-2xl bg-ms-navy px-5 py-4 font-semibold text-white hover:bg-ms-bleu">
+                Contrôle des billets à l’entrée
+                <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+        @endif
+
+        <section aria-labelledby="t-billets">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 id="t-billets" class="ms-titre text-3xl">Mes billets</h2>
+                <a href="{{ route('billetterie') }}" wire:navigate class="ms-lien text-sm">Billetterie</a>
+            </div>
+            @forelse ($billets as $b)
+                <a href="{{ route('billets.show', $b) }}" wire:navigate wire:key="b-{{ $b->id }}" class="ms-carte ms-focus mt-3 flex items-center gap-4 p-4 hover:ring-ms-bleu/30">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-xl {{ $b->statut === 'valide' ? 'bg-ms-navy text-white' : 'bg-ms-fond text-ms-gris' }}" aria-hidden="true">
+                        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold">{{ $b->offre?->libelle }}</p>
+                        <p class="truncate text-sm text-ms-gris">{{ $b->titulaire }} — {{ $b->numero }}</p>
+                    </div>
+                    <span class="text-xs font-semibold {{ $b->statut === 'valide' ? 'text-green-700' : 'text-ms-gris' }}">{{ $b->statutLabel() }}</span>
+                </a>
+            @empty
+                <p class="ms-carte mt-3 px-5 py-6 text-sm text-ms-gris">Vos billets apparaîtront ici après validation du paiement.</p>
+            @endforelse
+        </section>
+
         <section aria-labelledby="t-equipes">
             <h2 id="t-equipes" class="ms-titre text-3xl">Mes équipes</h2>
             @forelse ($equipes as $e)

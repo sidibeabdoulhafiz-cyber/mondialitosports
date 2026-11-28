@@ -43,10 +43,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Actualite::class);
     }
 
-    // Un user peut acheter plusieurs tickets
-    public function tickets(): HasMany
+    // Billets achetés (à travers les commandes)
+    public function tickets(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
     {
-        return $this->hasMany(Ticket::class);
+        return $this->hasManyThrough(Ticket::class, CommandeBillet::class);
     }
 
     // ── Vérifications de rôle ──────────────────────────────────────────
@@ -59,6 +59,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function estPresident(): bool
     {
         return $this->role === RoleUser::President;
+    }
+
+    /** Agent de contrôle à l'entrée (scan des billets). Les administrateurs le sont aussi. */
+    public function peutControler(): bool
+    {
+        return $this->estAdmin() || $this->role === RoleUser::Controleur;
     }
 
     public function estSpectateur(): bool

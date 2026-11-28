@@ -25,6 +25,8 @@
                 <li><a href="{{ route('tournoi.actif') }}" class="hover:text-white">Le tournoi actif</a></li>
                 <li><a href="{{ route('tournois') }}" wire:navigate class="hover:text-white">Tous les tournois</a></li>
                 <li><a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a></li>
+                <li><a href="{{ route('billetterie') }}" wire:navigate class="hover:text-white">Billetterie</a></li>
+                <li><a href="{{ route('votes') }}" wire:navigate class="hover:text-white">Votes et distinctions</a></li>
                 <li><a href="{{ route('apropos') }}" wire:navigate class="hover:text-white">À propos</a></li>
             </ul>
         </nav>

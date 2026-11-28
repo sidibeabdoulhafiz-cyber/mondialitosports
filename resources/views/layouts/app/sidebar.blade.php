@@ -52,9 +52,12 @@
                     <flux:sidebar.item icon="arrows-pointing-in" :href="route('admin.phases.index')" :current="request()->routeIs('admin.phases.*', 'admin.croisements.*')" wire:navigate>Phases finales</flux:sidebar.item>
                 </flux:sidebar.group>
 
-                <flux:sidebar.group heading="Finances" class="mt-4">
+                <flux:sidebar.group heading="Ventes et licences" class="mt-4">
                     <flux:sidebar.item icon="banknotes" :href="route('admin.paiements')" :current="request()->routeIs('admin.paiements*')" wire:navigate
                         :badge="$aVerifier ?: null" badge:color="blue">Paiements</flux:sidebar.item>
+                    <flux:sidebar.item icon="ticket" :href="route('admin.billetterie')" :current="request()->routeIs('admin.billetterie')" wire:navigate>Billetterie</flux:sidebar.item>
+                    <flux:sidebar.item icon="hand-raised" :href="route('admin.votes')" :current="request()->routeIs('admin.votes')" wire:navigate>Votes</flux:sidebar.item>
+                    <flux:sidebar.item icon="identification" :href="route('admin.licences')" :current="request()->routeIs('admin.licences')" wire:navigate>Licences</flux:sidebar.item>
                 </flux:sidebar.group>
 
                 <flux:sidebar.group heading="Site public" class="mt-4">

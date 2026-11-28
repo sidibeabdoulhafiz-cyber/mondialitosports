@@ -79,8 +79,17 @@
     "file": "assets/dm-sans-latin-ext-700-normal-CJIcxD6K.woff2",
     "src": "node_modules/@fontsource/dm-sans/files/dm-sans-latin-ext-700-normal.woff2"
   },
+  "node_modules/qrcode/lib/browser.js": {
+    "file": "assets/browser-5pfellqb.js",
+    "name": "browser",
+    "src": "node_modules/qrcode/lib/browser.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-CU-Wx4kh.css",
+    "file": "assets/app-BFK08Puj.css",
     "name": "app",
     "names": [
       "app.css"
@@ -111,9 +120,12 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-34mOoJaZ.js",
+    "file": "assets/app-pu_X0KiF.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/qrcode/lib/browser.js"
+    ]
   }
 }

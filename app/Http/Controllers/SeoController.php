@@ -45,6 +45,19 @@ class SeoController extends Controller
                 }
             });
 
+        // Billetterie et votes (pages faites pour être partagées)
+        if (\App\Models\OffreBillet::enVente()->exists()) {
+            $urls->push(['loc' => route('billetterie'), 'priority' => '0.7', 'changefreq' => 'daily']);
+            \App\Models\OffreBillet::enVente()->get(['id', 'updated_at'])->each(fn ($o) => $urls->push([
+                'loc' => route('billetterie.offre', $o), 'lastmod' => $o->updated_at?->toAtomString(), 'priority' => '0.6', 'changefreq' => 'daily',
+            ]));
+        }
+        $votes = \App\Models\Vote::publies()->get(['slug', 'updated_at']);
+        if ($votes->isNotEmpty()) {
+            $urls->push(['loc' => route('votes'), 'priority' => '0.6', 'changefreq' => 'daily']);
+            $votes->each(fn ($v) => $urls->push(['loc' => route('votes.show', $v), 'lastmod' => $v->updated_at?->toAtomString(), 'priority' => '0.6', 'changefreq' => 'daily']));
+        }
+
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
             .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
         foreach ($urls as $u) {

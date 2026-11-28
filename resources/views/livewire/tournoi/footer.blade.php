@@ -15,6 +15,8 @@
             <a href="{{ route('accueil') }}" wire:navigate class="hover:text-white">Mondialito Sports</a>
             <a href="{{ route('tournois') }}" wire:navigate class="hover:text-white">Tous les tournois</a>
             <a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a>
+            <a href="{{ route('billetterie') }}" wire:navigate class="hover:text-white">Billetterie</a>
+            <a href="{{ route('votes') }}" wire:navigate class="hover:text-white">Votes</a>
             <a href="{{ $lienInscription }}" wire:navigate class="hover:text-white">Inscrire une équipe</a>
             <a href="{{ route('contact') }}" wire:navigate class="hover:text-white">Contact</a>
         </nav>

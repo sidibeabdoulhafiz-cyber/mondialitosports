@@ -67,6 +67,13 @@ Route::prefix('tournois/{tournoi:slug}')->group(function () {
     Route::get('/inscription', \App\Livewire\Tournoi\Inscription::class)->middleware(['auth', 'verified'])->name('tournois.inscription');
 });
 
+// Billetterie, votes, licences (pages publiques partageables)
+Route::get('/billetterie', \App\Livewire\Billetterie\Offres::class)->name('billetterie');
+Route::get('/billetterie/{offre}', \App\Livewire\Billetterie\Offre::class)->whereNumber('offre')->name('billetterie.offre');
+Route::get('/votes', \App\Livewire\Votes\Liste::class)->name('votes');
+Route::get('/votes/{vote:slug}', \App\Livewire\Votes\Fiche::class)->name('votes.show');
+Route::get('/licence/{numero}', \App\Livewire\Licences\Fiche::class)->where('numero', '[A-Za-z0-9\-]{4,30}')->middleware('throttle:60,1')->name('licences.show');
+
 // Anciennes adresses (liens déjà partagés) → tournoi actif
 Route::redirect('/tournoi/bienvenue', '/tournoi-actif');
 Route::redirect('/tournoi/matchs', '/tournoi-actif/matchs');
@@ -100,6 +107,11 @@ Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/mon-espace', \App\Livewire\Compte\MonEspace::class)->name('compte');
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
+    Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
+
+    // Contrôle à l'entrée (administrateurs et comptes « contrôleur ») : le QR code du billet ouvre cette page
+    Route::get('/controle', \App\Livewire\Billets\Controle::class)->name('billets.controle.index');
+    Route::get('/controle/{code}', \App\Livewire\Billets\Controle::class)->where('code', '[A-Za-z0-9]{40}')->name('billets.controle');
 });
 
 // ══════════════════════════════════════════════════════
@@ -135,6 +147,11 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     Route::get('/phases', GestionPhases::class)->name('admin.phases.index');
     Route::get('/phases/croisements', ArbreCroisements::class)->name('admin.phases.croisements');
     Route::get('/croisements/{type}/{tournoi}', CroisementLibre::class)->name('admin.croisements.libre');
+
+    // Billetterie, votes, licences
+    Route::get('/billetterie', \App\Livewire\Admin\Billetterie\GestionBilletterie::class)->name('admin.billetterie');
+    Route::get('/votes', \App\Livewire\Admin\Votes\GestionVotes::class)->name('admin.votes');
+    Route::get('/licences', \App\Livewire\Admin\Licences\GestionLicences::class)->name('admin.licences');
 
     // Contenus
     Route::get('/actualites', GestionActualites::class)->name('admin.actualites.index');

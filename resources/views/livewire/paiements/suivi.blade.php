@@ -27,7 +27,13 @@
                 <p class="font-bold">Paiement validé</p>
                 <p class="mt-1 text-sm">Merci ! Votre paiement a été vérifié le {{ $p->verifie_at?->translatedFormat('j F à H:i') }}.</p>
             </div>
-            <a href="{{ route('compte') }}" wire:navigate class="ms-lien mt-4 inline-block">Retour à mon espace</a>
+            @if ($p->payable instanceof \App\Models\CommandeBillet)
+                <a href="{{ route('compte') }}#t-billets" wire:navigate class="ms-focus mt-4 flex w-full justify-center rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy">Voir mes billets</a>
+            @elseif ($p->payable instanceof \App\Models\VoteParticipation && $p->payable->vote)
+                <a href="{{ route('votes.show', $p->payable->vote) }}" wire:navigate class="ms-focus mt-4 flex w-full justify-center rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy">Voir le vote</a>
+            @else
+                <a href="{{ route('compte') }}" wire:navigate class="ms-lien mt-4 inline-block">Retour à mon espace</a>
+            @endif
         @elseif ($s === 'en_verification')
             <div class="mt-5 rounded-2xl bg-ms-ciel p-5 ring-1 ring-ms-bleu/20">
                 <p class="font-bold">Justificatif reçu, vérification en cours</p>

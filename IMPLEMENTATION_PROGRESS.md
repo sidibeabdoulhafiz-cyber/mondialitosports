@@ -210,7 +210,21 @@ Retours utilisateur (à respecter) :
 - E-mail reçu : sujet « [Objet] Message de Nom », téléphone inclus, réponse directe à l'expéditeur (Reply-To). Envoi via la boîte LWS (`MAIL_*`), destinataire `MONDIALITO_EMAIL`. Anti-spam : champ piège + 5 envois / 10 min par IP.
 - Tests : 56/56.
 
+### 29/11/2026 — Lot 8 : page À propos refaite
+- En-tête navy ; histoire (« Une idée, un terrain, une ambition. ») ; mission en 6 piliers ; fondateur (BAMBA Karim, photo via `MONDIALITO_FONDATEUR_PHOTO`, sinon initiales « BK ») ; valeurs ; disciplines ; appel à rejoindre l’aventure.
+- Les chiffres 8+ / 40+ / 350+ / 6 ne sont pas affichés tant que l’utilisateur ne les a pas confirmés.
+- JSON-LD de l’organisation : `founder`. Tests : 57/57.
+
+### 29/11/2026 — Lot 9 : étape 6 (billetterie à QR code, votes, licences)
+**Billetterie** — tables `offres_billets` (tournoi, match facultatif, prix, quota, max par commande, fin de vente), `commandes_billets` (Payable, statut non modifiable par le client), `tickets` refaite (numéro lisible B-XXXXXX, code secret de 40 caractères dans le QR, statut valide/utilise/annule, contrôlé par/le). `BilletterieService` : commande sous verrou (quota, fin de vente, une commande en attente par offre), places bloquées 24 h ou tant que le reçu est à vérifier ; paiement par `PaiementService` (objet « ticket ») ; billets émis **seulement** à la validation admin (entrée gratuite : tout de suite). Pages : `/billetterie`, `/billetterie/{id}` (partage, JSON-LD SportsEvent + Offer), `/mes-billets/{code}` (QR, impression/PDF, visible du seul acheteur), « Mes billets » dans Mon espace, e-mail « Voir mes billets ».
+**Contrôle à l’entrée** — le QR contient l’adresse `/controle/{code}` : l’agent le scanne avec l’appareil photo de son téléphone, voit le titulaire et valide ; un billet ne passe qu’une fois (verrou en base) ; recherche par numéro. Nouveau rôle `controleur` (colonne `users.role` passée en texte) : nommé depuis Admin → Billetterie → « Agents de contrôle », sans accès au reste de l’administration.
+**Votes** — tables `votes`, `vote_candidats`, `vote_participations` (Payable). Gratuit : une voix par compte, garantie par un index unique ; payant : nombre de voix × prix, comptées seulement après validation du paiement (objet « vote »). Ouverture/clôture programmables, résultats publics ou non. Pages `/votes`, `/votes/{slug}` (partage, barres de résultats). Admin `/admin/votes` : création, candidats (photo), publication (2 candidats minimum), clôture, résultats.
+**Licences** — `Licence::genererPourTournoi()` (joueurs actifs des équipes approuvées, sans doublon, numéro MS-AAAA-XXXXX, expiration = fin du tournoi). Page publique de vérification `/licence/{numero}` (QR, partage, impression ; `noindex` car données personnelles). Admin `/admin/licences` : tournoi, recherche, création des licences manquantes, activer/suspendre/expirer.
+**QR codes** — générés dans le navigateur (paquet npm `qrcode`, chargé seulement sur les pages qui en ont besoin) : pas de nouvelle dépendance PHP.
+Liens ajoutés : pieds de page, bloc « Billets et votes » sur la page du tournoi, menu admin « Ventes et licences ». Sitemap : offres en vente et votes publiés.
+**Tests** : `tests/Feature/BilletterieVotesLicencesTest.php` → **68/68** au total (parcours billet complet, quota, entrée gratuite, contrôle unique et rôle agent, vote gratuit unique, vote payant compté après validation, vote clos, admin votes, licences sans doublon et suspension, sitemap, accès admin).
+
 ## 5. Prochain objectif précis
-1. Étape 6 — Billetterie (types de billets, quotas, commande payée via PaiementService, billet avec QR, contrôle à l’entrée), votes/distinctions (campagnes, candidats, gratuits ou payants), licences — chacun avec `<x-partage>`.
-2. À obtenir de l’utilisateur : lien marchand Wave (`WAVE_LINK` dans le .env), nom exact du challenge de KOG, adresses des réseaux sociaux.
-3. Pages légales (confidentialité, mentions).
+1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
+2. À obtenir de l’utilisateur : lien marchand Wave, nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines), photo du fondateur.
+3. Pages légales (confidentialité, mentions) ; licences payantes si besoin (la table a déjà `est_gratuit`).
