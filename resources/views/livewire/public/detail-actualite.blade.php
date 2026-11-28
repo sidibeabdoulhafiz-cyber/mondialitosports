@@ -27,7 +27,7 @@
                     @endif
                 </nav>
 
-                <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl tracking-wide text-white leading-tight">
+                <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl tracking-wide text-white leading-tight">
                     {{ $actualite->titre }}
                 </h1>
 

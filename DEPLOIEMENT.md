@@ -21,7 +21,6 @@ Partez de `.env.production.example` (copiez-le en `.env`) et remplissez :
 | `MAIL_*` | les réglages SMTP de la boîte LWS |
 | `MONDIALITO_EMAIL` | l’adresse qui reçoit les messages du formulaire de contact et les justificatifs Wave |
 | `WAVE_LINK` | facultatif : le lien Wave se colle désormais dans **Admin → Réglages → Paramètres** (il remplace la valeur du `.env`) |
-| `MONDIALITO_FONDATEUR_PHOTO` | facultatif : la photo se dépose aussi dans **Admin → Paramètres** |
 
 `APP_ENV=production` et `APP_DEBUG=false` sont obligatoires en ligne : ils cachent les erreurs techniques et autorisent Google à indexer le site.
 

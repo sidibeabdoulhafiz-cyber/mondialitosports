@@ -8,7 +8,7 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     @if (! $tournoi)
         <div class="ms-carte px-6 py-16 text-center">
-            <h1 class="ms-titre text-4xl">Aucun tournoi en cours</h1>
+            <h1 class="ms-titre text-3xl">Aucun tournoi en cours</h1>
             <p class="mt-2 text-ms-gris">Le prochain tournoi Mondialito sera annoncé ici et dans nos actualités.</p>
             <a href="{{ route('actualites') }}" wire:navigate class="ms-lien mt-4 inline-block">Voir les actualités</a>
         </div>
@@ -20,7 +20,7 @@
                     <a href="{{ route('tournois.inscription', $tournoi) }}" wire:navigate
                         class="ms-focus flex items-center justify-between gap-4 rounded-2xl bg-ms-jaune p-5 text-ms-navy transition hover:brightness-95">
                         <span>
-                            <span class="ms-titre block text-3xl">Inscriptions ouvertes</span>
+                            <span class="ms-titre block text-2xl">Inscriptions ouvertes</span>
                             <span class="text-sm font-medium">
                                 @if ((int) $tournoi->montant_inscription > 0) Frais : {{ number_format((int) $tournoi->montant_inscription, 0, ',', ' ') }} F CFA, payables par Wave. @endif
                                 Inscrivez votre équipe en ligne.
@@ -31,7 +31,7 @@
                 @endif
                 @if ($vedette)
                     <section aria-labelledby="titre-vedette">
-                        <h1 id="titre-vedette" class="ms-titre mb-3 text-3xl sm:text-4xl">
+                        <h1 id="titre-vedette" class="ms-titre mb-3 text-2xl sm:text-3xl">
                             {{ $enDirect ? 'En direct' : ($vedette->statut?->value === 'termine' ? 'Dernier résultat' : 'Prochain match') }}
                         </h1>
                         <x-ms.tableau-affichage :match="$vedette" />
@@ -40,7 +40,7 @@
 
                 <section aria-labelledby="titre-prochains">
                     <div class="mb-3 flex items-baseline justify-between gap-4">
-                        <h2 id="titre-prochains" class="ms-titre text-3xl">À venir</h2>
+                        <h2 id="titre-prochains" class="ms-titre text-2xl">À venir</h2>
                         <a href="{{ route('tournois.matchs', [$tournoi, 'vue' => 'a_venir']) }}" wire:navigate class="ms-lien text-sm">Tout le calendrier</a>
                     </div>
                     @forelse ($prochainsMatchs->reject(fn ($m) => $m->is($vedette)) as $m)
@@ -52,7 +52,7 @@
 
                 <section aria-labelledby="titre-resultats">
                     <div class="mb-3 flex items-baseline justify-between gap-4">
-                        <h2 id="titre-resultats" class="ms-titre text-3xl">Derniers résultats</h2>
+                        <h2 id="titre-resultats" class="ms-titre text-2xl">Derniers résultats</h2>
                         <a href="{{ route('tournois.matchs', [$tournoi, 'vue' => 'resultats']) }}" wire:navigate class="ms-lien text-sm">Tous les résultats</a>
                     </div>
                     @forelse ($derniersResultats->reject(fn ($m) => $m->is($vedette)) as $m)
@@ -66,18 +66,18 @@
             {{-- Colonne latérale : le tournoi en bref, buteurs --}}
             <aside class="space-y-6">
                 <section class="ms-carte p-5" aria-labelledby="titre-tournoi">
-                    <h2 id="titre-tournoi" class="ms-titre text-2xl">{{ $tournoi->nom }}</h2>
+                    <h2 id="titre-tournoi" class="ms-titre text-xl">{{ $tournoi->nom }}</h2>
                     @if ($tournoi->description)
                         <p class="mt-2 text-sm leading-relaxed text-ms-gris">{{ $tournoi->description }}</p>
                     @endif
                     <dl class="mt-4 grid grid-cols-3 gap-2 text-center">
                         <div class="rounded-xl bg-ms-fond py-3">
                             <dt class="text-xs text-ms-gris">Équipes</dt>
-                            <dd class="ms-score text-3xl leading-tight">{{ $tournoi->equipes_count }}</dd>
+                            <dd class="ms-score text-2xl leading-tight">{{ $tournoi->equipes_count }}</dd>
                         </div>
                         <div class="rounded-xl bg-ms-fond py-3">
                             <dt class="text-xs text-ms-gris">Matchs</dt>
-                            <dd class="ms-score text-3xl leading-tight">{{ $tournoi->fixtures_count }}</dd>
+                            <dd class="ms-score text-2xl leading-tight">{{ $tournoi->fixtures_count }}</dd>
                         </div>
                         <div class="rounded-xl bg-ms-fond py-3">
                             <dt class="text-xs text-ms-gris">Lieu</dt>
@@ -92,7 +92,7 @@
 
                 @if ($offres->isNotEmpty() || $votes->isNotEmpty())
                     <section class="ms-carte overflow-hidden" aria-labelledby="titre-participer">
-                        <h2 id="titre-participer" class="ms-titre bg-ms-jaune px-5 py-3 text-2xl text-ms-navy">Billets et votes</h2>
+                        <h2 id="titre-participer" class="ms-titre bg-ms-jaune px-5 py-3 text-xl text-ms-navy">Billets et votes</h2>
                         <ul class="divide-y divide-ms-ligne">
                             @foreach ($offres as $o)
                                 <li><a href="{{ route('billetterie.offre', $o) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 px-5 py-3 hover:bg-ms-fond">
@@ -111,7 +111,7 @@
                 @endif
 
                 <section class="ms-carte p-5" aria-labelledby="titre-buteurs">
-                    <h2 id="titre-buteurs" class="ms-titre text-2xl">Meilleurs buteurs</h2>
+                    <h2 id="titre-buteurs" class="ms-titre text-xl">Meilleurs buteurs</h2>
                     @if ($buteurs->isEmpty())
                         <p class="mt-2 text-sm text-ms-gris">Aucun but enregistré pour le moment.</p>
                     @else
@@ -124,7 +124,7 @@
                                         <span class="block truncate text-sm font-semibold">{{ trim(($b->joueur?->prenom ?? '').' '.($b->joueur?->nom ?? '')) }}</span>
                                         <span class="block truncate text-xs text-ms-gris">{{ $b->equipe?->nom }}</span>
                                     </span>
-                                    <span class="ms-score text-2xl leading-none">{{ $b->total }}</span>
+                                    <span class="ms-score text-xl leading-none">{{ $b->total }}</span>
                                     <span class="sr-only">buts</span>
                                 </li>
                             @endforeach

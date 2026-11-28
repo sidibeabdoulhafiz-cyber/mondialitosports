@@ -8,10 +8,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @if ($libelleSujet)
                 <nav class="mb-2 text-sm text-white/70" aria-label="Fil d’Ariane"><a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a> / Sujet</nav>
-                <h1 class="font-display text-4xl sm:text-5xl tracking-wide text-white">{{ $libelleSujet }}</h1>
+                <h1 class="font-display text-3xl sm:text-4xl tracking-wide text-white">{{ $libelleSujet }}</h1>
                 <p class="mt-2 text-white/75">{{ $actualites->total() }} article{{ $actualites->total() > 1 ? 's' : '' }} sur ce sujet</p>
             @else
-                <h1 class="font-display text-4xl sm:text-5xl tracking-wide text-white">Actualités</h1>
+                <h1 class="font-display text-3xl sm:text-4xl tracking-wide text-white">Actualités</h1>
                 <p class="mt-2 text-white/75">Résultats, annonces et temps forts du football à Toumodi.</p>
             @endif
         </div>

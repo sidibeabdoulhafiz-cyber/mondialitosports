@@ -272,7 +272,12 @@ Demandes : plateforme de marque (« Le média qui fait vivre le sport »), tourn
 **Bugs corrigés en route** : un **contre son camp était compté pour l’équipe du buteur** (priorité de `xor` en PHP) ; erreurs du statut « annulé » ; widget « en direct » qui ne comptait rien (mauvais statut).
 Tests : anciens tests admin réécrits pour Filament (feuille de match, CSC, statut annulé, édition de tournoi, inscriptions, poules, phases finales, paiements, billetterie, votes, licences, Paramètres) → **86/86**.
 
+### 29/11/2026 — Lot 13 : police Barlow, page À propos épurée
+- Police unique **Barlow** (texte et titres, en minuscules) à la place de DM Sans + Bebas Neue, auto-hébergée (400 à 800) ; 400 et 700 préchargées. Titres réduits d’un cran (Barlow est plus large que Bebas). Même police dans le back-office.
+- **À propos** réécrit : une colonne, titres courts, texte simple (qui sommes-nous, ce que nous faisons, valeurs, sports couverts, compétitions, contact). **Partie fondateur retirée** (page, données structurées, Paramètres, configuration).
+- Tests : 86/86.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
-2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines), photo du fondateur.
+2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).
 3. Pages légales (confidentialité, mentions) ; licences payantes si besoin (la table a déjà `est_gratuit`).

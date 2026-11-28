@@ -27,7 +27,7 @@
     </div>
 
     <div class="flex flex-1 flex-col p-5">
-        <h3 class="ms-titre text-3xl">
+        <h3 class="ms-titre text-2xl">
             @if ($public)
                 <a href="{{ route('tournois.show', $t) }}" wire:navigate class="ms-focus after:absolute after:inset-0">{{ $t->nom }}</a>
             @else

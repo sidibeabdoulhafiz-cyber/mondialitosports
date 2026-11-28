@@ -13,7 +13,7 @@
     </div>
     <div class="flex flex-1 items-end justify-between gap-3 px-5 py-4">
         <div>
-            <p class="ms-score text-2xl">{{ $o->prixFormate() }}</p>
+            <p class="ms-score text-xl">{{ $o->prixFormate() }}</p>
             @if ($o->prix > 0)<p class="text-xs text-ms-gris">par billet</p>@endif
         </div>
         <div class="text-right text-xs text-ms-gris">

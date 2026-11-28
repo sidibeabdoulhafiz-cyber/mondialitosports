@@ -6,7 +6,6 @@ use App\Support\Parametres as Reglages;
 use App\Support\Wave;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -88,10 +87,6 @@ class Parametres extends Page
                     $url('reseau_youtube', 'YouTube', 'https://www.youtube.com/@…'),
                     $url('reseau_x', 'X (Twitter)', 'https://x.com/…'),
                 ]),
-            Section::make('Page À propos')->icon(Heroicon::OutlinedUser)->schema([
-                FileUpload::make('fondateur_photo')->label('Photo du fondateur')->image()->disk('public')->directory('site')
-                    ->maxSize(2048)->imageEditor()->imageAspectRatio('4:5')->avatar(),
-            ]),
         ]);
     }
 

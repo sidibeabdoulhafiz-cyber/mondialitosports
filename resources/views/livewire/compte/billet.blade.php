@@ -6,7 +6,7 @@
         <article class="mt-4 overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-ms-ligne">
             <header class="bg-ms-navy px-6 pb-6 pt-5 text-white">
                 <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" class="h-7 w-auto">
-                <h1 class="ms-titre mt-4 text-4xl leading-none">{{ $o?->libelle }}</h1>
+                <h1 class="ms-titre mt-4 text-3xl leading-none">{{ $o?->libelle }}</h1>
                 <p class="mt-1 text-sm text-white/75">{{ $o?->tournoi?->nom }}</p>
                 @if ($f)
                     <p class="mt-3 text-sm font-semibold">{{ $f->equipeDomicile?->nom ?? 'À définir' }} – {{ $f->equipeExterieur?->nom ?? 'À définir' }}</p>

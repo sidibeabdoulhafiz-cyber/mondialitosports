@@ -1,6 +1,6 @@
 <div class="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
     <nav class="text-sm text-ms-gris" aria-label="Fil d’Ariane"><a href="{{ route('tournois.show', $tournoi) }}" wire:navigate class="hover:text-ms-navy">{{ $tournoi->nom }}</a> / Inscription</nav>
-    <h1 class="ms-titre mt-1 text-4xl sm:text-5xl">Inscrire une équipe</h1>
+    <h1 class="ms-titre mt-1 text-3xl sm:text-4xl">Inscrire une équipe</h1>
 
     @if ($monEquipe)
         @php $p = $monEquipe->paiements->sortByDesc('id')->first(); @endphp
@@ -26,8 +26,8 @@
         <div class="ms-carte mt-6 px-6 py-10 text-center text-ms-gris">Le tournoi est complet. Écrivez-nous pour être sur liste d’attente.</div>
     @else
         <div class="mt-4 grid grid-cols-2 gap-3 text-center">
-            <div class="ms-carte py-3"><p class="text-xs text-ms-gris">Frais d’inscription</p><p class="ms-score text-3xl">{{ $montant > 0 ? number_format($montant, 0, ',', ' ').' F' : 'Gratuit' }}</p></div>
-            <div class="ms-carte py-3"><p class="text-xs text-ms-gris">Places restantes</p><p class="ms-score text-3xl">{{ $places }}</p></div>
+            <div class="ms-carte py-3"><p class="text-xs text-ms-gris">Frais d’inscription</p><p class="ms-score text-2xl">{{ $montant > 0 ? number_format($montant, 0, ',', ' ').' F' : 'Gratuit' }}</p></div>
+            <div class="ms-carte py-3"><p class="text-xs text-ms-gris">Places restantes</p><p class="ms-score text-2xl">{{ $places }}</p></div>
         </div>
 
         <form wire:submit="inscrire" class="ms-carte mt-6 space-y-5 p-5 sm:p-6">

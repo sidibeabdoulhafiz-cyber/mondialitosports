@@ -63,7 +63,7 @@ class AdminPanelProvider extends PanelProvider
                 'warning' => Color::Amber,
                 'danger' => Color::Red,
             ])
-            ->font('DM Sans', provider: LocalFontProvider::class)
+            ->font('Barlow', provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->defaultThemeMode(ThemeMode::Light)
             ->darkMode(true)

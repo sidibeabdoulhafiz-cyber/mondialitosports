@@ -8,7 +8,7 @@
                         <span class="{{ $direct ? 'ms-direct-point bg-ms-direct' : 'bg-ms-bleu' }} size-2 rounded-full" aria-hidden="true"></span>
                         {{ $direct ? 'Match en direct' : ($tournoi->statut?->value === 'ouvert' ? 'Inscriptions ouvertes' : 'Tournoi en cours') }}
                     </p>
-                    <h2 id="fenetre-titre" class="ms-titre mt-1 truncate text-3xl">{{ $tournoi->nom }}</h2>
+                    <h2 id="fenetre-titre" class="ms-titre mt-1 truncate text-2xl">{{ $tournoi->nom }}</h2>
                     <p class="text-sm text-ms-gris">
                         @if ($etape) {{ $etape->nom }} @endif
                         @if ($matchsRestants) — {{ $matchsRestants }} match{{ $matchsRestants > 1 ? 's' : '' }} à jouer @endif
@@ -27,10 +27,10 @@
                         @foreach ([$match->equipeDomicile, null, $match->equipeExterieur] as $i => $eq)
                             @if ($i === 1)
                                 @if (in_array($match->statut?->value, ['encours', 'termine']) && $match->score_domicile !== null)
-                                    <p class="ms-score px-1 text-5xl leading-none text-ms-jaune">{{ $match->score_domicile }}<span class="text-white/40">-</span>{{ $match->score_exterieur }}</p>
+                                    <p class="ms-score px-1 text-4xl leading-none text-ms-jaune">{{ $match->score_domicile }}<span class="text-white/40">-</span>{{ $match->score_exterieur }}</p>
                                 @else
                                     <p class="text-center leading-tight">
-                                        <span class="ms-score block text-3xl text-ms-jaune">{{ $match->date_planifie?->format('H:i') }}</span>
+                                        <span class="ms-score block text-2xl text-ms-jaune">{{ $match->date_planifie?->format('H:i') }}</span>
                                         <span class="text-xs text-white/70">{{ $match->date_planifie?->isToday() ? 'Aujourd’hui' : ucfirst((string) $match->date_planifie?->translatedFormat('D j M')) }}</span>
                                     </p>
                                 @endif

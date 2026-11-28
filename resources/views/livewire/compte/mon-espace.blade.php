@@ -3,7 +3,7 @@
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <p class="text-sm text-ms-gris">Bonjour {{ \Illuminate\Support\Str::of(auth()->user()->name)->before(' ') }}</p>
-                <h1 class="ms-titre text-4xl sm:text-5xl">Mon espace</h1>
+                <h1 class="ms-titre text-3xl sm:text-4xl">Mon espace</h1>
             </div>
             <a href="{{ route('profile.edit') }}" wire:navigate class="ms-lien text-sm">Mon profil et mot de passe</a>
         </div>
@@ -21,7 +21,7 @@
 
         <section aria-labelledby="t-billets">
             <div class="flex items-baseline justify-between gap-3">
-                <h2 id="t-billets" class="ms-titre text-3xl">Mes billets</h2>
+                <h2 id="t-billets" class="ms-titre text-2xl">Mes billets</h2>
                 <a href="{{ route('billetterie') }}" wire:navigate class="ms-lien text-sm">Billetterie</a>
             </div>
             @forelse ($billets as $b)
@@ -41,7 +41,7 @@
         </section>
 
         <section aria-labelledby="t-equipes">
-            <h2 id="t-equipes" class="ms-titre text-3xl">Mes équipes</h2>
+            <h2 id="t-equipes" class="ms-titre text-2xl">Mes équipes</h2>
             @forelse ($equipes as $e)
                 @php $p = $e->paiements->sortByDesc('id')->first(); @endphp
                 <article class="ms-carte mt-3 flex flex-wrap items-center gap-4 p-4">
@@ -69,7 +69,7 @@
         </section>
 
         <section aria-labelledby="t-paiements">
-            <h2 id="t-paiements" class="ms-titre text-3xl">Mes paiements</h2>
+            <h2 id="t-paiements" class="ms-titre text-2xl">Mes paiements</h2>
             @forelse ($paiements as $p)
                 <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-carte ms-focus mt-3 flex items-center gap-4 p-4 hover:ring-ms-bleu/30">
                     <div class="min-w-0 flex-1">

@@ -19,9 +19,9 @@
             @if ($i === 1)
                 <div class="text-center">
                     @if ($joue)
-                        <p class="ms-score text-6xl leading-none text-ms-jaune sm:text-8xl">{{ $match->score_domicile }}<span class="mx-1 text-white/40">-</span>{{ $match->score_exterieur }}</p>
+                        <p class="ms-score text-5xl leading-none text-ms-jaune sm:text-6xl">{{ $match->score_domicile }}<span class="mx-1 text-white/40">-</span>{{ $match->score_exterieur }}</p>
                     @else
-                        <p class="ms-score text-4xl leading-none text-ms-jaune sm:text-6xl">{{ $match->date_planifie?->format('H:i') ?? 'VS' }}</p>
+                        <p class="ms-score text-3xl leading-none text-ms-jaune sm:text-5xl">{{ $match->date_planifie?->format('H:i') ?? 'VS' }}</p>
                         @if ($match->date_planifie)
                             <p class="mt-1 text-xs text-white/70 sm:text-sm">{{ ucfirst($match->date_planifie->translatedFormat('l j F')) }}</p>
                         @endif

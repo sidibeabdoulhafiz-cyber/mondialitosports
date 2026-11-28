@@ -36,7 +36,7 @@
             </span>
             <div>
                 <p class="text-sm text-white/70">Champion</p>
-                <p class="ms-titre text-4xl text-ms-jaune">{{ $champion->nom }}</p>
+                <p class="ms-titre text-3xl text-ms-jaune">{{ $champion->nom }}</p>
             </div>
         </div>
     @endif

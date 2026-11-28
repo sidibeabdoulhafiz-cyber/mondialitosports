@@ -8,7 +8,7 @@
     <header class="relative overflow-hidden bg-ms-navy text-white">
         <img src="{{ asset('images/logo-blanc.png') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -right-16 top-1/2 w-[420px] max-w-none -translate-y-1/2 opacity-[0.06]">
         <div class="relative mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pb-28 sm:pt-14">
-            <h1 class="ms-titre text-5xl sm:text-6xl">Contact</h1>
+            <h1 class="ms-titre text-4xl sm:text-5xl">Contact</h1>
             <p class="mt-3 max-w-xl text-white/80 sm:text-lg">
                 Un projet de tournoi, un partenariat, une information à nous transmettre ? Écrivez-nous : nous répondons sous 48 heures.
             </p>
@@ -86,7 +86,7 @@
                         <span class="mx-auto grid size-16 place-items-center rounded-full bg-green-100 text-green-700" aria-hidden="true">
                             <svg class="size-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg>
                         </span>
-                        <h2 id="titre-formulaire" class="ms-titre mt-5 text-4xl">Message envoyé</h2>
+                        <h2 id="titre-formulaire" class="ms-titre mt-5 text-3xl">Message envoyé</h2>
                         <p class="mx-auto mt-2 max-w-sm text-ms-gris">
                             Merci ! Nous vous répondrons sous 48 heures{{ $emailEnvoye ? ' à '.$emailEnvoye : '' }}.
                         </p>
@@ -95,7 +95,7 @@
                         </button>
                     </div>
                 @else
-                    <h2 id="titre-formulaire" class="ms-titre text-3xl sm:text-4xl">Écrivez-nous</h2>
+                    <h2 id="titre-formulaire" class="ms-titre text-2xl sm:text-3xl">Écrivez-nous</h2>
                     <p class="mt-1 text-sm text-ms-gris">Tous les champs sont obligatoires, sauf le téléphone.</p>
 
                     <form wire:submit="envoyer" class="mt-6 space-y-6" novalidate>

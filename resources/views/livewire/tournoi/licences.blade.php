@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="ms-titre text-5xl">Licences</h1>
+            <h1 class="ms-titre text-4xl">Licences</h1>
             <p class="mt-2 max-w-2xl text-ms-gris">Vérifiez qu’un joueur est licencié pour ce tournoi. Chaque carte a un QR code de vérification.</p>
         </div>
         <label class="w-full sm:w-72">

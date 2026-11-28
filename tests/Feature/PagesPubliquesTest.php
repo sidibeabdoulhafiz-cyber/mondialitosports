@@ -245,12 +245,11 @@ test('le tournoi actif est celui choisi dans l’administration', function () {
     expect($brouillon->fresh()->mis_en_avant)->toBeFalse();
 });
 
-test('la page À propos présente le fondateur et l\'organisation', function () {
+test('la page À propos est simple, sans partie fondateur', function () {
     $this->get(route('apropos'))
         ->assertOk()
-        ->assertSee('BAMBA Karim')
-        ->assertSee('Le média qui fait vivre le sport')->assertSee('Nos six piliers éditoriaux')
-        ->assertSee('"founder"', false);
+        ->assertSee('À propos de Mondialito Sports')->assertSee('Ce que nous faisons')->assertSee('Nos compétitions')
+        ->assertDontSee('fondateur')->assertDontSee('BAMBA Karim')->assertDontSee('"founder"', false);
 });
 
 test('le pied de page montre les réseaux sociaux en icônes, avec un nom lisible par les lecteurs d’écran', function () {

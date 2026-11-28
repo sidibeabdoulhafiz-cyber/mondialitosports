@@ -2,7 +2,7 @@
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
             <a href="{{ route('billetterie') }}" wire:navigate class="text-sm text-white/70 hover:text-white">Billetterie</a>
-            <h1 class="ms-titre mt-2 text-5xl sm:text-6xl">{{ $offre->libelle }}</h1>
+            <h1 class="ms-titre mt-2 text-4xl sm:text-5xl">{{ $offre->libelle }}</h1>
             <p class="mt-2 text-white/80">{{ $offre->tournoi?->nom }}</p>
             @if ($offre->fixture)
                 <p class="mt-4 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-white/10 px-4 py-3 text-sm">
@@ -20,7 +20,7 @@
         <section class="space-y-4" aria-label="Informations">
             <div class="ms-carte p-5">
                 <p class="text-sm text-ms-gris">Prix</p>
-                <p class="ms-score text-4xl">{{ $offre->prixFormate() }}</p>
+                <p class="ms-score text-3xl">{{ $offre->prixFormate() }}</p>
                 @if ($offre->prix > 0)<p class="text-sm text-ms-gris">par billet</p>@endif
                 <dl class="mt-4 space-y-2 border-t border-ms-ligne pt-4 text-sm">
                     @if ($restantes !== null)
@@ -52,7 +52,7 @@
                         <span id="l-quantite" class="text-sm font-semibold">Nombre de billets</span>
                         <div class="mt-1 flex items-center gap-3" role="group" aria-labelledby="l-quantite">
                             <button type="button" wire:click="$set('quantite', {{ max(1, $quantite - 1) }})" class="ms-focus grid size-11 place-items-center rounded-full ring-1 ring-ms-ligne hover:bg-ms-fond" aria-label="Un billet de moins">−</button>
-                            <output class="ms-score w-10 text-center text-3xl" aria-live="polite">{{ $quantite }}</output>
+                            <output class="ms-score w-10 text-center text-2xl" aria-live="polite">{{ $quantite }}</output>
                             <button type="button" wire:click="$set('quantite', {{ min($offre->max_par_commande, $restantes ?? $offre->max_par_commande, $quantite + 1) }})" class="ms-focus grid size-11 place-items-center rounded-full ring-1 ring-ms-ligne hover:bg-ms-fond" aria-label="Un billet de plus">+</button>
                         </div>
                         @error('quantite')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
@@ -64,7 +64,7 @@
                     </label>
                     <div class="flex items-baseline justify-between border-t border-ms-ligne pt-4">
                         <span class="text-sm text-ms-gris">Total</span>
-                        <span class="ms-score text-3xl">{{ $offre->prix === 0 ? 'Gratuit' : number_format($offre->prix * $quantite, 0, ',', ' ').' F CFA' }}</span>
+                        <span class="ms-score text-2xl">{{ $offre->prix === 0 ? 'Gratuit' : number_format($offre->prix * $quantite, 0, ',', ' ').' F CFA' }}</span>
                     </div>
                     <button type="submit" class="ms-focus w-full rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy disabled:opacity-60" wire:loading.attr="disabled">
                         @auth {{ $offre->prix === 0 ? 'Obtenir mes billets' : 'Réserver et payer avec Wave' }} @else Se connecter pour réserver @endauth

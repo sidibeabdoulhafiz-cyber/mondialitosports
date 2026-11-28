@@ -5,7 +5,7 @@
 --}}
 @props(['poule', 'lignes', 'qualifies' => 2])
 <section {{ $attributes->merge(['class' => 'ms-carte overflow-hidden']) }} aria-labelledby="poule-{{ $poule->id }}">
-    <h3 id="poule-{{ $poule->id }}" class="ms-titre px-4 pt-4 pb-2 text-2xl">{{ $poule->nom }}</h3>
+    <h3 id="poule-{{ $poule->id }}" class="ms-titre px-4 pt-4 pb-2 text-xl">{{ $poule->nom }}</h3>
     <table class="w-full text-sm">
         <thead class="text-xs text-ms-gris">
             <tr class="border-b border-ms-ligne">

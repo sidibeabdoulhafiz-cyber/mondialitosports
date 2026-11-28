@@ -1,14 +1,14 @@
 <div class="ms-page">
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-            <h1 class="ms-titre text-5xl sm:text-6xl">Votes et distinctions</h1>
+            <h1 class="ms-titre text-4xl sm:text-5xl">Votes et distinctions</h1>
             <p class="mt-3 max-w-2xl text-white/80">Meilleur joueur, meilleur buteur, fair-play : votre voix compte pour récompenser les talents de nos tournois.</p>
         </div>
     </header>
 
     <div class="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
         <section aria-labelledby="t-ouverts">
-            <h2 id="t-ouverts" class="ms-titre text-3xl sm:text-4xl">En cours</h2>
+            <h2 id="t-ouverts" class="ms-titre text-2xl sm:text-3xl">En cours</h2>
             <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse ($ouverts as $v)
                     <a href="{{ route('votes.show', $v) }}" wire:navigate wire:key="v-{{ $v->id }}" class="ms-carte ms-focus flex flex-col p-5 hover:ring-ms-bleu/40">
@@ -28,7 +28,7 @@
 
         @if ($clos->isNotEmpty())
             <section aria-labelledby="t-clos">
-                <h2 id="t-clos" class="ms-titre text-3xl sm:text-4xl">Votes terminés</h2>
+                <h2 id="t-clos" class="ms-titre text-2xl sm:text-3xl">Votes terminés</h2>
                 <ul class="mt-4 divide-y divide-ms-ligne overflow-hidden rounded-3xl bg-white ring-1 ring-ms-ligne">
                     @foreach ($clos as $v)
                         <li><a href="{{ route('votes.show', $v) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 px-5 py-4 hover:bg-ms-fond">

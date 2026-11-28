@@ -1,7 +1,7 @@
 <div class="ms-page">
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-            <h1 class="ms-titre text-5xl sm:text-6xl">Billetterie</h1>
+            <h1 class="ms-titre text-4xl sm:text-5xl">Billetterie</h1>
             <p class="mt-3 max-w-2xl text-white/80">
                 Réservez votre place, payez avec Wave et recevez un billet nominatif avec QR code, à présenter à l’entrée.
             </p>
@@ -11,7 +11,7 @@
     <div class="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 sm:py-14">
         @forelse ($groupes as $tournoi => $offres)
             <section aria-label="{{ $tournoi }}">
-                <h2 class="ms-titre text-3xl sm:text-4xl">{{ $tournoi }}</h2>
+                <h2 class="ms-titre text-2xl sm:text-3xl">{{ $tournoi }}</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($offres as $o)
                         @include('livewire.billetterie.partials.carte-offre', ['o' => $o])

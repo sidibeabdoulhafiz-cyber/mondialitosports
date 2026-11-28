@@ -9,10 +9,8 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <meta name="theme-color" content="#000A67">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <style>body { font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; }</style>
+        <style>body { font-family: 'Barlow', ui-sans-serif, system-ui, sans-serif; }</style>
         <meta name="robots" content="noindex, nofollow">
         <style>
             /* Couleur d'action Mondialito pour les boutons et champs Flux */

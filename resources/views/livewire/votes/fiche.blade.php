@@ -2,7 +2,7 @@
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
             <a href="{{ route('votes') }}" wire:navigate class="text-sm text-white/70 hover:text-white">Votes et distinctions</a>
-            <h1 class="ms-titre mt-2 text-5xl sm:text-6xl">{{ $vote->titre }}</h1>
+            <h1 class="ms-titre mt-2 text-4xl sm:text-5xl">{{ $vote->titre }}</h1>
             @if ($vote->tournoi)<p class="mt-1 text-white/80">{{ $vote->tournoi->nom }}</p>@endif
             <p class="mt-4 text-sm text-white/80">
                 @if ($etat === 'a_venir')
@@ -49,7 +49,7 @@
                         @if ($c->photo)
                             <img src="{{ asset('storage/'.$c->photo) }}" alt="" class="size-16 shrink-0 rounded-2xl object-cover" loading="lazy">
                         @else
-                            <span class="ms-titre grid size-16 shrink-0 place-items-center rounded-2xl bg-ms-ciel text-2xl text-ms-bleu" aria-hidden="true">{{ $c->initiales() }}</span>
+                            <span class="ms-titre grid size-16 shrink-0 place-items-center rounded-2xl bg-ms-ciel text-xl text-ms-bleu" aria-hidden="true">{{ $c->initiales() }}</span>
                         @endif
                         <div class="min-w-0 flex-1">
                             <p class="font-bold">{{ $c->nom }}</p>

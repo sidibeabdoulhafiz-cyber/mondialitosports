@@ -14,7 +14,7 @@
         </div>
         <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-6 sm:gap-8 sm:px-8">
             <p class="truncate text-right text-base font-bold sm:text-2xl">{{ $m->equipeDomicile?->nom ?? 'À définir' }}</p>
-            <p class="ms-score text-center text-6xl leading-none text-[#FEF503] sm:text-8xl" aria-live="polite">
+            <p class="ms-score text-center text-5xl leading-none text-[#FEF503] sm:text-6xl" aria-live="polite">
                 @if ($joue){{ (int) $m->score_domicile }}<span class="mx-1 text-white/40">-</span>{{ (int) $m->score_exterieur }}@else<span class="text-4xl sm:text-6xl">VS</span>@endif
             </p>
             <p class="truncate text-base font-bold sm:text-2xl">{{ $m->equipeExterieur?->nom ?? 'À définir' }}</p>

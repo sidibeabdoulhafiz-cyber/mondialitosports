@@ -6,14 +6,14 @@
                 <div class="absolute inset-y-0 right-6 w-3 -skew-x-12 bg-ms-jaune" aria-hidden="true"></div>
                 <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" class="relative h-7 w-auto">
                 <p class="relative mt-3 text-sm text-white/75">Licence joueur</p>
-                <h1 class="ms-titre relative pr-10 text-4xl leading-none">{{ $licence->tournoi?->nom }}</h1>
+                <h1 class="ms-titre relative pr-10 text-3xl leading-none">{{ $licence->tournoi?->nom }}</h1>
             </header>
 
             <div class="flex items-center gap-4 px-6 pt-6">
                 @if ($j?->photo)
                     <img src="{{ asset('storage/'.$j->photo) }}" alt="" class="size-24 shrink-0 rounded-2xl object-cover">
                 @else
-                    <span class="ms-titre grid size-24 shrink-0 place-items-center rounded-2xl bg-ms-ciel text-4xl text-ms-bleu" aria-hidden="true">{{ mb_substr($j?->prenom ?? '', 0, 1) }}{{ mb_substr($j?->nom ?? '', 0, 1) }}</span>
+                    <span class="ms-titre grid size-24 shrink-0 place-items-center rounded-2xl bg-ms-ciel text-3xl text-ms-bleu" aria-hidden="true">{{ mb_substr($j?->prenom ?? '', 0, 1) }}{{ mb_substr($j?->nom ?? '', 0, 1) }}</span>
                 @endif
                 <div class="min-w-0">
                     <p class="text-2xl font-bold leading-tight">{{ $j?->prenom }} {{ $j?->nom }}</p>

@@ -1,19 +1,17 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
-/* Polices de la marque, servies par le site (public/fonts) : DM Sans variable (1 fichier pour toutes
-   les graisses) + Bebas Neue. Les fichiers « latin » sont préchargés (partials/head-site). */
-@font-face { font-family: 'DM Sans'; font-style: normal; font-display: swap; font-weight: 100 1000;
-    src: url('/fonts/dm-sans-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: 'DM Sans'; font-style: normal; font-display: swap; font-weight: 100 1000;
-    src: url('/fonts/dm-sans-latin-ext.woff2') format('woff2');
-    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: 'Bebas Neue'; font-style: normal; font-display: swap; font-weight: 400;
-    src: url('/fonts/bebas-neue-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: 'Bebas Neue'; font-style: normal; font-display: swap; font-weight: 400;
-    src: url('/fonts/bebas-neue-latin-ext.woff2') format('woff2');
-    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+/* Police de la marque, servie par le site (public/fonts) : Barlow, simple et très lisible, pour le texte
+   comme pour les titres. Les fichiers « latin » 400 et 700 sont préchargés (partials/head-site). */
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 400; src: url('/fonts/barlow-latin-400.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 500; src: url('/fonts/barlow-latin-500.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 600; src: url('/fonts/barlow-latin-600.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 700; src: url('/fonts/barlow-latin-700.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 800; src: url('/fonts/barlow-latin-800.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 400; src: url('/fonts/barlow-latin-ext-400.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 500; src: url('/fonts/barlow-latin-ext-500.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 600; src: url('/fonts/barlow-latin-ext-600.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 700; src: url('/fonts/barlow-latin-ext-700.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 800; src: url('/fonts/barlow-latin-ext-800.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';
@@ -24,7 +22,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
@@ -47,8 +45,8 @@
     --color-ms-ligne: #DDE2F3;     /* bordures */
     --color-ms-gris: #5B6488;      /* texte secondaire */
     --color-ms-direct: #E5372B;    /* point « en direct » */
-    --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
-    --font-corps: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --font-corps: 'Barlow', ui-sans-serif, system-ui, sans-serif;
 
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
@@ -97,12 +95,12 @@ select:focus[data-flux-control] {
 /* ── Composants publics Mondialito ─────────────────────────── */
 @layer components {
     .ms-page { background: var(--color-ms-fond); color: var(--color-ms-navy); font-family: var(--font-corps); }
-    .ms-titre { font-family: var(--font-display); letter-spacing: .01em; line-height: .95; }
+    .ms-titre { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
     .ms-carte { background: #fff; border: 1px solid var(--color-ms-ligne); border-radius: 14px; }
     .ms-lien { color: var(--color-ms-bleu); font-weight: 600; text-underline-offset: 3px; }
     .ms-lien:hover { text-decoration: underline; }
     .ms-focus:focus-visible, .ms-carte a:focus-visible { outline: 2px solid var(--color-ms-bleu); outline-offset: 2px; }
-    .ms-score { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+    .ms-score { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
     .ms-defile { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .ms-defile::-webkit-scrollbar { display: none; }
 }
@@ -117,4 +115,4 @@ select:focus[data-flux-control] {
 
 /* Variables héritées utilisées par quelques pages publiques (actualités, contact) */
 :root { --jaune: #FEF503; --bleu: #0C00FF; --navy: #000A67; --dark: #2C3134; --white: #FFFFFF; }
-.font-display { font-family: var(--font-display); }
+.font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em; }

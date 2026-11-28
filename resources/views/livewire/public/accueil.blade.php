@@ -73,7 +73,7 @@
     <section class="border-b border-ms-ligne bg-white">
         <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
             <div>
-                <h1 class="ms-titre text-4xl sm:text-5xl">Mondialito Sports, le média qui fait vivre le sport</h1>
+                <h1 class="ms-titre text-3xl sm:text-4xl">Mondialito Sports, le média qui fait vivre le sport</h1>
                 <p class="mt-2 max-w-2xl text-ms-gris">L’actualité sportive en Côte d’Ivoire, en Afrique et dans le monde : compétitions, résultats, portraits et tout ce qui fait vivre le sport populaire.</p>
             </div>
             <div class="flex shrink-0 gap-3">
@@ -93,7 +93,7 @@
         <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-actus">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-actus" class="ms-titre text-4xl sm:text-5xl">Dernières actualités</h2>
+                    <h2 id="titre-actus" class="ms-titre text-3xl sm:text-4xl">Dernières actualités</h2>
                     <a href="{{ route('actualites') }}" wire:navigate class="ms-lien text-sm">Toutes les actualités</a>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -120,7 +120,7 @@
     <section id="services" class="scroll-mt-20 bg-ms-fond py-14 sm:py-20" aria-labelledby="titre-services">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div class="max-w-2xl">
-                <h2 id="titre-services" class="ms-titre text-4xl sm:text-5xl">Plus qu’un média</h2>
+                <h2 id="titre-services" class="ms-titre text-3xl sm:text-4xl">Plus qu’un média</h2>
                 <p class="mt-3 text-ms-gris">Informer, couvrir, valoriser et promouvoir : Mondialito Sports accompagne les sportifs, les clubs, les organisateurs et les partenaires qui font vivre le sport.</p>
             </div>
             <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,7 +147,7 @@
         <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-tournois">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-tournois" class="ms-titre text-4xl sm:text-5xl">Nos compétitions</h2>
+                    <h2 id="titre-tournois" class="ms-titre text-3xl sm:text-4xl">Nos compétitions</h2>
                     <a href="{{ route('tournois') }}" wire:navigate class="ms-lien text-sm">Tous les tournois</a>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

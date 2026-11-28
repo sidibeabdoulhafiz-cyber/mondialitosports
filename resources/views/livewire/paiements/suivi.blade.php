@@ -6,7 +6,7 @@
 <div class="ms-page min-h-[70vh] py-8 sm:py-12" @if ($s === 'en_verification') wire:poll.30s.visible @endif>
     <div class="mx-auto max-w-xl px-4">
         <p class="text-sm text-ms-gris">Paiement {{ $p->reference }}</p>
-        <h1 class="ms-titre mt-1 text-4xl">{{ $p->payable?->libellePaiement() }}</h1>
+        <h1 class="ms-titre mt-1 text-3xl">{{ $p->payable?->libellePaiement() }}</h1>
 
         {{-- Étapes --}}
         <ol class="mt-5 grid grid-cols-3 gap-2 text-center text-xs font-semibold">
@@ -19,7 +19,7 @@
 
         <div class="ms-carte mt-5 flex items-center justify-between gap-4 p-5">
             <span class="text-sm text-ms-gris">Montant à payer</span>
-            <span class="ms-score text-4xl">{{ $p->montantFormate() }}</span>
+            <span class="ms-score text-3xl">{{ $p->montantFormate() }}</span>
         </div>
 
         @if ($s === 'valide')

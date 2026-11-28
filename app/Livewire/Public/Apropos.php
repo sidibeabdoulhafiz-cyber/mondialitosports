@@ -13,7 +13,7 @@ class Apropos extends Component
 {
     public function render()
     {
-        Seo::page('Mondialito Sports, média sportif ivoirien fondé par '.config('mondialito.fondateur.nom').' : informer, couvrir les compétitions, valoriser les sportifs et promouvoir toutes les disciplines.');
+        Seo::page('Mondialito Sports, média sportif ivoirien : informer, couvrir les compétitions, valoriser les sportifs et promouvoir toutes les disciplines.');
 
         return view('livewire.public.apropos');
     }

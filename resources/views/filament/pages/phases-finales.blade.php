@@ -5,7 +5,7 @@
         @if ($champion)
             <div class="flex items-center gap-4 rounded-2xl bg-[#000A67] p-5 text-white">
                 <x-filament::icon icon="heroicon-o-trophy" class="size-10 text-[#FEF503]" />
-                <div><p class="text-sm text-white/75">Champion</p><p class="ms-titre text-4xl text-[#FEF503]">{{ $champion->nom }}</p></div>
+                <div><p class="text-sm text-white/75">Champion</p><p class="ms-titre text-3xl text-[#FEF503]">{{ $champion->nom }}</p></div>
             </div>
         @endif
 

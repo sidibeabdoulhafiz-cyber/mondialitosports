@@ -4,7 +4,7 @@
     $listes = ['a_venir' => $aVenir, 'resultats' => $resultats];
 @endphp
 <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10" @if ($direct->isNotEmpty()) wire:poll.30s.visible @endif>
-    <h1 class="ms-titre text-4xl sm:text-5xl">Matchs</h1>
+    <h1 class="ms-titre text-3xl sm:text-4xl">Matchs</h1>
 
     {{-- En direct : toujours en haut, impossible à manquer --}}
     @if ($direct->isNotEmpty())

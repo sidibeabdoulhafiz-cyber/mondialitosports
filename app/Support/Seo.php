@@ -78,7 +78,6 @@ class Seo
             'slogan' => 'Le média qui fait vivre le sport.',
             'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressCountry' => 'CI'],
             'sameAs' => array_values(array_filter(config('mondialito.reseaux', []))),
-            'founder' => ['@type' => 'Person', 'name' => config('mondialito.fondateur.nom')],
         ], ...static::$jsonLd];
     }
 

@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="ms-titre text-4xl sm:text-5xl">Phase finale</h1>
+            <h1 class="ms-titre text-3xl sm:text-4xl">Phase finale</h1>
             <p class="mt-1 text-sm text-ms-gris">{{ $tournoi->nom }}</p>
         </div>
         <x-partage :titre="'Phase finale — '.$tournoi->nom" texte="Le tableau des phases finales" />

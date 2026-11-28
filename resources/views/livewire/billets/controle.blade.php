@@ -1,10 +1,10 @@
 <div class="ms-page min-h-[80vh] py-6 sm:py-10">
     <div class="mx-auto max-w-md space-y-5 px-4">
-        <h1 class="ms-titre text-4xl">Contrôle des billets</h1>
+        <h1 class="ms-titre text-3xl">Contrôle des billets</h1>
 
         @if ($resultat !== null)
             <div role="status" class="rounded-3xl px-6 py-8 text-center text-white {{ $resultat ? 'bg-green-600' : 'bg-ms-direct' }}">
-                <p class="ms-titre text-5xl">{{ $resultat ? 'Entrée OK' : 'Refusé' }}</p>
+                <p class="ms-titre text-4xl">{{ $resultat ? 'Entrée OK' : 'Refusé' }}</p>
                 <p class="mt-2 font-semibold">{{ $message }}</p>
             </div>
         @endif

@@ -20,7 +20,7 @@
                 @foreach ($poules as $p)
                     <section class="overflow-hidden rounded-xl bg-white ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" wire:key="p-{{ $p->id }}">
                         <header class="flex items-center justify-between gap-2 bg-[#000A67] px-4 py-2.5 text-white">
-                            <h2 class="ms-titre text-2xl">{{ $p->nom }}</h2>
+                            <h2 class="ms-titre text-xl">{{ $p->nom }}</h2>
                             <span class="flex items-center gap-2 text-xs text-white/75">{{ $p->equipes->count() }} équipe(s) {{ ($this->supprimerPouleAction)(['poule' => $p->id]) }}</span>
                         </header>
                         <ul class="divide-y divide-gray-100 dark:divide-white/5">

@@ -24,7 +24,6 @@ final class Parametres
         'reseau_tiktok' => 'mondialito.reseaux.TikTok',
         'reseau_youtube' => 'mondialito.reseaux.YouTube',
         'reseau_x' => 'mondialito.reseaux.X',
-        'fondateur_photo' => 'mondialito.fondateur.photo',
     ];
 
     private const CACHE = 'mondialito.parametres';

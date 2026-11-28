@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-    <h1 class="ms-titre text-5xl">Votes et distinctions</h1>
+    <h1 class="ms-titre text-4xl">Votes et distinctions</h1>
     <p class="mt-2 max-w-2xl text-ms-gris">Votre voix compte pour récompenser les talents du tournoi.</p>
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @forelse ($votes as $v)

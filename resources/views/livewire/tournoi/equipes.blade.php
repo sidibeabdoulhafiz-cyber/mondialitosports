@@ -1,6 +1,6 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     <div class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="ms-titre text-4xl sm:text-5xl">Équipes</h1>
+        <h1 class="ms-titre text-3xl sm:text-4xl">Équipes</h1>
         <label class="relative w-full sm:w-72">
             <span class="sr-only">Rechercher une équipe</span>
             <svg class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ms-gris" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>

@@ -23,7 +23,7 @@
             </a>
             @if ($tournoiActif)
                 <p class="min-w-0 flex-1 truncate border-l border-white/20 pl-4">
-                    <span class="ms-titre block truncate text-xl text-ms-jaune sm:text-2xl">{{ $tournoiActif->nom }}</span>
+                    <span class="ms-titre block truncate text-xl text-ms-jaune sm:text-xl">{{ $tournoiActif->nom }}</span>
                     <span class="block truncate text-xs text-white/70">
                         Géré par Mondialito Sports{{ $tournoiActif->est_mondialito ? '' : ' — '.$tournoiActif->organise_par }}@if ($tournoiActif->date_debut) — {{ $tournoiActif->date_debut->translatedFormat('j M') }}@if ($tournoiActif->date_fin) – {{ $tournoiActif->date_fin->translatedFormat('j M Y') }}@endif @endif
                     </span>
