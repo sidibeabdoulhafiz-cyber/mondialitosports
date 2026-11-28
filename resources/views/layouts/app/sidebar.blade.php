@@ -14,6 +14,7 @@
     @php
         $estAdmin = auth()->user()?->estAdmin();
         $enAttente = $estAdmin ? \App\Models\Equipe::where('statut', 'en_attente')->count() : 0;
+        $aVerifier = $estAdmin ? \App\Models\Paiement::where('statut', 'en_verification')->count() : 0;
         $aSaisir = $estAdmin ? \App\Models\Fixture::whereIn('statut', ['planifie', 'encours'])->where('date_planifie', '<', now()->subHours(2))->count() : 0;
     @endphp
 
@@ -49,6 +50,11 @@
                     <flux:sidebar.item icon="squares-2x2" :href="route('admin.poule.index')" :current="request()->routeIs('admin.poule.*')" wire:navigate>Poules</flux:sidebar.item>
                     <flux:sidebar.item icon="list-bullet" :href="route('admin.classements.index')" :current="request()->routeIs('admin.classements.*')" wire:navigate>Classements</flux:sidebar.item>
                     <flux:sidebar.item icon="arrows-pointing-in" :href="route('admin.phases.index')" :current="request()->routeIs('admin.phases.*', 'admin.croisements.*')" wire:navigate>Phases finales</flux:sidebar.item>
+                </flux:sidebar.group>
+
+                <flux:sidebar.group heading="Finances" class="mt-4">
+                    <flux:sidebar.item icon="banknotes" :href="route('admin.paiements')" :current="request()->routeIs('admin.paiements*')" wire:navigate
+                        :badge="$aVerifier ?: null" badge:color="blue">Paiements</flux:sidebar.item>
                 </flux:sidebar.group>
 
                 <flux:sidebar.group heading="Site public" class="mt-4">

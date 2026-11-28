@@ -10,19 +10,16 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.tournoi')]
-#[Title('Équipes — Tournoi Mondialito')]
 class Equipes extends Component
 {
     public ?int $tournoiId = null;
 
     public string $recherche = '';
 
-    public function mount(): void
+    public function mount(Tournoi $tournoi): void
     {
-        $this->tournoiId = Tournoi::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
-            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
-            ->latest('date_debut')
-            ->value('id');
+        abort_unless($tournoi->estPublic() || auth()->user()?->estAdmin(), 404);
+        $this->tournoiId = $tournoi->id;
     }
 
     public function render()
@@ -37,6 +34,9 @@ class Equipes extends Component
 
         Seo::page('Les équipes engagées dans le tournoi Mondialito : effectifs, poules et parcours.');
 
-        return view('livewire.tournoi.equipes', compact('equipes'));
+        $tournoi = Tournoi::find($this->tournoiId);
+
+        return view('livewire.tournoi.equipes', compact('equipes', 'tournoi'))
+            ->title('Équipes — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

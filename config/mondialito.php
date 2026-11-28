@@ -10,6 +10,9 @@ return [
     'email' => env('MONDIALITO_EMAIL', 'mondialitosports@gmail.com'),
     'ville' => env('MONDIALITO_VILLE', 'Toumodi, Côte d’Ivoire'),
 
+    // Lien marchand Wave Business (https://pay.wave.com/m/…). Le montant exact est ajouté automatiquement.
+    'wave_link' => env('WAVE_LINK', ''),
+
     'reseaux' => [
         'Facebook' => env('MONDIALITO_FACEBOOK'),
         'Instagram' => env('MONDIALITO_INSTAGRAM'),

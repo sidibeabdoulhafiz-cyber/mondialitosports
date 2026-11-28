@@ -6,7 +6,7 @@ use App\Concerns\changerStatut;
 use App\Enums\StatutEquipe;
 use Illuminate\Database\Eloquent\Model;
 
-class Equipe extends Model
+class Equipe extends Model implements \App\Contracts\Payable
 {
     protected $fillable = [
         'tournoi_id',
@@ -129,5 +129,25 @@ class Equipe extends Model
     public function licences()
     {
         return $this->hasMany(Licence::class);
+    }
+
+    // ── Paiement de l'inscription ───────────────────────────────
+
+    public function paiements()
+    {
+        return $this->morphMany(Paiement::class, 'payable');
+    }
+
+    public function libellePaiement(): string
+    {
+        return 'Inscription de '.$this->nom.' — '.($this->tournoi?->nom ?? 'tournoi');
+    }
+
+    /** Paiement validé par l'administration : l'équipe est inscrite et apparaît sur le site. */
+    public function apresPaiementValide(Paiement $paiement): void
+    {
+        if ($this->statut === StatutEquipe::EnAttente) {
+            $this->update(['statut' => StatutEquipe::Approuve]);
+        }
     }
 }

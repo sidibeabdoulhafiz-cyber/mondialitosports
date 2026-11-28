@@ -11,18 +11,18 @@ use Livewire\Livewire;
 beforeEach(fn () => $this->seed());
 
 test('le module tournoi affiche le match du moment, les buteurs et les classements', function () {
-    $this->get('/tournoi/bienvenue')->assertOk()
+    $this->get('/tournois/mondialito-toumodi-2026')->assertOk()
         ->assertSee('En direct')
         ->assertSee('Meilleurs buteurs')
         ->assertSee('Mondialito Toumodi 2026');
 
-    $this->get('/tournoi/classements')->assertOk()
+    $this->get('/tournois/mondialito-toumodi-2026/classements')->assertOk()
         ->assertSee('Poule A')
         ->assertSee('Les 2 premiers de chaque poule sont qualifiés.');
 });
 
 test('la page Matchs filtre par résultat, par poule et garde le filtre dans l’adresse', function () {
-    $c = Livewire::test(Matchs::class)->call('filtrer', 'termine');
+    $c = Livewire::test(Matchs::class, ['tournoi' => \App\Models\Tournoi::first()])->call('filtrer', 'termine');
     $termines = Fixture::where('statut', 'termine')->count();
     expect(substr_count($c->html(), '<article'))->toBe($termines);
 
@@ -30,12 +30,12 @@ test('la page Matchs filtre par résultat, par poule et garde le filtre dans l�
     $c->call('choisirGroupe', 'g'.$poule->id)->call('filtrer', 'tous');
     expect(substr_count($c->html(), '<article'))->toBe(Fixture::where('poule_id', $poule->id)->count());
 
-    $this->get('/tournoi/matchs?filtre=a_venir')->assertOk()->assertSee('Reporté');
+    $this->get('/tournois/mondialito-toumodi-2026/matchs?filtre=a_venir')->assertOk()->assertSee('Reporté');
     $c->call('choisirGroupe', 'x; drop')->assertSet('groupe', '');
 });
 
 test('le tableau final montre les tours et le vainqueur de chaque duel', function () {
-    $this->get('/tournoi/1/phase-finale')->assertOk()
+    $this->get('/tournois/mondialito-toumodi-2026/phase-finale')->assertOk()
         ->assertSee('Quarts de finale')
         ->assertSee('Demi-finales')
         ->assertSee('Finale')
@@ -45,12 +45,12 @@ test('le tableau final montre les tours et le vainqueur de chaque duel', functio
 test('seules les équipes validées sont publiques', function () {
     $e = Equipe::where('tournoi_id', 1)->first();
     $e->update(['statut' => 'en_attente', 'nom' => 'Équipe en attente XYZ']);
-    $this->get('/tournoi/equipes')->assertOk()->assertDontSee('Équipe en attente XYZ');
+    $this->get('/tournois/mondialito-toumodi-2026/equipes')->assertOk()->assertDontSee('Équipe en attente XYZ');
 });
 
 test('l’accueil relie au tournoi en direct et le menu signale le match en cours', function () {
     $this->get('/')->assertOk()
-        ->assertSee('Suivre le tournoi')
+        ->assertSee('Suivre le tournoi en cours')
         ->assertSee('(match en direct)', false);
 });
 
@@ -127,4 +127,23 @@ test('l’administration des annonces et le tableau de bord sont réservés aux 
 
     $spectateur = \App\Models\User::factory()->create();
     $this->actingAs($spectateur)->get('/admin/annonces')->assertForbidden();
+});
+
+test('la liste des tournois distingue les tournois Mondialito et ceux des partenaires ; le tournoi actif mène à son espace', function () {
+    \App\Models\Tournoi::create(['nom' => 'Challenge KOG', 'description' => 'Challenge parrainé', 'date_debut' => now()->addDays(10), 'date_fin' => now()->addDays(12),
+        'max_equipe_poule' => 4, 'statut' => 'ouvert', 'est_mondialito' => false, 'organisateur' => 'KOG', 'parrain' => 'M. le Maire']);
+    \App\Models\Tournoi::create(['nom' => 'Tournoi brouillon', 'description' => 'x', 'date_debut' => now(), 'date_fin' => now()->addDay(), 'max_equipe_poule' => 4]);
+
+    $this->get('/tournois')->assertOk()
+        ->assertSee('Mondialito Toumodi 2026')->assertSee('Un tournoi Mondialito Sports')
+        ->assertSee('Challenge KOG')->assertSee('Organisé par KOG')->assertSee('Parrain : M. le Maire')
+        ->assertDontSee('Tournoi brouillon');
+    $this->get('/tournois/tournoi-brouillon')->assertNotFound();
+
+    $this->get('/tournoi-actif')->assertRedirect('/tournois/mondialito-toumodi-2026');
+    $this->get('/tournoi-actif/classements')->assertRedirect('/tournois/mondialito-toumodi-2026/classements');
+    $this->get('/tournoi/bienvenue')->assertRedirect('/tournoi-actif');
+
+    // L'espace d'un tournoi n'affiche que ses propres données
+    $this->get('/tournois/challenge-kog')->assertOk()->assertSee('Challenge KOG')->assertDontSee('FC Yopougon');
 });

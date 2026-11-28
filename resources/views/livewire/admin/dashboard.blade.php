@@ -14,7 +14,7 @@
         </div>
         <div class="flex gap-2">
             @if ($tournoi)
-                <flux:button :href="route('tournoi.accueil')" target="_blank" icon-trailing="arrow-top-right-on-square">Voir côté public</flux:button>
+                <flux:button :href="route('tournois.show', $tournoi)" target="_blank" icon-trailing="arrow-top-right-on-square">Voir côté public</flux:button>
             @endif
             <flux:button variant="primary" :href="route('admin.matchs.index')" wire:navigate icon="calendar-days">Matchs</flux:button>
         </div>
@@ -38,6 +38,22 @@
     <div class="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div class="space-y-6">
             {{-- À faire en priorité --}}
+            @if ($paiementsAVerifier->isNotEmpty())
+                <flux:card class="border-blue-300 p-0 dark:border-blue-800">
+                    <div class="flex items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/40">
+                        <flux:heading>Paiements à vérifier</flux:heading>
+                        <flux:button size="sm" :href="route('admin.paiements')" wire:navigate>Tout voir</flux:button>
+                    </div>
+                    <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        @foreach ($paiementsAVerifier as $p)
+                            <li class="flex items-center gap-3 px-4 py-3 text-sm">
+                                <span class="min-w-0 flex-1 truncate">{{ $p->payable?->libellePaiement() }}</span>
+                                <span class="font-bold tabular-nums">{{ $p->montantFormate() }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </flux:card>
+            @endif
             @if ($aSaisir->isNotEmpty())
                 <flux:card class="border-amber-300 p-0 dark:border-amber-700">
                     <div class="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40">

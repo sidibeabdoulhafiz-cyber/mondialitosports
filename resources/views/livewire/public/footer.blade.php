@@ -1,3 +1,4 @@
+@php $ouvert = \App\Models\Tournoi::where('statut', 'ouvert')->latest('date_debut')->first(); $lienInscription = $ouvert ? route('tournois.inscription', $ouvert) : route('contact'); @endphp
 @php
     $c = config('mondialito');
     $reseaux = collect($c['reseaux'] ?? [])->filter();
@@ -21,8 +22,8 @@
         <nav aria-label="Plan du site">
             <h2 class="text-sm font-semibold text-ms-jaune">Le site</h2>
             <ul class="mt-3 space-y-2 text-sm">
-                <li><a href="{{ route('tournoi.accueil') }}" wire:navigate class="hover:text-white">Le tournoi en direct</a></li>
-                <li><a href="{{ route('tournoi.classements') }}" wire:navigate class="hover:text-white">Classements</a></li>
+                <li><a href="{{ route('tournoi.actif') }}" class="hover:text-white">Le tournoi actif</a></li>
+                <li><a href="{{ route('tournois') }}" wire:navigate class="hover:text-white">Tous les tournois</a></li>
                 <li><a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a></li>
                 <li><a href="{{ route('apropos') }}" wire:navigate class="hover:text-white">À propos</a></li>
             </ul>
@@ -36,7 +37,7 @@
                 @if ($c['whatsapp'])<li><a href="https://wa.me/{{ $c['whatsapp'] }}" target="_blank" rel="noopener" class="hover:text-white">WhatsApp</a></li>@endif
                 @if ($c['email'])<li><a href="mailto:{{ $c['email'] }}" class="break-all hover:text-white">{{ $c['email'] }}</a></li>@endif
             </ul>
-            <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-5 inline-flex rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy hover:brightness-95">Inscrire une équipe</a>
+            <a href="{{ $lienInscription }}" wire:navigate class="ms-focus mt-5 inline-flex rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy hover:brightness-95">Inscrire une équipe</a>
         </div>
     </div>
     <p class="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">© {{ date('Y') }} Mondialito Sports — Toumodi, Côte d’Ivoire</p>

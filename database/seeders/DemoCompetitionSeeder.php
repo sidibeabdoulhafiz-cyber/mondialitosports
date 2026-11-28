@@ -26,8 +26,8 @@ class DemoCompetitionSeeder extends Seeder
         mt_srand(2026);
         $tournoi = Tournoi::firstOrFail();
         $tournoi->update([
-            'nom' => 'Mondialito Toumodi 2026', 'statut' => 'en_cours',
-            'description' => 'Le tournoi de football inter-quartiers de Toumodi : 16 équipes, 4 poules, une seule couronne.',
+            'nom' => 'Mondialito Toumodi 2026', 'slug' => 'mondialito-toumodi-2026', 'statut' => 'en_cours',
+            'description' => 'Le tournoi de Mondialito Sports à Toumodi : il réunit les jeunes de la ville autour du football. 16 équipes, 4 poules, une seule couronne.',
             'date_debut' => now()->subDays(12)->toDateString(), 'date_fin' => now()->addDays(6)->toDateString(),
         ]);
 
@@ -92,6 +92,18 @@ class DemoCompetitionSeeder extends Seeder
         $fin = Fixture::create(['tournoi_id' => $tournoi->id, 'phase_id' => $pF->id, 'terrain' => 'Stade municipal de Toumodi',
             'date_planifie' => now()->addDays(5)->setTime(17, 0), 'statut' => 'planifie', 'num_match' => (string) $n++]);
         Croisement::create(['tournoi_id' => $tournoi->id, 'phase_id' => $pF->id, 'fixture_id' => $fin->id, 'equipe1_id' => $g1, 'position_croisement' => 1]);
+
+        // Autres tournois (organisés ou accompagnés par Mondialito Sports) — exemples à adapter dans l'admin
+        foreach ([
+            ['nom' => 'Challenge KOG 2026', 'description' => 'Challenge organisé en décembre 2026 avec l’accompagnement de Mondialito Sports.', 'est_mondialito' => false, 'organisateur' => 'KOG',
+                'parrain' => 'KOG', 'statut' => 'ouvert', 'date_debut' => now()->addDays(14), 'date_fin' => now()->addDays(21), 'montant_inscription' => 25000],
+            ['nom' => 'Veteran League', 'description' => 'Le tournoi des anciens : football réservé aux vétérans, dans l’esprit du jeu et de la convivialité.', 'est_mondialito' => true,
+                'statut' => 'termine', 'date_debut' => now()->subMonths(3), 'date_fin' => now()->subMonths(3)->addDays(10)],
+            ['nom' => 'KO Mondialito', 'description' => 'Format court à élimination directe : chaque match est décisif, pas de seconde chance.', 'est_mondialito' => true,
+                'statut' => 'termine', 'date_debut' => now()->subMonths(5), 'date_fin' => now()->subMonths(5)->addDays(3)],
+        ] as $autre) {
+            Tournoi::create($autre + ['ville_id' => $tournoi->ville_id, 'max_equipe' => 16, 'max_equipe_poule' => 4]);
+        }
 
         // Un match en direct et un match reporté (matchs amicaux de la journée, hors classement)
         $this->match($tournoi, $pD, $premiers[2], $seconds[0], now()->setTime(max(8, now()->hour), 0), 'encours', $n++, false, [1, 1])->update(['num_match' => 'Gala']);

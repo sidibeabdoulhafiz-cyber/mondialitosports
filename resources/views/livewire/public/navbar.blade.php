@@ -2,7 +2,7 @@
     $liens = [
         ['Accueil', route('accueil'), request()->routeIs('accueil')],
         ['Actualités', route('actualites'), request()->routeIs('actualites', 'actualites.show')],
-        ['Tournoi', route('tournoi.accueil'), request()->routeIs('tournoi.*', 'tournois.*')],
+        ['Tournois', route('tournois'), request()->routeIs('tournois', 'tournois.*')],
         ['À propos', route('apropos'), request()->routeIs('apropos')],
         ['Contact', route('contact'), request()->routeIs('contact')],
     ];
@@ -18,17 +18,22 @@
             @foreach ($liens as [$libelle, $url, $actif])
                 <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
                     class="ms-focus relative flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors {{ $actif ? 'bg-white/12 text-white' : 'text-white/75 hover:text-white' }}">
-                    @if ($libelle === 'Tournoi' && $enDirect)
+                    @if ($libelle === 'Tournois' && $enDirect)
                         <span class="ms-direct-point size-1.5 rounded-full bg-ms-jaune" aria-hidden="true"></span>
                     @endif
                     {{ $libelle }}
-                    @if ($libelle === 'Tournoi' && $enDirect)<span class="sr-only">(match en direct)</span>@endif
+                    @if ($libelle === 'Tournois' && $enDirect)<span class="sr-only">(match en direct)</span>@endif
                 </a>
             @endforeach
         </nav>
 
-        <a href="{{ route('tournoi.matchs') }}" wire:navigate class="ms-focus hidden shrink-0 rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy transition hover:brightness-95 md:inline-flex">
-            Résultats en direct
+        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}" wire:navigate
+            class="ms-focus hidden shrink-0 text-sm font-semibold text-white/80 hover:text-white lg:inline">
+            {{ auth()->check() ? (auth()->user()->estAdmin() ? 'Administration' : 'Mon espace') : 'Se connecter' }}
+        </a>
+        <a href="{{ route('tournoi.actif') }}" wire:navigate class="ms-focus hidden shrink-0 rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy transition hover:brightness-95 md:inline-flex">
+            @if ($enDirect)<span class="ms-direct-point mr-1.5 inline-block size-1.5 rounded-full bg-ms-direct align-middle" aria-hidden="true"></span>@endif
+            Tournoi actif
         </a>
 
         <button type="button" x-on:click="ouvert = ! ouvert" :aria-expanded="ouvert" aria-controls="menu-mobile"
@@ -44,11 +49,13 @@
             <a href="{{ $url }}" wire:navigate x-on:click="ouvert = false"
                 class="flex items-center justify-between rounded-xl px-3 py-3 text-base font-semibold {{ $actif ? 'bg-white/10 text-white' : 'text-white/80' }}">
                 {{ $libelle }}
-                @if ($libelle === 'Tournoi' && $enDirect)
+                @if ($libelle === 'Tournois' && $enDirect)
                     <span class="flex items-center gap-1.5 rounded-full bg-ms-jaune px-2 py-0.5 text-xs font-bold text-ms-navy"><span class="ms-direct-point size-1.5 rounded-full bg-ms-direct"></span>En direct</span>
                 @endif
             </a>
         @endforeach
-        <a href="{{ route('tournoi.matchs') }}" wire:navigate class="mt-3 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy">Résultats en direct</a>
+        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}" wire:navigate x-on:click="ouvert = false"
+            class="mt-1 flex rounded-xl px-3 py-3 text-base font-semibold text-white/80">{{ auth()->check() ? (auth()->user()->estAdmin() ? 'Administration' : 'Mon espace') : 'Se connecter' }}</a>
+        <a href="{{ route('tournoi.actif') }}" wire:navigate class="mt-3 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy">Tournoi actif</a>
     </nav>
 </header>

@@ -1,7 +1,7 @@
 # MONDIALITO SPORTS — Suivi de mission
 
 > Fichier de reprise. À lire en premier après toute interruption.
-> Dernière mise à jour : 29/11/2026 — **Lot 3 livré : fenêtre tournoi, annonces, SEO des actualités, back-office (étape 4).**
+> Dernière mise à jour : 29/11/2026 — **Lot 4 livré : paiement Wave (étape 5), inscription en ligne, plusieurs tournois.**
 
 ## 0. Contexte technique (constaté)
 
@@ -97,7 +97,7 @@ Ce n'est **pas une API Wave**. Le mécanisme réel est le suivant :
 | 3 | ✅ Mise en cohérence des enums (`type_croisement`, `tickets`, `licences`) (aucune donnée : corrigé directement dans les migrations) + colonnes photos de `tournois` | 0 | fait |
 | 4 | ✅ Composants publics mobile-first : carte match, ligne résultat, tableau de classement compact, **bracket** (desktop en arbre, mobile par tour avec onglets) | 2 | faible |
 | 5 | ✅ Back-office : navigation regroupée, dashboard réel (matchs à venir, résultats récents, inscriptions en attente, paiements à vérifier) | 1 | faible |
-| 6 | Paiement Wave : `App\Support\Wave` + `PaiementService` + justificatif privé + écran admin « Paiements à vérifier » | 3 | moyen |
+| 6 | ✅ Paiement Wave : `App\Support\Wave` + `PaiementService` + justificatif privé + écran admin « Paiements à vérifier » | 3 | moyen |
 | 7 | Inscriptions d'équipes payantes (président) | 6 | moyen |
 | 8 | Billetterie (types, quotas, QR, scan) | 6 | moyen |
 | 9 | Votes / distinctions (campagnes, candidats, gratuits ou payants) | 6 | moyen |
@@ -177,8 +177,16 @@ Demandes : fenêtre sur le tournoi actif dans la vitrine ; encarts façon « pub
 
 **Tests** → **49/49** (dont : mise en forme sûre, mots-clés, pages sujet, RSS, annonces par emplacement/période et clics, accès admin).
 
+### 29/11/2026 — Lot 4 : paiement Wave, inscription en ligne, plusieurs tournois
+**Positionnement (précisé par l’utilisateur)** : Mondialito Sports est une structure de **promotion du sport ivoirien** ; organiser des tournois est UNE de ses activités. Ses tournois : **Mondialito Toumodi** (tournoi du porteur du projet, pour réunir les jeunes de Toumodi), **KO Mondialito** (format court à élimination directe), **Veteran League** (vétérans) ; elle accompagne aussi des tournois d’autres propriétaires (ex. un challenge appartenant à **KOG**, décembre 2026). Services : promotion du sport, **rédaction des documents de tournoi**, aide à l’organisation, tournoi en ligne. Ne pas mélanger les tournois entre eux.
+
+**Plusieurs tournois** — colonnes `tournois.est_mondialito`, `organisateur`, `parrain` (+ champs dans le formulaire admin). `/tournois` (en cours / inscriptions ouvertes / terminés, carte `<x-ms.carte-tournoi>` indiquant « Un tournoi Mondialito Sports » ou « Organisé par X — accompagné par Mondialito Sports »). Espace par tournoi : `/tournois/{slug}`, `/matchs`, `/classements`, `/phase-finale`, `/equipes`, `/inscription` (en-tête, onglets et pied de page propres au tournoi ; brouillons en 404 sauf admin). Bouton **« Tournoi actif »** (`/tournoi-actif/{rubrique?}`, `Tournoi::actif()`) = porte d’entrée ; anciennes adresses `/tournoi/...` redirigées. Accueil recentré sur la promotion du sport + section « Ce que fait Mondialito Sports » (4 services). Sitemap : espace de chaque tournoi.
+
+**Paiement Wave (étape 5)** — table `paiements` refaite (référence MS-XXXXXX, polymorphe, objet inscription/ticket/vote, montants attendu/déclaré, n° de transaction unique, capture privée + hash, statuts en_attente/en_verification/valide/refuse/annule, motif, vérifié par/le). `App\Support\Wave` (lien marchand `WAVE_LINK` + montant exact), `App\Services\PaiementService` (demander, soumettreJustificatif avec limite d’envois, verrou, montant exact, anti-doublon transaction/capture ; valider/refuser réservés aux admins et tracés), interface `App\Contracts\Payable` (Equipe : validation → équipe approuvée). E-mails : `JustificatifRecu` (à l’admin), `PaiementTraite` (au client). Pages : inscription d’équipe, `/paiement/{reference}` (étapes, bouton Wave, lien WhatsApp/copie, justificatif), `/mon-espace` (équipes, paiements), admin `/admin/paiements` (onglets, capture visible admin seulement, valider/refuser avec motif) + carte « Paiements à vérifier » au tableau de bord + pastille au menu. Le compte devient « président » à sa première inscription.
+
+**Tests** → **55/55** (parcours complet, fraudes : montant, transaction/capture déjà vues ; accès interdits ; refus puis renvoi ; liste des tournois, tournoi actif, isolation des données).
+
 ## 5. Prochain objectif précis
-1. Étape 5 — Paiement Wave (logique CotaTrans : lien marchand avec montant exact, justificatif (n° de transaction + capture, privée), anti-doublon, validation admin tracée). Service commun `PaiementService` sur la table polymorphe `paiements` (à faire évoluer : statuts en_attente / en_verification / valide / refuse, montant attendu/déclaré, capture, vérifié par/le).
-2. Puis inscription d’équipe en ligne (président) payante.
-3. Étape 6 — Billetterie (types, quotas, QR, contrôle), votes (campagnes, candidats, gratuits/payants), licences — chacun avec `<x-partage>`.
-4. Pages légales (confidentialité, mentions).
+1. Étape 6 — Billetterie (types de billets, quotas, commande payée via PaiementService, billet avec QR, contrôle à l’entrée), votes/distinctions (campagnes, candidats, gratuits ou payants), licences — chacun avec `<x-partage>`.
+2. À obtenir de l’utilisateur : lien marchand Wave (`WAVE_LINK` dans le .env), nom exact du challenge de KOG, adresses des réseaux sociaux.
+3. Pages légales (confidentialité, mentions).

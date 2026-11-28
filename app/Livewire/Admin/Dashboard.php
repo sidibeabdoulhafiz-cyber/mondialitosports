@@ -54,6 +54,7 @@ class Dashboard extends Component
                 ->where('date_planifie', '<', now()->addDays(2)->endOfDay())->orderBy('date_planifie')->take(6)->get(),
             'resultats' => $matchs()->where('statut', 'termine')->latest('date_planifie')->take(5)->get(),
             'equipesEnAttente' => Equipe::where('statut', 'en_attente')->with(['tournoi', 'userPresident'])->latest()->take(5)->get(),
+            'paiementsAVerifier' => \App\Models\Paiement::with('payable')->where('statut', 'en_verification')->oldest('soumis_at')->take(5)->get(),
             'brouillons' => Actualite::where('est_publie', false)->count(),
             'actualites' => Actualite::latest('updated_at')->take(4)->get(),
             'annoncesEnLigne' => Annonce::where('est_active', true)->get()->filter->est_en_ligne->count(),

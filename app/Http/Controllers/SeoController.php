@@ -16,10 +16,7 @@ class SeoController extends Controller
     {
         $urls = collect([
             ['loc' => route('accueil'), 'priority' => '1.0', 'changefreq' => 'daily'],
-            ['loc' => route('tournoi.accueil'), 'priority' => '0.9', 'changefreq' => 'daily'],
-            ['loc' => route('tournoi.matchs'), 'priority' => '0.9', 'changefreq' => 'daily'],
-            ['loc' => route('tournoi.classements'), 'priority' => '0.8', 'changefreq' => 'daily'],
-            ['loc' => route('tournoi.equipes'), 'priority' => '0.7', 'changefreq' => 'weekly'],
+            ['loc' => route('tournois'), 'priority' => '0.9', 'changefreq' => 'daily'],
             ['loc' => route('actualites'), 'priority' => '0.8', 'changefreq' => 'daily'],
             ['loc' => route('apropos'), 'priority' => '0.5', 'changefreq' => 'monthly'],
             ['loc' => route('contact'), 'priority' => '0.5', 'changefreq' => 'monthly'],
@@ -41,12 +38,12 @@ class SeoController extends Controller
             ->each(fn ($s) => $urls->push(['loc' => route('actualites.sujet', $s), 'priority' => '0.5', 'changefreq' => 'weekly']));
 
         Tournoi::whereIn('statut', ['ouvert', 'en_cours', 'termine'])
-            ->get(['id', 'updated_at'])
-            ->each(fn ($t) => $urls->push([
-                'loc' => route('tournois.phase-finale', $t->id),
-                'lastmod' => $t->updated_at?->toAtomString(),
-                'priority' => '0.7', 'changefreq' => 'daily',
-            ]));
+            ->get(['id', 'slug', 'updated_at'])
+            ->each(function ($t) use ($urls) {
+                foreach (['tournois.show' => '0.9', 'tournois.matchs' => '0.8', 'tournois.classements' => '0.7', 'tournois.phase-finale' => '0.7', 'tournois.equipes' => '0.6'] as $r => $prio) {
+                    $urls->push(['loc' => route($r, $t), 'lastmod' => $t->updated_at?->toAtomString(), 'priority' => $prio, 'changefreq' => 'daily']);
+                }
+            });
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
             .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";

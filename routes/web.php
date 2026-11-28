@@ -43,13 +43,35 @@ Route::get('/contact', Contact::class)->name('contact');
 //TOURNOI
 //------------------------------
 
-Route::prefix('tournoi')->group(function () {
-    Route::get('/bienvenue', Bienvenue::class)->name('tournoi.accueil');
-    Route::get('/matchs',    Matchs::class)->name('tournoi.matchs');
-    Route::get('/equipes',   Equipes::class)->name('tournoi.equipes');
-    Route::get('/classements', ClassementsPoule::class)->name('tournoi.classements');
-    Route::get('/{tournoi}/phase-finale', PhaseFinale::class)->name('tournois.phase-finale');
+// Liste des tournois (organisés ou accompagnés par Mondialito Sports)
+Route::get('/tournois', \App\Livewire\Public\Tournois::class)->name('tournois');
+
+// « Tournoi actif » : porte d'entrée vers l'espace du tournoi du moment (rubrique facultative)
+Route::get('/tournoi-actif/{rubrique?}', function (?string $rubrique = null) {
+    $t = \App\Models\Tournoi::actif();
+    if (! $t) {
+        return redirect()->route('tournois');
+    }
+    $routes = ['matchs' => 'tournois.matchs', 'classements' => 'tournois.classements', 'equipes' => 'tournois.equipes', 'phase-finale' => 'tournois.phase-finale', 'inscription' => 'tournois.inscription'];
+
+    return redirect()->route($routes[$rubrique] ?? 'tournois.show', $t);
+})->name('tournoi.actif');
+
+// Espace d'un tournoi
+Route::prefix('tournois/{tournoi:slug}')->group(function () {
+    Route::get('/', Bienvenue::class)->name('tournois.show');
+    Route::get('/matchs', Matchs::class)->name('tournois.matchs');
+    Route::get('/classements', ClassementsPoule::class)->name('tournois.classements');
+    Route::get('/phase-finale', PhaseFinale::class)->name('tournois.phase-finale');
+    Route::get('/equipes', Equipes::class)->name('tournois.equipes');
+    Route::get('/inscription', \App\Livewire\Tournoi\Inscription::class)->middleware(['auth', 'verified'])->name('tournois.inscription');
 });
+
+// Anciennes adresses (liens déjà partagés) → tournoi actif
+Route::redirect('/tournoi/bienvenue', '/tournoi-actif');
+Route::redirect('/tournoi/matchs', '/tournoi-actif/matchs');
+Route::redirect('/tournoi/classements', '/tournoi-actif/classements');
+Route::redirect('/tournoi/equipes', '/tournoi-actif/equipes');
 // ══════════════════════════════════════════════════════
 // SEO & PARTAGE
 // ══════════════════════════════════════════════════════
@@ -71,8 +93,14 @@ Route::get('/annonce/{annonce}', function (\App\Models\Annonce $annonce) {
 Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
     return auth()->user()->estAdmin()
         ? view('dashboard')
-        : redirect()->route('accueil');
+        : redirect()->route('compte');
 })->name('dashboard');
+
+// Espace personnel (présidents d'équipe, supporters) et paiements
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/mon-espace', \App\Livewire\Compte\MonEspace::class)->name('compte');
+    Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
+});
 
 // ══════════════════════════════════════════════════════
 // ESPACE ADMIN — réservé au rôle « admin »
@@ -112,6 +140,10 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     Route::get('/actualites', GestionActualites::class)->name('admin.actualites.index');
     Route::get('/carousel', GestionCarousel::class)->name('admin.carousel');
     Route::get('/annonces', \App\Livewire\Admin\Annonces\GestionAnnonces::class)->name('admin.annonces');
+
+    // Paiements (justificatifs Wave)
+    Route::get('/paiements', \App\Livewire\Admin\Paiements\GestionPaiements::class)->name('admin.paiements');
+    Route::get('/paiements/{paiement}/capture', [\App\Http\Controllers\CaptureController::class, 'show'])->name('admin.paiements.capture');
 });
 
 require __DIR__ . '/settings.php';

@@ -30,7 +30,7 @@ test('un compte spectateur ou président ne voit jamais l’admin', function () 
         foreach ($pagesAdmin as $url) {
             $this->get($url)->assertForbidden();
         }
-        $this->get('/dashboard')->assertRedirect(route('accueil'));
+        $this->get('/dashboard')->assertRedirect(route('compte'));
     }
 });
 
@@ -76,7 +76,7 @@ test('les pages publiques s’affichent, en français, avec aperçu de partage',
         'contenu' => '<p>Une finale <strong>historique</strong> devant 3 000 supporters.</p>', 'est_publie' => true, 'published_at' => now(),
     ]);
 
-    foreach (['/', '/actualites', '/a-propos', '/contact', '/tournoi/bienvenue', '/tournoi/matchs', '/tournoi/equipes', '/tournoi/classements', "/tournoi/{$t->id}/phase-finale"] as $url) {
+    foreach (['/', '/actualites', '/a-propos', '/contact', '/tournois', "/tournois/{$t->slug}", "/tournois/{$t->slug}/matchs", "/tournois/{$t->slug}/equipes", "/tournois/{$t->slug}/classements", "/tournois/{$t->slug}/phase-finale"] as $url) {
         $this->get($url)->assertOk()->assertSee('og:image', false)->assertSee('<meta name="description"', false);
     }
 
@@ -87,12 +87,12 @@ test('les pages publiques s’affichent, en français, avec aperçu de partage',
         ->assertSee('NewsArticle', false)
         ->assertSee('wa.me/?text=', false);
 
-    $this->get('/tournoi/bienvenue')->assertSee('SportsEvent', false)->assertSee('Partager le tournoi');
+    $this->get("/tournois/{$t->slug}")->assertSee('SportsEvent', false)->assertSee('Partager le tournoi');
     $this->get('/login')->assertOk()->assertSee('Se connecter');
 });
 
 test('sitemap et robots', function () {
     $this->seed();
-    $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->assertSee('/tournoi/matchs');
+    $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->assertSee('/matchs');
     $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /');
 });

@@ -24,7 +24,7 @@ class SeoTournoi
             'location' => ['@type' => 'Place', 'name' => $lieu, 'address' => ['@type' => 'PostalAddress', 'addressLocality' => $lieu, 'addressCountry' => 'CI']],
             'image' => [Seo::url($tournoi->photo_couverture ?: $tournoi->logo) ?? asset('images/partage-defaut.jpg')],
             'organizer' => ['@type' => 'SportsOrganization', 'name' => 'Mondialito Sports', 'url' => url('/')],
-            'url' => route('tournoi.accueil'),
+            'url' => route('tournois.show', $tournoi),
             'isAccessibleForFree' => true,
         ], fn ($v) => $v !== null && $v !== '');
     }

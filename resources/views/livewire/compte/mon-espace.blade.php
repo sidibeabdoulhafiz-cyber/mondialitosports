@@ -1,0 +1,61 @@
+<div class="ms-page min-h-[70vh] py-8 sm:py-12">
+    <div class="mx-auto max-w-3xl space-y-8 px-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <p class="text-sm text-ms-gris">Bonjour {{ \Illuminate\Support\Str::of(auth()->user()->name)->before(' ') }}</p>
+                <h1 class="ms-titre text-4xl sm:text-5xl">Mon espace</h1>
+            </div>
+            <a href="{{ route('profile.edit') }}" wire:navigate class="ms-lien text-sm">Mon profil et mot de passe</a>
+        </div>
+
+        @if (session('succes'))
+            <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">{{ session('succes') }}</p>
+        @endif
+
+        <section aria-labelledby="t-equipes">
+            <h2 id="t-equipes" class="ms-titre text-3xl">Mes équipes</h2>
+            @forelse ($equipes as $e)
+                @php $p = $e->paiements->sortByDesc('id')->first(); @endphp
+                <article class="ms-carte mt-3 flex flex-wrap items-center gap-4 p-4">
+                    <x-ms.equipe-logo :equipe="$e" taille="lg" />
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold">{{ $e->nom }}</p>
+                        <p class="text-sm text-ms-gris">{{ $e->tournoi?->nom }} — {{ $e->statut_label }}</p>
+                    </div>
+                    @if ($p && $p->statut->value !== 'valide')
+                        <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-focus rounded-full bg-ms-bleu px-4 py-2 text-sm font-semibold text-white hover:bg-ms-navy">
+                            {{ $p->peutRecevoirJustificatif() ? 'Payer l’inscription' : 'Suivre le paiement' }}
+                        </a>
+                    @endif
+                </article>
+            @empty
+                <p class="ms-carte mt-3 px-5 py-6 text-sm text-ms-gris">Vous n’avez pas encore inscrit d’équipe.</p>
+            @endforelse
+
+            @foreach ($ouverts as $t)
+                <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus mt-3 flex items-center justify-between gap-3 rounded-2xl bg-ms-jaune px-5 py-4 font-semibold text-ms-navy hover:brightness-95">
+                    Inscrire une équipe au {{ $t->nom }}
+                    <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+            @endforeach
+        </section>
+
+        <section aria-labelledby="t-paiements">
+            <h2 id="t-paiements" class="ms-titre text-3xl">Mes paiements</h2>
+            @forelse ($paiements as $p)
+                <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-carte ms-focus mt-3 flex items-center gap-4 p-4 hover:ring-ms-bleu/30">
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold">{{ $p->payable?->libellePaiement() }}</p>
+                        <p class="text-sm text-ms-gris">{{ $p->reference }} — {{ $p->created_at->translatedFormat('j M Y') }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold tabular-nums">{{ $p->montantFormate() }}</p>
+                        <p class="text-xs font-semibold {{ ['valide' => 'text-green-700', 'refuse' => 'text-orange-700', 'en_verification' => 'text-ms-bleu'][$p->statut->value] ?? 'text-ms-gris' }}">{{ $p->statut->label() }}</p>
+                    </div>
+                </a>
+            @empty
+                <p class="ms-carte mt-3 px-5 py-6 text-sm text-ms-gris">Aucun paiement pour le moment.</p>
+            @endforelse
+        </section>
+    </div>
+</div>

@@ -17,8 +17,8 @@ class Accueil extends Component
     public function render()
     {
         $tournois = Tournoi::whereIn('statut', ['ouvert', 'en_cours', 'termine'])
-            ->with('ville')
-            ->withCount('equipes')
+            ->with(['ville', 'typeTournoi', 'champion'])
+            ->withCount(['equipes' => fn ($q) => $q->where('statut', 'approuve')])
             ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
             ->latest('date_debut')
             ->take(3)

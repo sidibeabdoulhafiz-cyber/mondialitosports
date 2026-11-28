@@ -12,7 +12,7 @@
             <div class="ms-carte px-6 py-12 text-center">
                 <p class="font-semibold">Le tableau sera publié à la fin de la phase de poules.</p>
                 <p class="mt-1 text-sm text-ms-gris">En attendant, suivez la course à la qualification.</p>
-                <a href="{{ route('tournoi.classements') }}" wire:navigate class="ms-lien mt-3 inline-block text-sm">Voir les classements</a>
+                <a href="{{ route('tournois.classements', $tournoi) }}" wire:navigate class="ms-lien mt-3 inline-block text-sm">Voir les classements</a>
             </div>
         @else
             <x-ms.bracket :phases="$phases" :croisements="$croisements" />

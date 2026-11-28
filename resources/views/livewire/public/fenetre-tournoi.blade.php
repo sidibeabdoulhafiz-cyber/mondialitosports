@@ -14,11 +14,11 @@
                         @if ($matchsRestants) — {{ $matchsRestants }} match{{ $matchsRestants > 1 ? 's' : '' }} à jouer @endif
                     </p>
                 </div>
-                <x-partage :url="route('tournoi.accueil')" :titre="$tournoi->nom" texte="Suivez le tournoi en direct" libelle="" class="shrink-0" />
+                <x-partage :url="route('tournois.show', $tournoi)" :titre="$tournoi->nom" texte="Suivez le tournoi en direct" libelle="" class="shrink-0" />
             </header>
 
             @if ($match)
-                <a href="{{ route('tournoi.accueil') }}" wire:navigate class="ms-focus mx-3 mt-4 block rounded-2xl bg-ms-navy p-4 text-white transition hover:bg-[#000d85]">
+                <a href="{{ route('tournois.show', $tournoi) }}" wire:navigate class="ms-focus mx-3 mt-4 block rounded-2xl bg-ms-navy p-4 text-white transition hover:bg-[#000d85]">
                     <div class="flex items-center justify-between text-xs text-white/70">
                         <span>{{ $match->poule?->nom ?? $match->phase?->nom }}</span>
                         <x-ms.statut-match :match="$match" class="{{ ($match->statut?->value ?? '') === 'planifie' ? '!text-ms-jaune' : '' }} {{ ($match->statut?->value ?? '') === 'termine' ? '!text-white/70' : '' }}" />
@@ -58,9 +58,12 @@
                 </div>
             @endif
 
+            @if ($tournoi->statut?->value === 'ouvert')
+                <a href="{{ route('tournois.inscription', $tournoi) }}" wire:navigate class="ms-focus mx-5 mt-4 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy hover:brightness-95">Inscrire mon équipe</a>
+            @endif
             <nav class="mt-4 grid grid-cols-3 border-t border-ms-ligne text-center text-sm font-semibold" aria-label="Raccourcis du tournoi">
-                <a href="{{ route('tournoi.matchs') }}" wire:navigate class="ms-focus py-3.5 hover:bg-ms-fond">Matchs</a>
-                <a href="{{ route('tournoi.classements') }}" wire:navigate class="ms-focus border-x border-ms-ligne py-3.5 hover:bg-ms-fond">Classements</a>
+                <a href="{{ route('tournois.matchs', $tournoi) }}" wire:navigate class="ms-focus py-3.5 hover:bg-ms-fond">Matchs</a>
+                <a href="{{ route('tournois.classements', $tournoi) }}" wire:navigate class="ms-focus border-x border-ms-ligne py-3.5 hover:bg-ms-fond">Classements</a>
                 <a href="{{ route('tournois.phase-finale', $tournoi) }}" wire:navigate class="ms-focus py-3.5 hover:bg-ms-fond">Tableau final</a>
             </nav>
         </section>

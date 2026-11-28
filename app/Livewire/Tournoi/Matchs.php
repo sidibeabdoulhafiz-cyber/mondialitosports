@@ -12,7 +12,6 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts.tournoi')]
-#[Title('Matchs et résultats — Tournoi Mondialito')]
 class Matchs extends Component
 {
     public ?int $tournoiId = null;
@@ -25,13 +24,10 @@ class Matchs extends Component
     #[Url(as: 'groupe', except: '')]
     public string $groupe = '';
 
-    public function mount(): void
+    public function mount(Tournoi $tournoi): void
     {
-        $this->tournoiId = Tournoi::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
-            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
-            ->latest('date_debut')
-            ->value('id');
-
+        abort_unless($tournoi->estPublic() || auth()->user()?->estAdmin(), 404);
+        $this->tournoiId = $tournoi->id;
         if (! in_array($this->filtre, ['tous', 'a_venir', 'termine'], true)) {
             $this->filtre = 'tous';
         }
@@ -79,6 +75,9 @@ class Matchs extends Component
 
         Seo::page('Calendrier et résultats des matchs du tournoi Mondialito : scores, horaires, terrains et matchs à venir.');
 
-        return view('livewire.tournoi.matchs', compact('phases', 'parJour'));
+        $tournoi = Tournoi::find($this->tournoiId);
+
+        return view('livewire.tournoi.matchs', compact('phases', 'parJour', 'tournoi'))
+            ->title('Matchs et résultats — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

@@ -16,6 +16,7 @@ class PhaseFinale extends Component
 
     public function mount(Tournoi $tournoi): void
     {
+        abort_unless($tournoi->estPublic() || auth()->user()?->estAdmin(), 404);
         $this->tournoi = $tournoi;
     }
 
@@ -49,7 +50,7 @@ class PhaseFinale extends Component
                 'prete'       => false,
                 'phases'      => collect(),
                 'croisements' => collect(),
-            ])->title('Phase finale — '.$this->tournoi->nom);
+            ])->title('Phase finale — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
         }
 
         $phases = $this->tournoi->phases()
@@ -73,6 +74,6 @@ class PhaseFinale extends Component
             'prete'       => $prete,
             'phases'      => $phases,
             'croisements' => $croisements,
-        ])->title('Phase finale — '.$this->tournoi->nom);
+        ])->title('Phase finale — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

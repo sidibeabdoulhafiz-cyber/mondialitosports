@@ -14,15 +14,16 @@ use Livewire\Component;
 #[Layout('layouts.tournoi')]
 class Bienvenue extends Component
 {
+    use \App\Concerns\EspaceTournoi;
+
+    public function mount(Tournoi $tournoi): void
+    {
+        $this->ouvrirTournoi($tournoi);
+    }
+
     public function render()
     {
-        // Tournoi mis en avant : celui en cours, sinon le plus récent ouvert ou terminé.
-        $tournoi = Tournoi::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
-            ->with('ville')
-            ->withCount(['equipes', 'fixtures'])
-            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
-            ->latest('date_debut')
-            ->first();
+        $tournoi = $this->tournoi->loadMissing('ville')->loadCount(['equipes' => fn ($q) => $q->where('statut', 'approuve'), 'fixtures']);
 
         $avec = ['equipeDomicile', 'equipeExterieur', 'phase', 'poule'];
         $base = fn () => Fixture::with($avec)->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id));
@@ -57,6 +58,6 @@ class Bienvenue extends Component
         }
 
         return view('livewire.tournoi.bienvenue', compact('tournoi', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs'))
-            ->title($tournoi ? $tournoi->nom.' — Tournoi Mondialito' : 'Tournoi Mondialito — Suivi en direct');
+            ->title($tournoi->nom.' — Mondialito Sports')->layoutData(['tournoi' => $tournoi]);
     }
 }

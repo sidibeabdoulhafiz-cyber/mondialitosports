@@ -18,6 +18,9 @@ new class extends Component {
     public $tournoiId;
     public $nom;
     public $description;
+    public bool $est_mondialito = true;
+    public $organisateur;
+    public $parrain;
     public $type_tournoi_id;
     public $ville_id;
     public $date_debut;
@@ -56,7 +59,7 @@ new class extends Component {
     {
         // Dans resetFields()
         $this->etape = 1;
-        $this->reset(['tournoiId', 'nom', 'description', 'type_tournoi_id', 'ville_id', 'date_debut', 'date_fin', 'max_equipe', 'frais_inscription', 'licence_gratuit', 'logo', 'statut', 'isEdit']);
+        $this->reset(['tournoiId', 'nom', 'description', 'organisateur', 'parrain', 'type_tournoi_id', 'ville_id', 'date_debut', 'date_fin', 'max_equipe', 'frais_inscription', 'licence_gratuit', 'logo', 'statut', 'isEdit']);
     }
     //  MÉTHODE SAVE
 
@@ -65,6 +68,8 @@ new class extends Component {
         $this->validate([
             'nom' => 'required|string|max:255',
             'description' => 'required|string|max:300',
+            'organisateur' => $this->est_mondialito ? 'nullable|string|max:120' : 'required|string|max:120',
+            'parrain' => 'nullable|string|max:120',
             'type_tournoi_id' => 'required',
             'ville_id' => 'required',
             'date_debut' => 'required|date',
@@ -90,6 +95,9 @@ new class extends Component {
                 'nom' => $this->nom,
                 'slug' => Str::slug($this->nom),
                 'description' => $this->description,
+                'est_mondialito' => $this->est_mondialito,
+                'organisateur' => $this->est_mondialito ? null : $this->organisateur,
+                'parrain' => $this->parrain,
                 'type_tournoi_id' => $this->type_tournoi_id,
                 'ville_id' => $this->ville_id,
                 'date_debut' => $this->date_debut,
@@ -116,6 +124,9 @@ Flux::toast(
                 'nom' => $this->nom,
                 'slug' => Str::slug($this->nom),
                 'description' => $this->description,
+                'est_mondialito' => $this->est_mondialito,
+                'organisateur' => $this->est_mondialito ? null : $this->organisateur,
+                'parrain' => $this->parrain,
                 'type_tournoi_id' => $this->type_tournoi_id,
                 'ville_id' => $this->ville_id,
                 'date_debut' => $this->date_debut,
@@ -160,6 +171,9 @@ Flux::toast(
         $this->tournoiId = $id;
         $this->nom = $tournoi->nom;
         $this->description = $tournoi->description;
+        $this->est_mondialito = (bool) $tournoi->est_mondialito;
+        $this->organisateur = $tournoi->organisateur;
+        $this->parrain = $tournoi->parrain;
         $this->type_tournoi_id = $tournoi->type_tournoi_id;
         $this->ville_id = $tournoi->ville_id;
         $this->date_debut = $tournoi->date_debut?->format('Y-m-d');
@@ -210,6 +224,14 @@ Flux::toast(
 
                     <flux:textarea label="Description" wire:model="description"
                         placeholder="Décrivez le tournoi en quelques mots..." rows="3" />
+
+                    <flux:checkbox wire:model.live="est_mondialito" label="Tournoi organisé par Mondialito Sports" />
+                    <div class="grid grid-cols-2 gap-4">
+                        @unless ($est_mondialito)
+                            <flux:input label="Organisateur (propriétaire du tournoi)" wire:model="organisateur" placeholder="ex : KOG" />
+                        @endunless
+                        <flux:input label="Parrain (facultatif)" wire:model="parrain" placeholder="ex : M. le Maire de Toumodi" />
+                    </div>
 
                     <div class="grid grid-cols-2 gap-4">
                         <flux:select label="Type de tournoi" wire:model="type_tournoi_id">

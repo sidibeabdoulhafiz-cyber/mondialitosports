@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Contracts;
+
+use App\Models\Paiement;
+
+/** Ce qui peut être payé (inscription d'équipe, commande de billets, vote payant…). */
+interface Payable
+{
+    /** Libellé lisible : « Inscription de FC Yopougon au Mondialito Toumodi 2026 ». */
+    public function libellePaiement(): string;
+
+    /** Appelé une seule fois, quand un administrateur valide le paiement. */
+    public function apresPaiementValide(Paiement $paiement): void;
+}

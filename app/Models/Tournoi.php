@@ -18,6 +18,9 @@ class Tournoi extends Model
         'nom',
         'slug',
         'description',
+        'est_mondialito',
+        'organisateur',
+        'parrain',
         'logo',
         'photo1',
         'photo2',
@@ -36,6 +39,7 @@ class Tournoi extends Model
     protected $casts = [
         'statut'      => StatutTournoi::class,
         'choix_derniere_equipe'      => ChoixDerniereEquipe::class,
+        'est_mondialito' => 'boolean',
         'date_debut'  => 'datetime',
         'date_fin'    => 'datetime',
     ];
@@ -141,5 +145,29 @@ class Tournoi extends Model
         if (! in_array($statut, array_column(StatutTournoi::cases(), 'value'))) {
             throw new \Exception("Statut invalide");
         }
+    }
+
+    /** Qui organise : « Mondialito Sports » ou le propriétaire du tournoi accompagné par Mondialito. */
+    public function getOrganiseParAttribute(): string
+    {
+        return $this->est_mondialito || blank($this->organisateur) ? 'Mondialito Sports' : $this->organisateur;
+    }
+
+    /** Visible sur le site (les brouillons restent dans l'administration). */
+    public function estPublic(): bool
+    {
+        return $this->statut !== StatutTournoi::Brouillon;
+    }
+
+    /**
+     * Le « tournoi actif » : celui en cours (le plus récent), sinon le prochain ouvert aux inscriptions,
+     * sinon le dernier terminé. C'est la porte d'entrée du bouton « Tournoi actif ».
+     */
+    public static function actif(): ?self
+    {
+        return static::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
+            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
+            ->latest('date_debut')
+            ->first();
     }
 }

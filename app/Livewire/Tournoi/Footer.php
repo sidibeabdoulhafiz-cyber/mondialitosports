@@ -7,11 +7,11 @@ use Livewire\Component;
 
 class Footer extends Component
 {
-    public ?Tournoi $tournoiActif = null;
+    public ?Tournoi $tournoi = null;
 
-    public function mount(): void
+    public function mount(?Tournoi $tournoi = null): void
     {
-        $this->tournoiActif = null; // le pied de page n'affiche plus de données du tournoi
+        $this->tournoi = $tournoi;
     }
 
     public function render()

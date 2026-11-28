@@ -9,6 +9,19 @@
         <div class="grid gap-6 lg:grid-cols-[1fr_340px] lg:gap-8">
             {{-- Colonne principale --}}
             <div class="min-w-0 space-y-8">
+                @if ($tournoi->statut?->value === 'ouvert')
+                    <a href="{{ route('tournois.inscription', $tournoi) }}" wire:navigate
+                        class="ms-focus flex items-center justify-between gap-4 rounded-2xl bg-ms-jaune p-5 text-ms-navy transition hover:brightness-95">
+                        <span>
+                            <span class="ms-titre block text-3xl">Inscriptions ouvertes</span>
+                            <span class="text-sm font-medium">
+                                @if ((int) $tournoi->montant_inscription > 0) Frais : {{ number_format((int) $tournoi->montant_inscription, 0, ',', ' ') }} F CFA, payables par Wave. @endif
+                                Inscrivez votre équipe en ligne.
+                            </span>
+                        </span>
+                        <svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                    </a>
+                @endif
                 @if ($vedette)
                     <section aria-labelledby="titre-vedette">
                         <h1 id="titre-vedette" class="ms-titre mb-3 text-3xl sm:text-4xl">
@@ -21,7 +34,7 @@
                 <section aria-labelledby="titre-prochains">
                     <div class="mb-3 flex items-baseline justify-between gap-4">
                         <h2 id="titre-prochains" class="ms-titre text-3xl">À venir</h2>
-                        <a href="{{ route('tournoi.matchs', ['filtre' => 'a_venir']) }}" wire:navigate class="ms-lien text-sm">Tout le calendrier</a>
+                        <a href="{{ route('tournois.matchs', [$tournoi, 'filtre' => 'a_venir']) }}" wire:navigate class="ms-lien text-sm">Tout le calendrier</a>
                     </div>
                     @forelse ($prochainsMatchs->reject(fn ($m) => $m->is($vedette)) as $m)
                         <x-ms.carte-match :match="$m" class="mb-3" />
@@ -33,7 +46,7 @@
                 <section aria-labelledby="titre-resultats">
                     <div class="mb-3 flex items-baseline justify-between gap-4">
                         <h2 id="titre-resultats" class="ms-titre text-3xl">Derniers résultats</h2>
-                        <a href="{{ route('tournoi.matchs', ['filtre' => 'termine']) }}" wire:navigate class="ms-lien text-sm">Tous les résultats</a>
+                        <a href="{{ route('tournois.matchs', [$tournoi, 'filtre' => 'termine']) }}" wire:navigate class="ms-lien text-sm">Tous les résultats</a>
                     </div>
                     @forelse ($derniersResultats->reject(fn ($m) => $m->is($vedette)) as $m)
                         <x-ms.carte-match :match="$m" class="mb-3" />
@@ -65,7 +78,7 @@
                         </div>
                     </dl>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <x-partage :url="route('tournoi.accueil')" :titre="$tournoi->nom" texte="Suivez le tournoi en direct : matchs, résultats et classements" libelle="Partager le tournoi" />
+                        <x-partage :url="route('tournois.show', $tournoi)" :titre="$tournoi->nom" texte="Suivez le tournoi en direct : matchs, résultats et classements" libelle="Partager le tournoi" />
                         <a href="{{ route('tournois.phase-finale', $tournoi) }}" wire:navigate class="ms-lien text-sm">Phase finale</a>
                     </div>
                 </section>
@@ -94,7 +107,7 @@
 
                 <x-ms.annonces emplacement="tournoi" format="colonne" />
 
-                <a href="{{ route('tournoi.classements') }}" wire:navigate
+                <a href="{{ route('tournois.classements', $tournoi) }}" wire:navigate
                     class="ms-focus flex items-center justify-between rounded-2xl bg-ms-jaune px-5 py-4 font-semibold text-ms-navy transition hover:brightness-95">
                     Voir les classements des poules
                     <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
