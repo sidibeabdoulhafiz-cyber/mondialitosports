@@ -61,9 +61,13 @@ test('le formulaire de contact envoie vraiment le message, et bloque les robots'
     Mail::fake();
 
     Livewire::test(Contact::class)
-        ->set('nom', 'Awa Koné')->set('email', 'awa@exemple.com')->set('message', 'Bonjour, je veux inscrire mon équipe.')
-        ->call('envoyer')->assertHasNoErrors()->assertSet('envoye', true);
-    Mail::assertSent(MessageContact::class, fn ($m) => $m->hasTo(config('mondialito.email')) && $m->hasReplyTo('awa@exemple.com'));
+        ->set('objet', 'documents')->set('nom', 'Awa Koné')->set('email', 'awa@exemple.com')->set('telephone', '07 00 00 00 01')
+        ->set('message', 'Bonjour, il nous faut un règlement pour notre tournoi.')
+        ->call('envoyer')->assertHasNoErrors()->assertSet('envoye', true)->assertSee('Message envoyé');
+    Mail::assertSent(MessageContact::class, fn ($m) => $m->hasTo(config('mondialito.email')) && $m->hasReplyTo('awa@exemple.com')
+        && $m->envelope()->subject === '[Documents de tournoi] Message de Awa Koné' && $m->telephone === '07 00 00 00 01');
+
+    Livewire::test(Contact::class)->set('objet', 'pirate')->set('nom', 'X')->call('envoyer')->assertHasErrors(['objet', 'nom', 'email', 'message']);
 
     Livewire::test(Contact::class)
         ->set('nom', 'Robot')->set('email', 'spam@exemple.com')->set('message', 'Achetez nos produits maintenant !')

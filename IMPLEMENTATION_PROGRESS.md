@@ -204,6 +204,12 @@ Retours utilisateur (à respecter) :
 - Corrigé : la colonne « frais » de la liste admin des tournois lisait un champ inexistant.
 - Tests : 56/56.
 
+### 29/11/2026 — Lot 7 : page Contact refaite
+- En-tête navy ; colonne « Nous joindre » : gros bouton WhatsApp (message pré-rempli), téléphone (appel direct), e-mail, Facebook, siège — depuis `config/mondialito.php`.
+- Formulaire : objet à toucher (Organiser un tournoi, Documents de tournoi, Partenariat ou publicité, Inscrire une équipe, Presse ou actualité, Autre) ; texte d'exemple qui s'adapte à l'objet ; nom, e-mail, téléphone facultatif, message (compteur 1500) ; erreurs en clair ; confirmation « Message envoyé ».
+- E-mail reçu : sujet « [Objet] Message de Nom », téléphone inclus, réponse directe à l'expéditeur (Reply-To). Envoi via la boîte LWS (`MAIL_*`), destinataire `MONDIALITO_EMAIL`. Anti-spam : champ piège + 5 envois / 10 min par IP.
+- Tests : 56/56.
+
 ## 5. Prochain objectif précis
 1. Étape 6 — Billetterie (types de billets, quotas, commande payée via PaiementService, billet avec QR, contrôle à l’entrée), votes/distinctions (campagnes, candidats, gratuits ou payants), licences — chacun avec `<x-partage>`.
 2. À obtenir de l’utilisateur : lien marchand Wave (`WAVE_LINK` dans le .env), nom exact du challenge de KOG, adresses des réseaux sociaux.

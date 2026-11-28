@@ -2,29 +2,59 @@
 
 namespace App\Livewire\Public;
 
+use App\Mail\MessageContact;
+use App\Support\Seo;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Validate;
 use Livewire\Component;
-use Illuminate\Support\Facades\Mail;
 
 #[Layout('layouts.public')]
 #[Title('Contact — Mondialito Sports')]
 class Contact extends Component
 {
-    #[Validate('required|min:2|max:80')]
+    /** Objets proposés : ils apparaissent dans le titre de l'e-mail reçu, pour trier facilement. */
+    public const OBJETS = [
+        'tournoi' => 'Organiser un tournoi',
+        'documents' => 'Documents de tournoi',
+        'partenariat' => 'Partenariat ou publicité',
+        'inscription' => 'Inscrire une équipe',
+        'presse' => 'Presse ou actualité',
+        'autre' => 'Autre demande',
+    ];
+
+    public string $objet = 'tournoi';
     public string $nom = '';
-
-    #[Validate('required|email|max:120')]
     public string $email = '';
-
-    #[Validate('required|min:10|max:800')]
+    public string $telephone = '';
     public string $message = '';
 
     public bool $envoye = false;
+    public string $emailEnvoye = '';
 
     /** Champ piège : invisible pour les visiteurs, rempli par les robots de spam. */
     public string $site_web = '';
+
+    protected function rules(): array
+    {
+        return [
+            'objet' => 'required|in:'.implode(',', array_keys(self::OBJETS)),
+            'nom' => 'required|string|min:2|max:80',
+            'email' => 'required|email|max:120',
+            'telephone' => ['nullable', 'string', 'regex:/^[0-9 +().-]{8,20}$/'],
+            'message' => 'required|string|min:10|max:1500',
+        ];
+    }
+
+    protected $messages = [
+        'nom.required' => 'Indiquez votre nom.',
+        'email.required' => 'Indiquez votre adresse e-mail pour recevoir la réponse.',
+        'email.email' => 'Cette adresse e-mail n’est pas valide.',
+        'telephone.regex' => 'Numéro de téléphone invalide.',
+        'message.required' => 'Écrivez votre message.',
+        'message.min' => 'Votre message est un peu court : donnez-nous quelques détails.',
+    ];
 
     public function envoyer(): void
     {
@@ -37,16 +67,17 @@ class Contact extends Component
         }
 
         $cle = 'contact:'.request()->ip();
-        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($cle, 5)) {
+        if (RateLimiter::tooManyAttempts($cle, 5)) {
             $this->addError('envoi', 'Trop de messages envoyés. Réessayez dans quelques minutes ou écrivez-nous sur WhatsApp.');
 
             return;
         }
-        \Illuminate\Support\Facades\RateLimiter::hit($cle, 600);
+        RateLimiter::hit($cle, 600);
 
         try {
-            \Illuminate\Support\Facades\Mail::to(config('mondialito.email'))
-                ->send(new \App\Mail\MessageContact($this->nom, $this->email, $this->message));
+            Mail::to(config('mondialito.email'))->send(new MessageContact(
+                $this->nom, $this->email, $this->message, self::OBJETS[$this->objet], $this->telephone ?: null,
+            ));
         } catch (\Throwable $e) {
             report($e);
             $this->addError('envoi', 'Le message n’a pas pu partir. Réessayez plus tard ou écrivez-nous sur WhatsApp.');
@@ -54,13 +85,20 @@ class Contact extends Component
             return;
         }
 
+        $this->emailEnvoye = $this->email;
         $this->envoye = true;
-        $this->reset(['nom', 'email', 'message']);
+        $this->reset(['nom', 'email', 'telephone', 'message']);
+    }
+
+    public function nouveauMessage(): void
+    {
+        $this->reset(['envoye', 'emailEnvoye']);
+        $this->resetValidation();
     }
 
     public function render()
     {
-        \App\Support\Seo::page('Contactez Mondialito Sports pour organiser un tournoi, inscrire une équipe, devenir partenaire ou nous poser une question.');
+        Seo::page('Contactez Mondialito Sports : organisation de tournoi, rédaction de documents, partenariat, publicité, inscription d’équipe. Par WhatsApp, téléphone ou e-mail.');
 
         return view('livewire.public.contact');
     }
