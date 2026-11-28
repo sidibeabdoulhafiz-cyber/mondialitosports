@@ -337,6 +337,11 @@ Tests : **107/107**.
 **Votes** : impossible d’ouvrir « Modifier » (404) et d’ajouter des candidats : les liens utilisaient l’adresse du vote (slug) mais la page cherchait son numéro → corrigé ; la liste des candidats (et celles des équipes, matchs, joueurs, commandes sur les autres fiches) restait bloquée sur « Chargement… » → affichée directement.
 - Le test du back-office suit maintenant les liens réellement produits par Filament. Anciens composants d’administration inutilisés supprimés. Tests : 120/120.
 
+### 29/11/2026 — Lot 23 : accueil sur téléphone
+- Bandeau du tournoi : titre adapté à la largeur (débordait de 3 px en 360 px), boutons pleine largeur et de même taille, marges réduites.
+- « Plus qu’un média » et « Nos compétitions » : cartes en défilement horizontal sur téléphone (glisser du doigt), grille inchangée sur tablette et ordinateur ; page d’accueil ~30 % moins longue sur téléphone.
+- Contrôle automatique de 17 pages publiques à 360 px : aucun débordement horizontal. Tests : 120/120.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

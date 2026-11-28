@@ -178,13 +178,13 @@
     @endif
 
     {{-- ═══ 4. L'ÉCOSYSTÈME ═══ --}}
-    <section id="services" class="scroll-mt-20 bg-ms-fond py-14 sm:py-20" aria-labelledby="titre-services">
+    <section id="services" class="scroll-mt-20 bg-ms-fond py-10 sm:py-20" aria-labelledby="titre-services">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div class="max-w-2xl">
-                <h2 id="titre-services" class="ms-titre text-3xl sm:text-4xl">Plus qu’un média</h2>
+                <h2 id="titre-services" class="ms-titre text-2xl sm:text-4xl">Plus qu’un média</h2>
                 <p class="mt-3 text-ms-gris">Informer, couvrir, valoriser et promouvoir : Mondialito Sports accompagne les sportifs, les clubs, les organisateurs et les partenaires qui font vivre le sport.</p>
             </div>
-            <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="ms-defile -mx-4 mt-6 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
                 @foreach ([
                     ['Média sportif', 'Site d’information, réseaux sociaux, vidéos, reportages et interviews : l’actualité de toutes les disciplines.'],
                     ['Couverture d’événements', 'Couverture médiatique des compétitions organisées par les clubs, associations et promoteurs.'],
@@ -193,27 +193,27 @@
                     ['Organisation de compétitions', 'Nos propres événements — Mondialito, KO Mondialito, Veteran Ligue — et l’accompagnement de vos tournois.'],
                     ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.'],
                 ] as [$titre, $texte])
-                    <div class="rounded-2xl bg-white p-6 ring-1 ring-ms-ligne">
+                    <div class="w-[78%] shrink-0 snap-start rounded-2xl bg-white p-5 ring-1 ring-ms-ligne sm:w-auto sm:p-6">
                         <h3 class="text-lg font-bold">{{ $titre }}</h3>
                         <p class="mt-2 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
                     </div>
                 @endforeach
             </div>
-            <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-8 inline-flex min-h-11 items-center rounded-full bg-ms-bleu px-6 font-semibold text-white hover:bg-ms-navy">Parler de votre projet</a>
+            <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-ms-bleu px-6 font-semibold text-white hover:bg-ms-navy sm:mt-8 sm:w-auto">Parler de votre projet</a>
         </div>
     </section>
 
     {{-- ═══ 5. NOS COMPÉTITIONS ═══ (compétitions propres à Mondialito Sports, épinglées dans l'administration) --}}
     @if ($competitions->isNotEmpty())
-        <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-tournois">
+        <section class="bg-white py-10 sm:py-20" aria-labelledby="titre-tournois">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-tournois" class="ms-titre text-3xl sm:text-4xl">Nos compétitions</h2>
+                    <h2 id="titre-tournois" class="ms-titre text-2xl sm:text-4xl">Nos compétitions</h2>
                     <a href="{{ route('tournois') }}" wire:navigate class="ms-lien text-sm">Tous les tournois</a>
                 </div>
-                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="ms-defile -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
                     @foreach ($competitions as $t)
-                        <x-ms.carte-tournoi :t="$t" />
+                        <x-ms.carte-tournoi :t="$t" class="w-[82%] shrink-0 snap-start sm:w-auto" />
                     @endforeach
                 </div>
             </div>
