@@ -92,6 +92,8 @@
                     @endif
                 </section>
 
+                <x-ms.annonces emplacement="tournoi" format="colonne" />
+
                 <a href="{{ route('tournoi.classements') }}" wire:navigate
                     class="ms-focus flex items-center justify-between rounded-2xl bg-ms-jaune px-5 py-4 font-semibold text-ms-navy transition hover:brightness-95">
                     Voir les classements des poules

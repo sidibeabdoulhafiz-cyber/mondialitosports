@@ -9,6 +9,7 @@
 <link rel="canonical" href="{{ $seoUrl }}">
 <meta name="robots" content="{{ \App\Support\Seo::indexable() ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' }}">
 <meta name="theme-color" content="#000A67">
+<link rel="alternate" type="application/rss+xml" title="Mondialito Sports — Actualités" href="{{ route('actualites.flux') }}">
 
 <meta property="og:site_name" content="{{ \App\Support\Seo::SITE }}">
 <meta property="og:locale" content="fr_FR">

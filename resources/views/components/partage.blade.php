@@ -57,8 +57,8 @@
     {{ $attributes->merge(['class' => 'relative inline-block']) }}
 >
     <button type="button" x-on:click="partager()"
-        class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 {{ $sombre ? 'bg-white/10 text-white hover:bg-white/20 focus-visible:ring-white/60 focus-visible:ring-offset-transparent' : 'bg-[#000A67] text-white hover:bg-[#0C00FF] focus-visible:ring-[#0C00FF]' }}"
-        x-bind:aria-expanded="ouvert">
+        class="inline-flex items-center gap-2 rounded-full {{ $libelle === '' ? 'p-2.5' : 'px-4 py-2' }} text-sm font-semibold transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 {{ $sombre ? 'bg-white/10 text-white hover:bg-white/20 focus-visible:ring-white/60 focus-visible:ring-offset-transparent' : 'bg-[#000A67] text-white hover:bg-[#0C00FF] focus-visible:ring-[#0C00FF]' }}"
+        x-bind:aria-expanded="ouvert" @if ($libelle === '') aria-label="Partager" title="Partager" @endif>
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
         {{ $libelle }}
     </button>

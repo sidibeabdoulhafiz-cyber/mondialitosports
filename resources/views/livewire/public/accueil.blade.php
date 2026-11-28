@@ -37,7 +37,7 @@
         </section>
     @endif
 
-    @if ($carousels->isEmpty() || $matchDuMoment)
+    @if ($carousels->isEmpty() || $enCours)
         <section class="relative overflow-hidden bg-ms-navy text-white">
             <img src="{{ asset('images/logo-blanc.png') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -right-24 -bottom-10 w-[520px] max-w-none opacity-[0.06] sm:-right-10">
             <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_440px]">
@@ -61,11 +61,7 @@
                     </div>
                 </div>
 
-                @if ($matchDuMoment)
-                    <a href="{{ route('tournoi.accueil') }}" wire:navigate class="ms-focus block rounded-2xl transition hover:-translate-y-0.5" aria-label="Voir le tournoi en direct">
-                        <x-ms.tableau-affichage :match="$matchDuMoment" :titre="$enCours->nom" class="bg-white/[0.07] ring-1 ring-white/15" />
-                    </a>
-                @endif
+                <livewire:public.fenetre-tournoi />
             </div>
         </section>
     @endif
@@ -155,6 +151,9 @@
             </div>
         </section>
     @endif
+
+    {{-- Annonces : autres tournois et événements sportifs (gérées dans l'admin) --}}
+    <x-ms.annonces emplacement="accueil" class="bg-ms-fond" />
 
     {{-- ═══ 4. CE QUE NOUS FAISONS ═══ (textes des affiches Mondialito) --}}
     <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-services">

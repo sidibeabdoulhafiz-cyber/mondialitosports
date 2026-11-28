@@ -1,125 +1,62 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="fr">
 
 <head>
     @include('partials.head')
+    <style>
+        /* Couleur d'action de l'administration : le bleu Mondialito */
+        :root { --color-accent: #0C00FF; --color-accent-content: #0C00FF; --color-accent-foreground: #ffffff; }
+        .dark { --color-accent: #8C86FF; --color-accent-content: #A9A5FF; --color-accent-foreground: #000A67; }
+    </style>
 </head>
 
-<body class="min-h-screen bg-white dark:bg-zinc-800">
+<body class="min-h-screen bg-[#F6F7FB] dark:bg-zinc-900">
+    @php
+        $estAdmin = auth()->user()?->estAdmin();
+        $enAttente = $estAdmin ? \App\Models\Equipe::where('statut', 'en_attente')->count() : 0;
+        $aSaisir = $estAdmin ? \App\Models\Fixture::whereIn('statut', ['planifie', 'encours'])->where('date_planifie', '<', now()->subHours(2))->count() : 0;
+    @endphp
 
     <flux:sidebar sticky collapsible="mobile"
-        class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        class="border-e border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-950">
 
-        {{-- ── LOGO ─────────────────────────────────────────────── --}}
-        <flux:sidebar.header class="border-b border-zinc-200 dark:border-zinc-700 pb-4">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10" stroke="white" stroke-width="2" fill="none" />
-                        <circle cx="12" cy="12" r="3" fill="white" />
-                    </svg>
-                </div>
-                <div>
-                    <p class="font-bold text-sm text-zinc-900 dark:text-white leading-none">
-                        Mondialito
-                    </p>
-                    <p class="text-xs text-blue-500">Sports</p>
-                </div>
-            </div>
+        <flux:sidebar.header class="pb-2">
+            <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-3 rounded-lg">
+                <span class="grid size-10 place-items-center rounded-xl bg-[#000A67]">
+                    <img src="{{ asset('images/logo-blanc.png') }}" alt="" class="h-6 w-auto">
+                </span>
+                <span class="leading-tight">
+                    <span class="block text-sm font-bold text-zinc-900 dark:text-white">Mondialito Sports</span>
+                    <span class="block text-xs text-zinc-500">Administration</span>
+                </span>
+            </a>
             <flux:sidebar.collapse class="lg:hidden" />
         </flux:sidebar.header>
 
-        {{-- ── NAVIGATION ───────────────────────────────────────── --}}
         <flux:sidebar.nav>
-
-            {{-- Principal --}}
-            @if (auth()->user()?->estAdmin())
-            <flux:sidebar.group heading="Principal">
-                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
-                    wire:navigate>
-                    Dashboard
-                </flux:sidebar.item>
-            </flux:sidebar.group>
-
-            {{-- Tournois --}}
-            <flux:sidebar.group heading="Tournois">
-                <flux:sidebar.item icon="trophy" :href="route('admin.tournois.index')"
-                    :current="request()->routeIs('admin.tournois.index')" wire:navigate>
-                    Tournois
+            @if ($estAdmin)
+                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                    Tableau de bord
                 </flux:sidebar.item>
 
-                <flux:sidebar.item icon="user-group" :href="route('admin.equipe.index')"
-                    :current="request()->routeIs('admin.equipe.index')" wire:navigate>
-                    Équipes
-                    @php $enAttente = \App\Models\Equipe::where('statut','en_attente')->count() @endphp
-                    @if ($enAttente > 0)
-                        <flux:badge color="red" size="sm">{{ $enAttente }}</flux:badge>
-                    @endif
-                </flux:sidebar.item>
+                <flux:sidebar.group heading="Compétition" class="mt-4">
+                    <flux:sidebar.item icon="trophy" :href="route('admin.tournois.index')" :current="request()->routeIs('admin.tournois.*')" wire:navigate>Tournois</flux:sidebar.item>
+                    <flux:sidebar.item icon="calendar-days" :href="route('admin.matchs.index')" :current="request()->routeIs('admin.matchs.*', 'admin.match.*')" wire:navigate
+                        :badge="$aSaisir ?: null" badge:color="amber">Matchs et résultats</flux:sidebar.item>
+                    <flux:sidebar.item icon="user-group" :href="route('admin.equipe.index')" :current="request()->routeIs('admin.equipe.*')" wire:navigate
+                        :badge="$enAttente ?: null" badge:color="blue">Équipes</flux:sidebar.item>
+                    <flux:sidebar.item icon="user" :href="route('admin.joueurs.index')" :current="request()->routeIs('admin.joueurs.*', 'admin.joueur.*')" wire:navigate>Joueurs</flux:sidebar.item>
+                    <flux:sidebar.item icon="squares-2x2" :href="route('admin.poule.index')" :current="request()->routeIs('admin.poule.*')" wire:navigate>Poules</flux:sidebar.item>
+                    <flux:sidebar.item icon="list-bullet" :href="route('admin.classements.index')" :current="request()->routeIs('admin.classements.*')" wire:navigate>Classements</flux:sidebar.item>
+                    <flux:sidebar.item icon="arrows-pointing-in" :href="route('admin.phases.index')" :current="request()->routeIs('admin.phases.*', 'admin.croisements.*')" wire:navigate>Phases finales</flux:sidebar.item>
+                </flux:sidebar.group>
 
-                <flux:sidebar.item icon="user" :href="route('admin.joueurs.index')"
-                    :current="request()->routeIs('admin.joueurs.index')" wire:navigate>
-                    Joueurs
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="calendar" :href="route('admin.matchs.index')"
-                    :current="request()->routeIs('admin.matchs.index')" wire:navigate>
-                    Matchs
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="table-cells" :href="route('admin.poule.index')"
-                    :current="request()->routeIs('admin.poule.index')" wire:navigate>
-                    Phase de Groupes
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="chart-bar" :href="route('admin.classements.index')"
-                    :current="request()->routeIs('admin.classements.index')" wire:navigate>
-                    Classements
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="chart-bar" :href="route('admin.phases.index')"
-                    :current="request()->routeIs('admin.phases.index')" wire:navigate>
-                    Phase Finale
-                </flux:sidebar.item>
-            </flux:sidebar.group>
-
-            {{-- Site Vitrine --}}
-            <flux:sidebar.group heading="Site Vitrine">
-                <flux:sidebar.item icon="newspaper" :href="route('admin.actualites.index')"
-                    :current="request()->routeIs('admin.actualites.index')" wire:navigate>
-                    Actualités
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="photo" :href="route('dashboard')"
-                    :current="request()->routeIs('admin.galeries*')" wire:navigate>
-                    Galeries
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="play" :href="route('admin.carousel')"
-                    :current="request()->routeIs('admin.carousel')" wire:navigate>
-                    Carrousels
-                </flux:sidebar.item>
-            </flux:sidebar.group>
-
-            {{-- Système --}}
-            <flux:sidebar.group heading="Système">
-                <flux:sidebar.item icon="credit-card" :href="route('dashboard')"
-                    :current="request()->routeIs('admin.paiements*')" wire:navigate>
-                    Paiements
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="ticket" :href="route('dashboard')"
-                    :current="request()->routeIs('admin.tickets*')" wire:navigate>
-                    Tickets
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="user-circle" :href="route('dashboard')"
-                    :current="request()->routeIs('admin.utilisateurs*')" wire:navigate>
-                    Utilisateurs
-                </flux:sidebar.item>
-            </flux:sidebar.group>
+                <flux:sidebar.group heading="Site public" class="mt-4">
+                    <flux:sidebar.item icon="newspaper" :href="route('admin.actualites.index')" :current="request()->routeIs('admin.actualites.*')" wire:navigate>Actualités</flux:sidebar.item>
+                    <flux:sidebar.item icon="megaphone" :href="route('admin.annonces')" :current="request()->routeIs('admin.annonces')" wire:navigate>Annonces</flux:sidebar.item>
+                    <flux:sidebar.item icon="photo" :href="route('admin.carousel')" :current="request()->routeIs('admin.carousel')" wire:navigate>Carrousel d’accueil</flux:sidebar.item>
+                </flux:sidebar.group>
             @endif
-
         </flux:sidebar.nav>
 
         <flux:spacer />
@@ -140,12 +77,7 @@
     <flux:header class="lg:hidden">
         <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
         <div class="flex items-center gap-2">
-            <div class="w-7 h-7 bg-orange-500 rounded-md flex items-center justify-center">
-                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10" stroke="white" stroke-width="2" fill="none" />
-                    <circle cx="12" cy="12" r="3" fill="white" />
-                </svg>
-            </div>
+            <span class="grid size-8 place-items-center rounded-lg bg-[#000A67]"><img src="{{ asset('images/logo-blanc.png') }}" alt="" class="h-5 w-auto"></span>
             <span class="font-bold text-sm text-zinc-900 dark:text-white">Mondialito</span>
         </div>
         <flux:spacer />

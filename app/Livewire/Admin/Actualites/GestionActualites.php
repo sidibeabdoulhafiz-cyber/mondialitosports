@@ -23,6 +23,8 @@ class GestionActualites extends Component
     public $newImage;
     public $est_publie = 0;
     public $categorie;
+    public $resume;
+    public $mots_cles;
 
     public $isEdit = false;
 
@@ -35,6 +37,8 @@ class GestionActualites extends Component
             'contenu'  => 'required',
             'newImage' => 'nullable|image|max:2048',
             'categorie'=> 'nullable|string|max:100',
+            'resume'   => 'nullable|string|max:300',
+            'mots_cles'=> 'nullable|string|max:255',
         ];
     }
 
@@ -62,6 +66,8 @@ class GestionActualites extends Component
             'newImage',
             'est_publie',
             'categorie',
+            'resume',
+            'mots_cles',
             'isEdit',
         ]);
         $this->est_publie = 0;
@@ -89,6 +95,9 @@ class GestionActualites extends Component
             'image'        => $path,
             'est_publie'   => $this->est_publie,
             'categorie'    => $this->categorie,
+            'resume'       => $this->resume,
+            'mots_cles'    => $this->mots_cles,
+            'user_id'      => auth()->id(),
             'published_at' => $this->est_publie ? now() : null,
         ]);
 
@@ -108,6 +117,8 @@ class GestionActualites extends Component
         $this->image        = $actu->image;
         $this->est_publie   = $actu->est_publie;
         $this->categorie    = $actu->categorie;
+        $this->resume       = $actu->resume;
+        $this->mots_cles    = $actu->mots_cles;
         $this->isEdit       = true;
 
         $this->dispatch('open-modal', name: 'modal-actualite');
@@ -132,6 +143,8 @@ class GestionActualites extends Component
             'image'        => $path,
             'est_publie'   => $this->est_publie,
             'categorie'    => $this->categorie,
+            'resume'       => $this->resume,
+            'mots_cles'    => $this->mots_cles,
             'published_at' => $this->est_publie && !$actu->published_at ? now() : $actu->published_at,
         ]);
 

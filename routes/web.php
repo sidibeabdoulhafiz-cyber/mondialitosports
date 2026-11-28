@@ -33,6 +33,8 @@ Route::get('/', Accueil::class)->name('accueil');
 // Route::get('/tournois', ListeTournoisPublic::class)->name('tournois');
 // Route::get('/tournois/{tournoi}', DetailTournoiPublic::class)->name('tournois.show');
 Route::get('/actualites', ListeActualites::class)->name('actualites');
+Route::get('/actualites/sujet/{sujet}', ListeActualites::class)->name('actualites.sujet');
+Route::get('/actualites/flux.xml', [SeoController::class, 'flux'])->name('actualites.flux');
 Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show');
 Route::get('/a-propos', Apropos::class)->name('apropos');
 Route::get('/contact', Contact::class)->name('contact');
@@ -53,6 +55,14 @@ Route::prefix('tournoi')->group(function () {
 // ══════════════════════════════════════════════════════
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+// Clic sur une annonce : compté puis redirigé vers le site de l'annonceur
+Route::get('/annonce/{annonce}', function (\App\Models\Annonce $annonce) {
+    abort_unless($annonce->est_en_ligne && $annonce->lien && preg_match('#^https?://#i', $annonce->lien), 404);
+    $annonce->increment('clics');
+
+    return redirect()->away($annonce->lien);
+})->middleware('throttle:30,1')->name('annonces.clic');
 
 // ══════════════════════════════════════════════════════
 // APRÈS CONNEXION
@@ -101,6 +111,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     // Contenus
     Route::get('/actualites', GestionActualites::class)->name('admin.actualites.index');
     Route::get('/carousel', GestionCarousel::class)->name('admin.carousel');
+    Route::get('/annonces', \App\Livewire\Admin\Annonces\GestionAnnonces::class)->name('admin.annonces');
 });
 
 require __DIR__ . '/settings.php';

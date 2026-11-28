@@ -67,3 +67,64 @@ test('le formulaire de contact envoie vraiment le message, et bloque les robots'
         ->set('site_web', 'http://spam')->call('envoyer');
     Mail::assertSentCount(1);
 });
+
+test('une actualité est mise en forme sans danger et référencée avec ses mots-clés', function () {
+    $a = \App\Models\Actualite::create([
+        'titre' => 'Les Lions de Cocody sacrés',
+        'resume' => 'Les Lions de Cocody remportent le Mondialito Toumodi 2026.',
+        'contenu' => "## La finale\n\nUn match **historique**.\n\n<script>alert(1)</script>\n\n[piège](javascript:alert(1))",
+        'mots_cles' => 'Lions de Cocody, Toumodi; finale, toumodi',
+        'est_publie' => true,
+    ]);
+
+    expect($a->user_id)->not->toBeNull()
+        ->and($a->mots_cles)->toBe('Lions de Cocody, Toumodi, finale');
+
+    $this->get(route('actualites.show', $a->slug))->assertOk()
+        ->assertSee('<h2>La finale</h2>', false)
+        ->assertSee('<strong>historique</strong>', false)
+        ->assertDontSee('<script>alert(1)</script>', false)
+        ->assertDontSee('javascript:alert', false)
+        ->assertSee('Les Lions de Cocody remportent le Mondialito Toumodi 2026.', false)
+        ->assertSee('"keywords":"Lions de Cocody, Toumodi, finale"', false)
+        ->assertSee('BreadcrumbList', false)
+        ->assertSee(route('actualites.sujet', 'lions-de-cocody'), false);
+
+    $this->get(route('actualites.sujet', 'lions-de-cocody'))->assertOk()
+        ->assertSee('<title>Actualités : Lions de Cocody — Mondialito Sports</title>', false)
+        ->assertSee('Les Lions de Cocody sacrés');
+    $this->get(route('actualites.sujet', 'sujet-inconnu'))->assertNotFound();
+
+    $this->get('/sitemap.xml')->assertSee('/actualites/sujet/lions-de-cocody');
+    $this->get('/actualites/flux.xml')->assertOk()->assertSee('<category>finale</category>', false);
+
+    // Deux articles du même titre : adresses distinctes
+    $b = \App\Models\Actualite::create(['titre' => 'Les Lions de Cocody sacrés', 'contenu' => 'Suite', 'est_publie' => true]);
+    expect($b->slug)->toBe('les-lions-de-cocody-sacres-2');
+});
+
+test('les annonces s’affichent selon l’emplacement et la période, et les clics sont comptés', function () {
+    $en = \App\Models\Annonce::create(['titre' => 'Coupe des vétérans', 'lien' => 'https://exemple.ci', 'emplacements' => ['accueil']]);
+    \App\Models\Annonce::create(['titre' => 'Annonce expirée', 'emplacements' => ['accueil'], 'fin_at' => now()->subDay()]);
+    \App\Models\Annonce::create(['titre' => 'Annonce actualités seulement', 'emplacements' => ['actualites']]);
+
+    $this->get('/')->assertSee('Coupe des vétérans')->assertDontSee('Annonce expirée')->assertDontSee('Annonce actualités seulement')
+        ->assertSee('rel="sponsored noopener"', false);
+
+    $this->get(route('annonces.clic', $en))->assertRedirect('https://exemple.ci');
+    expect($en->fresh()->clics)->toBe(1);
+});
+
+test('l’administration des annonces et le tableau de bord sont réservés aux admins', function () {
+    $admin = \App\Models\User::where('role', 'admin')->first();
+    $this->actingAs($admin)->get('/admin/annonces')->assertOk();
+    $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Matchs joués')->assertSee('Mondialito Toumodi 2026');
+
+    $e = \App\Models\Equipe::first();
+    $e->update(['statut' => 'en_attente']);
+    \Livewire\Livewire::actingAs($admin)->test(\App\Livewire\Admin\Dashboard::class)->call('approuver', $e->id);
+    expect($e->fresh()->statut->value)->toBe('approuve');
+
+    $spectateur = \App\Models\User::factory()->create();
+    $this->actingAs($spectateur)->get('/admin/annonces')->assertForbidden();
+});

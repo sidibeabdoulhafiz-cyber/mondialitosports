@@ -85,8 +85,18 @@
                             prose-headings:font-display prose-headings:tracking-wide
                             prose-a:text-blue-700 prose-a:no-underline hover:prose-a:underline
                             prose-img:rounded-xl prose-img:shadow-sm">
-                    {!! $actualite->contenu !!}
+                    {!! $actualite->contenu_html !!}
                 </div>
+
+                @if ($actualite->liste_mots_cles)
+                    <div class="mt-8 flex flex-wrap items-center gap-2" aria-label="Sujets de l’article">
+                        <span class="text-sm text-ms-gris">Sujets :</span>
+                        @foreach ($actualite->liste_mots_cles as $mot)
+                            <a href="{{ route('actualites.sujet', \Illuminate\Support\Str::slug($mot)) }}" wire:navigate rel="tag"
+                                class="ms-focus rounded-full bg-ms-ciel px-3 py-1 text-sm font-medium text-ms-navy hover:bg-ms-bleu hover:text-white">{{ $mot }}</a>
+                        @endforeach
+                    </div>
+                @endif
 
                 {{-- Tags / partage --}}
                 <div class="mt-12 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -115,9 +125,12 @@
                         <a wire:navigate href="{{ route('actualites.show', $autre->slug) }}"
                            class="group flex gap-3 p-3 rounded-xl border border-gray-100 hover:border-blue-100 hover:bg-blue-50/30 transition-all">
                             <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                                <img src="{{ asset('storage/' . $autre->image) }}"
-                                     alt="{{ $autre->titre }}"
+                                @if ($autre->image)
+                                <img src="{{ asset('storage/' . $autre->image) }}" alt="" loading="lazy"
                                      class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                                @else
+                                <div class="size-full bg-ms-ciel"></div>
+                                @endif
                             </div>
                             <div class="flex-1 min-w-0">
                                 @if($autre->categorie)
@@ -136,21 +149,10 @@
                         @endforeach
                     </div>
 
-                    {{-- CTA Tournoi --}}
-                    <div class="mt-8 rounded-2xl overflow-hidden" style="background: var(--navy);">
-                        <div class="p-6">
-                            <p class="font-display text-2xl tracking-wide text-white leading-tight mb-2">
-                                Rejoignez le Mondialito
-                            </p>
-                            <p class="text-sm text-slate-300 mb-4">Vous souhaitez inscrire votre équipe au prochain tournoi ? Écrivez-nous.</p>
-                            <a wire:navigate href="{{ route('contact') }}"
-                               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all hover:scale-105"
-                               style="background: var(--jaune); color: var(--navy);">
-                                Inscrire mon équipe
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                            </a>
-                        </div>
+                    <div class="mt-8">
+                        <livewire:public.fenetre-tournoi format="compact" />
                     </div>
+                    <x-ms.annonces emplacement="actualites" format="colonne" class="mt-8" />
                 </div>
             </aside>
 

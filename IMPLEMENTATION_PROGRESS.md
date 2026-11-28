@@ -1,7 +1,7 @@
 # MONDIALITO SPORTS — Suivi de mission
 
 > Fichier de reprise. À lire en premier après toute interruption.
-> Dernière mise à jour : 29/11/2026 — **Lot 2 livré : interface publique (site + module tournoi) mobile-first.**
+> Dernière mise à jour : 29/11/2026 — **Lot 3 livré : fenêtre tournoi, annonces, SEO des actualités, back-office (étape 4).**
 
 ## 0. Contexte technique (constaté)
 
@@ -96,7 +96,7 @@ Ce n'est **pas une API Wave**. Le mécanisme réel est le suivant :
 | 2 | ✅ Correctifs bloquants : casse `App\Services`, TournoiService, filtres Matchs/Bienvenue/Accueil, relations | 0 | faible |
 | 3 | ✅ Mise en cohérence des enums (`type_croisement`, `tickets`, `licences`) (aucune donnée : corrigé directement dans les migrations) + colonnes photos de `tournois` | 0 | fait |
 | 4 | ✅ Composants publics mobile-first : carte match, ligne résultat, tableau de classement compact, **bracket** (desktop en arbre, mobile par tour avec onglets) | 2 | faible |
-| 5 | Back-office : navigation regroupée, dashboard réel (matchs à venir, résultats récents, inscriptions en attente, paiements à vérifier) | 1 | faible |
+| 5 | ✅ Back-office : navigation regroupée, dashboard réel (matchs à venir, résultats récents, inscriptions en attente, paiements à vérifier) | 1 | faible |
 | 6 | Paiement Wave : `App\Support\Wave` + `PaiementService` + justificatif privé + écran admin « Paiements à vérifier » | 3 | moyen |
 | 7 | Inscriptions d'équipes payantes (président) | 6 | moyen |
 | 8 | Billetterie (types, quotas, QR, scan) | 6 | moyen |
@@ -164,8 +164,21 @@ Retirés : chiffres non vérifiables (« 9 éditions », « 200+ équipes ») et
 
 **Tests** : `tests/Feature/PagesPubliquesTest.php` → **46/46**.
 
+### 29/11/2026 — Lot 3 : vitrine (fenêtre tournoi, annonces), SEO actualités, back-office
+Demandes : fenêtre sur le tournoi actif dans la vitrine ; encarts façon « pub » pour les autres tournois/sport, sans gâcher l’expérience ; actualités trouvables sur Google par mots-clés.
+
+**Fenêtre « Tournoi actif »** — `Livewire\Public\FenetreTournoi` (+ vue) : étape en cours, match du moment (rafraîchi toutes les 30 s seulement pendant un direct, `wire:poll.30s.visible`), équipes encore en course, raccourcis Matchs/Classements/Tableau final, partage. Placée dans l’ouverture de l’accueil et (format compact) dans la colonne des articles.
+
+**Annonces** — table `annonces` (titre, texte, image, lien, bouton, annonceur, emplacements JSON accueil/actualites/tournoi, période, ordre, active, clics), modèle `Annonce::visibles()`, composant `<x-ms.annonces emplacement="…" format="bande|colonne">` : signalées « Annonces », défilement au doigt, bouton « Masquer » (7 jours, localStorage), liens `rel="sponsored"` via `/annonce/{id}` (clic compté, limité 30/min). Admin : `/admin/annonces` (création, programmation, image, masquer, supprimer, compteur de clics).
+
+**SEO actualités** — colonnes `resume` + `mots_cles` ; slug unique automatique ; auteur rempli automatiquement (corrige la création d’article qui échouait : `user_id` manquant) ; contenu en texte simple mis en forme (`## intertitre`, `**gras**`, listes) converti en HTML sûr (`contenu_html`), anciens contenus HTML nettoyés (scripts et `javascript:` neutralisés) ; plugin `@tailwindcss/typography` (les classes `prose` n’avaient aucun effet) ; pages sujet `/actualites/sujet/{mot}` ; JSON-LD NewsArticle (keywords, articleSection, inLanguage fr-CI) + BreadcrumbList ; « À lire aussi » par mots-clés communs ; flux RSS `/actualites/flux.xml` ; sitemap avec images et pages sujet. Recherche, catégorie gardées dans l’URL ; pages filtrées en `noindex`.
+
+**Back-office (étape 4)** — menu regroupé (Compétition / Site public), liens morts retirés (Galerie, Paiements, Tickets, Utilisateurs pointaient vers le tableau de bord), badges « résultats à saisir » et « inscriptions à valider » ; mode clair par défaut (le sombre forcé est retiré, réglable par l’utilisateur), bleu Mondialito comme couleur d’action, vrai logo. Tableau de bord réel : tournoi et étape, 4 chiffres, résultats à saisir (bouton Saisir → feuille de match), inscriptions à valider (Valider/Refuser direct), programme 48 h, derniers résultats, état du site (brouillons, annonces, clics).
+
+**Tests** → **49/49** (dont : mise en forme sûre, mots-clés, pages sujet, RSS, annonces par emplacement/période et clics, accès admin).
+
 ## 5. Prochain objectif précis
-1. Étape 4 — Back-office : navigation regroupée, tableau de bord réel (matchs du jour, résultats à saisir, inscriptions en attente), formulaires et tableaux lisibles sur mobile.
-2. Étape 5 — Paiement Wave (logique CotaTrans : lien avec montant + justificatif + validation admin), service commun inscriptions/tickets/votes.
-3. Étape 6 — Billetterie (QR), votes (gratuits/payants), licences — avec le bouton `<x-partage>`.
-4. Pages légales (confidentialité, mentions) : liens retirés du pied de page en attendant leur contenu.
+1. Étape 5 — Paiement Wave (logique CotaTrans : lien marchand avec montant exact, justificatif (n° de transaction + capture, privée), anti-doublon, validation admin tracée). Service commun `PaiementService` sur la table polymorphe `paiements` (à faire évoluer : statuts en_attente / en_verification / valide / refuse, montant attendu/déclaré, capture, vérifié par/le).
+2. Puis inscription d’équipe en ligne (président) payante.
+3. Étape 6 — Billetterie (types, quotas, QR, contrôle), votes (campagnes, candidats, gratuits/payants), licences — chacun avec `<x-partage>`.
+4. Pages légales (confidentialité, mentions).

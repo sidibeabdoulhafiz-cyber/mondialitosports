@@ -6,8 +6,14 @@
     ══════════════════════ --}}
     <div class="py-12" style="background: var(--navy);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <p class="text-xs font-bold tracking-[0.25em] uppercase mb-2" style="color: var(--jaune);">Vie du club</p>
-            <h1 class="font-display text-4xl sm:text-5xl tracking-wide text-white">Actualités</h1>
+            @if ($libelleSujet)
+                <nav class="mb-2 text-sm text-white/70" aria-label="Fil d’Ariane"><a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a> / Sujet</nav>
+                <h1 class="font-display text-4xl sm:text-5xl tracking-wide text-white">{{ $libelleSujet }}</h1>
+                <p class="mt-2 text-white/75">{{ $actualites->total() }} article{{ $actualites->total() > 1 ? 's' : '' }} sur ce sujet</p>
+            @else
+                <h1 class="font-display text-4xl sm:text-5xl tracking-wide text-white">Actualités</h1>
+                <p class="mt-2 text-white/75">Résultats, annonces et temps forts du football à Toumodi.</p>
+            @endif
         </div>
     </div>
 
@@ -46,7 +52,7 @@
                 </button>
                 @foreach($categories as $cat)
                 <button
-                    wire:click="$set('categorie', '{{ $cat }}')"
+                    wire:click="$set('categorie', {{ \Illuminate\Support\Js::from($cat) }})"
                     class="px-3 py-2 rounded-lg text-xs font-semibold tracking-wide uppercase transition-all
                            {{ $categorie === $cat ? 'text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}"
                     @if($categorie === $cat) style="background: var(--navy);" @endif
@@ -137,5 +143,6 @@
             @endif
 
         </div>
-    </div>
+        <x-ms.annonces emplacement="actualites" class="!pb-0" />
+</div>
 </div>

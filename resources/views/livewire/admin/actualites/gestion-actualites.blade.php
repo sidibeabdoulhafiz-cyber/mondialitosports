@@ -193,15 +193,35 @@
                 @error('categorie') <flux:error>{{ $message }}</flux:error> @enderror
             </flux:field>
 
+            {{-- Résumé (description affichée par Google et lors des partages) --}}
+            <flux:field>
+                <flux:label>Résumé <span class="text-xs font-normal text-zinc-500">(conseillé — 1 à 2 phrases, affiché sur Google et WhatsApp)</span></flux:label>
+                <flux:textarea wire:model="resume" rows="2" maxlength="300"
+                    placeholder="Ex. : Les Lions de Cocody remportent la finale du Mondialito Toumodi 2026 face au FC Yopougon (2-1) devant 3 000 supporters." />
+                @error('resume') <flux:error>{{ $message }}</flux:error> @enderror
+            </flux:field>
+
             {{-- Contenu --}}
             <flux:field>
                 <flux:label>Contenu <span class="text-red-500">*</span></flux:label>
                 <flux:textarea
                     wire:model="contenu"
                     placeholder="Rédigez le contenu de l'actualité..."
-                    rows="5"
+                    rows="10"
                 />
+                <flux:description>
+                    Mise en forme : laissez une ligne vide entre deux paragraphes · <code>## Intertitre</code> · <code>**texte en gras**</code> · <code>- élément de liste</code>.
+                    Citez les noms d'équipes, de joueurs, de lieux : ce sont les mots que les gens tapent sur Google.
+                </flux:description>
                 @error('contenu') <flux:error>{{ $message }}</flux:error> @enderror
+            </flux:field>
+
+            {{-- Mots-clés (pages « sujet » et référencement) --}}
+            <flux:field>
+                <flux:label>Mots-clés <span class="text-xs font-normal text-zinc-500">(séparés par des virgules, 10 maximum)</span></flux:label>
+                <flux:input wire:model="mots_cles" placeholder="Ex. : Mondialito, Toumodi, finale, Lions de Cocody, maracana" />
+                <flux:description>Chaque mot-clé crée une page qui regroupe les articles sur ce sujet.</flux:description>
+                @error('mots_cles') <flux:error>{{ $message }}</flux:error> @enderror
             </flux:field>
 
             {{-- Image --}}

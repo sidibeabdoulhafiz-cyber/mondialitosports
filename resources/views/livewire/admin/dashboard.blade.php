@@ -1,254 +1,149 @@
 <div class="space-y-6">
-    <div class="space-y-6">
-
-        {{-- ── TITRE ──────────────────────────────────────────────────── --}}
+    {{-- En-tête : le tournoi actif et son étape --}}
+    <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <flux:heading size="xl" class="font-bold">Dashboard</flux:heading>
-            <flux:text class="text-zinc-500 dark:text-zinc-400">
-                Bienvenue, {{ auth()->user()->name }} 👋
-            </flux:text>
+            <flux:text>Bonjour {{ \Illuminate\Support\Str::of(auth()->user()->name)->before(' ') }}</flux:text>
+            <flux:heading size="xl" class="mt-0.5">
+                {{ $tournoi?->nom ?? 'Aucun tournoi en cours' }}
+            </flux:heading>
+            @if ($tournoi)
+                <flux:text class="mt-1">
+                    {{ $tournoi->statut?->value === 'ouvert' ? 'Inscriptions ouvertes' : 'En cours' }}@if ($etape) — {{ $etape->nom }}@endif
+                </flux:text>
+            @endif
         </div>
-
-        {{-- ── 4 CARTES STATS ─────────────────────────────────────────── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-            {{-- Tournois actifs --}}
-            <div
-                class="rounded-xl border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-900 p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                    <flux:text class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                        Tournois actifs
-                    </flux:text>
-                    <div
-                        class="w-9 h-9 bg-orange-100 dark:bg-orange-500/20 rounded-lg
-                            flex items-center justify-center">
-                        <flux:icon name="trophy" class="w-5 h-5 text-orange-500" />
-                    </div>
-                </div>
-                <flux:heading size="xl" class="font-bold text-2xl">
-                    {{ $totalTournoisActifs }}
-                </flux:heading>
-                <flux:text class="text-xs text-zinc-400">
-                    Tournois en cours ou ouverts
-                </flux:text>
-            </div>
-
-            {{-- Équipes --}}
-            <div
-                class="rounded-xl border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-900 p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                    <flux:text class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                        Équipes
-                    </flux:text>
-                    <div
-                        class="w-9 h-9 bg-blue-100 dark:bg-blue-500/20 rounded-lg
-                            flex items-center justify-center">
-                        <flux:icon name="users" class="w-5 h-5 text-blue-500" />
-                    </div>
-                </div>
-                <flux:heading size="xl" class="font-bold text-2xl">
-                    {{ $totalEquipes }}
-                </flux:heading>
-                <flux:text class="text-xs text-zinc-400">
-                    Équipes approuvées
-                </flux:text>
-            </div>
-
-            {{-- Matchs --}}
-            <div
-                class="rounded-xl border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-900 p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                    <flux:text class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                        Matchs
-                    </flux:text>
-                    <div
-                        class="w-9 h-9 bg-green-100 dark:bg-green-500/20 rounded-lg
-                            flex items-center justify-center">
-                        <flux:icon name="calendar" class="w-5 h-5 text-green-500" />
-                    </div>
-                </div>
-                <flux:heading size="xl" class="font-bold text-2xl">
-                    {{ $totalMatchs }}
-                </flux:heading>
-                <flux:text class="text-xs text-zinc-400">
-                    Total des matchs planifiés
-                </flux:text>
-            </div>
-
-            {{-- Paiements --}}
-            <div
-                class="rounded-xl border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-900 p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                    <flux:text class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                        Revenus
-                    </flux:text>
-                    <div
-                        class="w-9 h-9 bg-purple-100 dark:bg-purple-500/20 rounded-lg
-                            flex items-center justify-center">
-                        <flux:icon name="credit-card" class="w-5 h-5 text-purple-500" />
-                    </div>
-                </div>
-                <flux:heading size="xl" class="font-bold text-2xl">
-                    {{ number_format($totalPaiements, 0, ',', ' ') }}
-                </flux:heading>
-                <flux:text class="text-xs text-zinc-400">
-                    FCFA confirmés
-                </flux:text>
-            </div>
-
-        </div>
-
-        {{-- ── WIDGETS BAS ─────────────────────────────────────────────── --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-            {{-- Équipes en attente --}}
-            <div
-                class="rounded-xl border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-900">
-
-                <div
-                    class="p-5 border-b border-zinc-200 dark:border-zinc-700
-                        flex items-center justify-between">
-                    <flux:heading size="sm" class="font-bold">
-                        Équipes en attente
-                    </flux:heading>
-                    @if ($equipesEnAttente->count() > 0)
-                        <flux:badge color="orange">
-                            {{ $equipesEnAttente->count() }}
-                        </flux:badge>
-                    @endif
-                </div>
-
-                @if ($equipesEnAttente->isEmpty())
-                    <div class="p-12 text-center space-y-3">
-                        <div
-                            class="w-12 h-12 bg-green-100 dark:bg-green-500/20 rounded-full
-                                flex items-center justify-center mx-auto">
-                            <flux:icon name="check" class="w-6 h-6 text-green-500" />
-                        </div>
-                        <flux:text class="text-zinc-400">
-                            Aucune équipe en attente
-                        </flux:text>
-                    </div>
-                @else
-                    <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                        @foreach ($equipesEnAttente as $equipe)
-                            <div
-                                class="p-4 flex items-center justify-between
-                                hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
-
-                                <div class="flex items-center gap-3">
-                                    {{-- Avatar équipe --}}
-                                    <div
-                                        class="w-9 h-9 bg-orange-100 dark:bg-orange-500/20 rounded-lg
-                                        flex items-center justify-center flex-shrink-0">
-                                        <span class="text-orange-600 font-bold text-sm">
-                                            {{ substr($equipe->nom, 0, 1) }}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <flux:text class="font-semibold text-sm text-zinc-800 dark:text-white">
-                                            {{ $equipe->nom }}
-                                        </flux:text>
-                                        <flux:text class="text-xs text-zinc-400">
-                                            {{ $equipe->tournoi->nom }}
-                                            · {{ $equipe->userPresident?->name ?? 'Président non défini' }}
-
-                                        </flux:text>
-                                    </div>
-                                </div>
-
-                                {{-- Actions --}}
-                                <div class="flex items-center gap-2">
-                                    <flux:button size="sm" variant="filled"
-                                        class="bg-green-500 hover:bg-green-600 text-white"
-                                        wire:click="demandeApprobation({{ $equipe->id }}, 'approuve')">
-                                        Approuver
-                                    </flux:button>
-                                    <flux:button size="sm" variant="filled"
-                                        class="bg-green-500 hover:bg-green-600 text-white"
-                                        wire:click="demandeApprobation({{ $equipe->id }}, 'rejete')">
-                                        Rejeter
-                                    </flux:button>
-                                   
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            {{-- Dernières actualités --}}
-            <div
-                class="rounded-xl border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-900">
-
-                <div
-                    class="p-5 border-b border-zinc-200 dark:border-zinc-700
-                        flex items-center justify-between">
-                    <flux:heading size="sm" class="font-bold">
-                        Dernières actualités
-                    </flux:heading>
-                    <flux:button size="sm" variant="ghost" href="#" wire:navigate>
-                        Voir tout
-                    </flux:button>
-                </div>
-
-                @if ($dernieresActualites->isEmpty())
-                    <div class="p-12 text-center">
-                        <flux:text class="text-zinc-400">
-                            Aucune actualité publiée
-                        </flux:text>
-                    </div>
-                @else
-                    <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                        @foreach ($dernieresActualites as $actu)
-                            <div
-                                class="p-4 flex items-start gap-3
-                                hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">
-
-                                {{-- Image --}}
-                                <div
-                                    class="w-12 h-12 rounded-lg bg-zinc-100 dark:bg-zinc-800
-                                    flex-shrink-0 overflow-hidden">
-                                    @if ($actu->image)
-                                        <img src="{{ asset('storage/' . $actu->image) }}"
-                                            class="w-full h-full object-cover">
-                                    @else
-                                        <div class="w-full h-full flex items-center justify-center">
-                                            <flux:icon name="newspaper" class="w-5 h-5 text-zinc-400" />
-                                        </div>
-                                    @endif
-                                </div>
-
-                                <div class="flex-1 min-w-0">
-                                    <flux:text
-                                        class="font-semibold text-sm text-zinc-800
-                                             dark:text-white truncate">
-                                        {{ $actu->titre }}
-                                    </flux:text>
-                                    <flux:text class="text-xs text-zinc-400 mt-0.5">
-                                        {{ $actu->user->name }}
-                                        · {{ $actu->published_at?->diffForHumans() ?? '—' }}
-                                    </flux:text>
-                                    @if ($actu->categorie)
-                                        <flux:badge size="sm" class="mt-1">
-                                            {{ $actu->categorie }}
-                                        </flux:badge>
-                                    @endif
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
+        <div class="flex gap-2">
+            @if ($tournoi)
+                <flux:button :href="route('tournoi.accueil')" target="_blank" icon-trailing="arrow-top-right-on-square">Voir côté public</flux:button>
+            @endif
+            <flux:button variant="primary" :href="route('admin.matchs.index')" wire:navigate icon="calendar-days">Matchs</flux:button>
         </div>
     </div>
-    <livewire:admin.equipe.liste-equipes />
 
+    {{-- Chiffres réels --}}
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        @foreach ([
+            ['Matchs joués', $stats['joues'], null],
+            ['Matchs à jouer', $stats['restants'], null],
+            ['Équipes validées', $stats['equipes'], null],
+            ['Inscriptions à valider', $stats['enAttente'], $stats['enAttente'] ? 'text-blue-600 dark:text-blue-400' : null],
+        ] as [$libelle, $valeur, $couleur])
+            <flux:card class="p-4">
+                <flux:text class="text-sm">{{ $libelle }}</flux:text>
+                <p class="mt-1 text-3xl font-bold tabular-nums {{ $couleur ?? 'text-zinc-900 dark:text-white' }}">{{ $valeur }}</p>
+            </flux:card>
+        @endforeach
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <div class="space-y-6">
+            {{-- À faire en priorité --}}
+            @if ($aSaisir->isNotEmpty())
+                <flux:card class="border-amber-300 p-0 dark:border-amber-700">
+                    <div class="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40">
+                        <flux:heading>Résultats à saisir</flux:heading>
+                        <flux:badge color="amber" size="sm">{{ $aSaisir->count() }}</flux:badge>
+                    </div>
+                    <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        @foreach ($aSaisir as $m)
+                            <li class="flex items-center gap-3 px-4 py-3">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ $m->equipeDomicile?->nom ?? '?' }} – {{ $m->equipeExterieur?->nom ?? '?' }}</p>
+                                    <flux:text class="text-xs">{{ $m->poule?->nom ?? $m->phase?->nom }} — prévu le {{ $m->date_planifie?->translatedFormat('j M à H:i') }}</flux:text>
+                                </div>
+                                <flux:button size="sm" variant="primary" :href="route('admin.match.feuille-match', $m->id)" wire:navigate>Saisir</flux:button>
+                            </li>
+                        @endforeach
+                    </ul>
+                </flux:card>
+            @endif
+
+            @if ($equipesEnAttente->isNotEmpty())
+                <flux:card class="p-0">
+                    <div class="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+                        <flux:heading>Inscriptions à valider</flux:heading>
+                        <flux:link :href="route('admin.equipe.index')" wire:navigate class="text-sm">Toutes les équipes</flux:link>
+                    </div>
+                    <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        @foreach ($equipesEnAttente as $e)
+                            <li class="flex flex-wrap items-center gap-3 px-4 py-3" wire:key="att-{{ $e->id }}">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ $e->nom }}</p>
+                                    <flux:text class="text-xs">{{ $e->tournoi?->nom }}@if ($e->userPresident) — {{ $e->userPresident->name }}@endif</flux:text>
+                                </div>
+                                <div class="flex gap-2">
+                                    <flux:button size="sm" variant="primary" wire:click="approuver({{ $e->id }})">Valider</flux:button>
+                                    <flux:button size="sm" variant="ghost" wire:click="rejeter({{ $e->id }})" wire:confirm="Refuser l’inscription de {{ $e->nom }} ?">Refuser</flux:button>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </flux:card>
+            @endif
+
+            {{-- Programme des prochaines 48 h --}}
+            <flux:card class="p-0">
+                <div class="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800"><flux:heading>Aujourd’hui et demain</flux:heading></div>
+                @forelse ($prochains as $m)
+                    <div class="flex items-center gap-3 border-b border-zinc-100 px-4 py-3 last:border-0 dark:border-zinc-800">
+                        <div class="w-14 shrink-0 text-center">
+                            <p class="text-sm font-bold tabular-nums text-zinc-900 dark:text-white">{{ $m->date_planifie?->format('H:i') }}</p>
+                            <flux:text class="text-xs">{{ $m->date_planifie?->isToday() ? 'Auj.' : ucfirst((string) $m->date_planifie?->translatedFormat('D')) }}</flux:text>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ $m->equipeDomicile?->nom ?? 'À déterminer' }} – {{ $m->equipeExterieur?->nom ?? 'À déterminer' }}</p>
+                            <flux:text class="truncate text-xs">{{ $m->poule?->nom ?? $m->phase?->nom }}@if ($m->terrain) — {{ $m->terrain }}@endif</flux:text>
+                        </div>
+                        @if ($m->statut?->value === 'encours')
+                            <flux:badge color="red" size="sm">En direct</flux:badge>
+                        @elseif ($m->statut?->value === 'reporte')
+                            <flux:badge color="amber" size="sm">Reporté</flux:badge>
+                        @endif
+                        <flux:button size="sm" variant="ghost" :href="route('admin.match.feuille-match', $m->id)" wire:navigate>Feuille</flux:button>
+                    </div>
+                @empty
+                    <flux:text class="px-4 py-6">Aucun match programmé dans les 48 heures.</flux:text>
+                @endforelse
+            </flux:card>
+        </div>
+
+        <div class="space-y-6">
+            <flux:card class="p-0">
+                <div class="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800"><flux:heading>Derniers résultats</flux:heading></div>
+                @forelse ($resultats as $m)
+                    <div class="flex items-center gap-3 border-b border-zinc-100 px-4 py-2.5 text-sm last:border-0 dark:border-zinc-800">
+                        <span class="min-w-0 flex-1 truncate text-right">{{ $m->equipeDomicile?->nom }}</span>
+                        <span class="rounded-md bg-[#000A67] px-2 py-0.5 font-bold tabular-nums text-[#FEF503]">{{ $m->score_domicile }} – {{ $m->score_exterieur }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ $m->equipeExterieur?->nom }}</span>
+                    </div>
+                @empty
+                    <flux:text class="px-4 py-6">Aucun résultat pour l’instant.</flux:text>
+                @endforelse
+            </flux:card>
+
+            <flux:card>
+                <div class="flex items-center justify-between gap-3">
+                    <flux:heading>Site public</flux:heading>
+                    <flux:button size="sm" :href="route('admin.actualites.index')" wire:navigate icon="plus">Article</flux:button>
+                </div>
+                <dl class="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div class="rounded-lg bg-zinc-50 py-2 dark:bg-zinc-800"><dt class="text-xs text-zinc-500">Brouillons</dt><dd class="text-xl font-bold tabular-nums">{{ $brouillons }}</dd></div>
+                    <div class="rounded-lg bg-zinc-50 py-2 dark:bg-zinc-800"><dt class="text-xs text-zinc-500">Annonces en ligne</dt><dd class="text-xl font-bold tabular-nums">{{ $annoncesEnLigne }}</dd></div>
+                    <div class="rounded-lg bg-zinc-50 py-2 dark:bg-zinc-800"><dt class="text-xs text-zinc-500">Clics annonces</dt><dd class="text-xl font-bold tabular-nums">{{ $clicsAnnonces }}</dd></div>
+                </dl>
+                <ul class="mt-4 space-y-2">
+                    @foreach ($actualites as $a)
+                        <li class="flex items-center justify-between gap-3 text-sm">
+                            <span class="truncate">{{ $a->titre }}</span>
+                            @if ($a->est_publie)
+                                <flux:badge color="green" size="sm">Publié</flux:badge>
+                            @else
+                                <flux:badge size="sm">Brouillon</flux:badge>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </flux:card>
+        </div>
+    </div>
 </div>
