@@ -224,6 +224,15 @@ Retours utilisateur (à respecter) :
 Liens ajoutés : pieds de page, bloc « Billets et votes » sur la page du tournoi, menu admin « Ventes et licences ». Sitemap : offres en vente et votes publiés.
 **Tests** : `tests/Feature/BilletterieVotesLicencesTest.php` → **68/68** au total (parcours billet complet, quota, entrée gratuite, contrôle unique et rôle agent, vote gratuit unique, vote payant compté après validation, vote clos, admin votes, licences sans doublon et suspension, sitemap, accès admin).
 
+### 29/11/2026 — Étape 7 : tests et finalisation
+- Suite complète : **68/68 tests** (413 vérifications), compilation Vite propre.
+- `DEPLOIEMENT.md` : mise en ligne LWS (.env, commandes, vérifications après mise en ligne, utilisation quotidienne de l’admin).
+- Les 7 étapes de la mission sont livrées (lots 1 à 9). Restent des données à fournir par l’utilisateur (voir ci-dessous).
+
+### 29/11/2026 — Lot 10 : réseaux sociaux en icônes
+- Pied de page : Facebook, Instagram, TikTok en icônes rondes (survol jaune), nom lu par les lecteurs d’écran et affiché au survol ; un réseau sans adresse dans le `.env` n’apparaît pas. Composant `<x-ms.icone-reseau nom="…">`.
+- Tests : 69/69.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave, nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines), photo du fondateur.

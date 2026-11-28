@@ -11,11 +11,14 @@
                 Association de promotion du sport basée à Toumodi : organisation de tournois, accompagnement de projets sportifs et mise en valeur des jeunes talents.
             </p>
             @if ($reseaux->isNotEmpty())
-                <div class="mt-5 flex gap-2">
+                <ul class="mt-5 flex gap-2" aria-label="Nos réseaux sociaux">
                     @foreach ($reseaux as $nom => $url)
-                        <a href="{{ $url }}" target="_blank" rel="noopener" class="ms-focus rounded-full px-3 py-1.5 text-sm ring-1 ring-white/25 hover:bg-white/10 hover:text-white">{{ $nom }}</a>
+                        <li><a href="{{ $url }}" target="_blank" rel="noopener me" title="{{ $nom }}" aria-label="Mondialito Sports sur {{ $nom }}"
+                            class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-white/25 transition hover:bg-ms-jaune hover:text-ms-navy hover:ring-ms-jaune">
+                            <x-ms.icone-reseau :nom="$nom" class="size-5" />
+                        </a></li>
                     @endforeach
-                </div>
+                </ul>
             @endif
         </div>
 

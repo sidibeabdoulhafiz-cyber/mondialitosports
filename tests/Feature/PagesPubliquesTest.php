@@ -178,3 +178,11 @@ test('la page À propos présente le fondateur et l\'organisation', function () 
         ->assertSee('Une idée, un terrain, une ambition.')
         ->assertSee('"founder"', false);
 });
+
+test('le pied de page montre les réseaux sociaux en icônes, avec un nom lisible par les lecteurs d’écran', function () {
+    config(['mondialito.reseaux' => ['Facebook' => 'https://www.facebook.com/MondialitoToumodi', 'Instagram' => 'https://instagram.com/mondialito', 'TikTok' => null]]);
+    $this->get(route('apropos'))->assertOk()
+        ->assertSee('aria-label="Mondialito Sports sur Facebook"', false)
+        ->assertSee('aria-label="Mondialito Sports sur Instagram"', false)
+        ->assertDontSee('Mondialito Sports sur TikTok', false);
+});
