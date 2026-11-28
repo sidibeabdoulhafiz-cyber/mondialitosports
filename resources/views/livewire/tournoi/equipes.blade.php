@@ -22,7 +22,7 @@
                         <x-ms.equipe-logo :equipe="$e" taille="lg" />
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-semibold">{{ $e->nom }}</span>
-                            <span class="block text-sm text-ms-gris">{{ $e->poule?->nom ?? 'Poule à venir' }} — {{ $e->joueurs->count() }} joueurs</span>
+                            <span class="block text-sm text-ms-gris">{{ $e->poule?->nom ?? 'Poule à venir' }} · {{ $e->joueurs->count() }} joueurs</span>
                         </span>
                         <svg class="size-5 shrink-0 text-ms-gris transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </summary>

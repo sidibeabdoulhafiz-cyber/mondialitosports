@@ -152,14 +152,14 @@ class TournoiResource extends Resource
             ->columns([
                 ImageColumn::make('logo')->label('')->disk('public')->circular()->defaultImageUrl(asset('images/logo-noir.png'))->imageSize(40),
                 TextColumn::make('nom')->searchable()->weight('semibold')
-                    ->description(fn (Tournoi $t) => ($t->date_debut?->translatedFormat('j M') ?? '').' → '.($t->date_fin?->translatedFormat('j M Y') ?? '').' · '.($t->ville?->nom ?? '—')),
+                    ->description(fn (Tournoi $t) => ($t->date_debut?->translatedFormat('j M') ?? '').' → '.($t->date_fin?->translatedFormat('j M Y') ?? '').' · '.($t->ville?->nom ?? '-')),
                 TextColumn::make('statut')->badge()->sortable(),
                 IconColumn::make('est_epingle')->label('Épinglé')->boolean()->trueIcon(Heroicon::Star)->falseIcon(null)->trueColor('warning')->toggleable(),
                 TextColumn::make('approuvees')->label('Équipes')->formatStateUsing(fn ($state, Tournoi $t) => $state.' / '.$t->max_equipe)
                     ->color(fn ($state, Tournoi $t) => $state > $t->max_equipe ? 'warning' : null),
                 TextColumn::make('en_attente')->label('À valider')->badge()->color(fn ($state) => $state ? 'warning' : 'gray'),
                 TextColumn::make('joues')->label('Matchs joués')->formatStateUsing(fn ($state, Tournoi $t) => $state.' / '.$t->matchs),
-                TextColumn::make('est_mondialito')->label('Appartient à')->formatStateUsing(fn ($state, Tournoi $t) => $t->est_mondialito ? 'Mondialito Sports' : ($t->organisateur ?: '—'))->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('est_mondialito')->label('Appartient à')->formatStateUsing(fn ($state, Tournoi $t) => $t->est_mondialito ? 'Mondialito Sports' : ($t->organisateur ?: '-'))->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('statut')->options(StatutTournoi::class),

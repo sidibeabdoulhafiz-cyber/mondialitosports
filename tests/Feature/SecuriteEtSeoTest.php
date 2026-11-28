@@ -90,7 +90,7 @@ test('les pages publiques s’affichent, en français, avec aperçu de partage',
 
     $this->get(route('actualites.show', $a->slug))
         ->assertOk()
-        ->assertSee('<title>Finale à Toumodi — Mondialito Sports</title>', false)
+        ->assertSee('<title>Finale à Toumodi | Mondialito Sports</title>', false)
         ->assertSee('Une finale historique devant 3 000 supporters.', false)
         ->assertSee('NewsArticle', false)
         ->assertSee('wa.me/?text=', false);

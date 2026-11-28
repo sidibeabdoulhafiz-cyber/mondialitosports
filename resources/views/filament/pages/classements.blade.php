@@ -20,7 +20,7 @@
                             @foreach ($lignes as $l)
                                 <tr @class(['bg-success-50/60 dark:bg-success-500/5' => $l->rang <= $qualifies])>
                                     <td class="px-3 py-2 tabular-nums text-gray-500">{{ $l->rang }}</td>
-                                    <td class="px-3 py-2 font-medium text-gray-950 dark:text-white">{{ $l->equipe?->nom ?? '—' }}</td>
+                                    <td class="px-3 py-2 font-medium text-gray-950 dark:text-white">{{ $l->equipe?->nom ?? '-' }}</td>
                                     <td class="px-2 py-2 text-center tabular-nums">{{ $l->joue }}</td>
                                     <td class="px-2 py-2 text-center tabular-nums">{{ $l->gagne }}</td>
                                     <td class="px-2 py-2 text-center tabular-nums">{{ $l->nul }}</td>

@@ -58,6 +58,6 @@ class DetailActualite extends Component
 
         return view('livewire.public.detail-actualite', [
             'autresActualites' => $autresActualites,
-        ])->title($a->titre.' — Mondialito Sports');
+        ])->title($a->titre.' | Mondialito Sports');
     }
 }

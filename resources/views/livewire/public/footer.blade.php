@@ -44,5 +44,5 @@
             @endif
         </div>
     </div>
-    <p class="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">© {{ date('Y') }} Mondialito Sports — Toumodi, Côte d’Ivoire</p>
+    <p class="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">© {{ date('Y') }} Mondialito Sports · Toumodi, Côte d’Ivoire</p>
 </footer>

@@ -35,7 +35,7 @@ beforeEach(function () {
     $this->admin = User::where('role', 'admin')->firstOrFail();
     $this->tournoi = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
     $this->client = User::factory()->create(['role' => 'spectateur']);
-    $this->offre = OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune — finale', 'prix' => 1000, 'quota' => 3, 'max_par_commande' => 5]);
+    $this->offre = OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune · finale', 'prix' => 1000, 'quota' => 3, 'max_par_commande' => 5]);
 });
 
 function payer($test, Paiement $p, string $transaction): void
@@ -48,7 +48,7 @@ function payer($test, Paiement $p, string $transaction): void
 }
 
 test('billetterie : commande, paiement Wave, billets émis seulement après validation admin', function () {
-    $this->get(route('billetterie'))->assertOk()->assertSee('Tribune — finale');
+    $this->get(route('billetterie'))->assertOk()->assertSee('Tribune · finale');
     $this->get(route('billetterie.offre', $this->offre))->assertOk()->assertSee('"SportsEvent"', false);
 
     Livewire::actingAs($this->client)->test(Offre::class, ['offre' => $this->offre])

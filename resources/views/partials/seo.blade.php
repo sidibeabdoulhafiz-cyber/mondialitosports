@@ -1,6 +1,6 @@
 {{-- Référencement & aperçus de partage (WhatsApp, Facebook, X…) --}}
 @php
-    $seoTitre = filled($title ?? null) ? $title : \App\Support\Seo::SITE.' — Le média qui fait vivre le sport';
+    $seoTitre = filled($title ?? null) ? $title : \App\Support\Seo::SITE.', le média qui fait vivre le sport';
     $seoDescription = \App\Support\Seo::description();
     $seoImage = \App\Support\Seo::image();
     $seoUrl = url()->current();
@@ -9,7 +9,7 @@
 <link rel="canonical" href="{{ $seoUrl }}">
 <meta name="robots" content="{{ \App\Support\Seo::indexable() ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' }}">
 <meta name="theme-color" content="#000A67">
-<link rel="alternate" type="application/rss+xml" title="Mondialito Sports — Actualités" href="{{ route('actualites.flux') }}">
+<link rel="alternate" type="application/rss+xml" title="Mondialito Sports | Actualités" href="{{ route('actualites.flux') }}">
 
 <meta property="og:site_name" content="{{ \App\Support\Seo::SITE }}">
 <meta property="og:locale" content="fr_FR">

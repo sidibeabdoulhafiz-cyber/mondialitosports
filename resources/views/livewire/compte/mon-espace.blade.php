@@ -31,7 +31,7 @@
                     </span>
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold">{{ $b->offre?->libelle }}</p>
-                        <p class="truncate text-sm text-ms-gris">{{ $b->titulaire }} — {{ $b->numero }}</p>
+                        <p class="truncate text-sm text-ms-gris">{{ $b->titulaire }} · {{ $b->numero }}</p>
                     </div>
                     <span class="text-xs font-semibold {{ $b->statut === 'valide' ? 'text-green-700' : 'text-ms-gris' }}">{{ $b->statutLabel() }}</span>
                 </a>
@@ -48,7 +48,7 @@
                     <x-ms.equipe-logo :equipe="$e" taille="lg" />
                     <div class="min-w-0 flex-1">
                         <p class="font-bold">{{ $e->nom }}</p>
-                        <p class="text-sm text-ms-gris">{{ $e->tournoi?->nom }} — {{ $e->statut_label }}</p>
+                        <p class="text-sm text-ms-gris">{{ $e->tournoi?->nom }} · {{ $e->statut_label }}</p>
                         @if ($e->statut?->value === 'approuve')
                             <p class="mt-1 text-sm"><strong>{{ $e->licences_count }}</strong> joueur{{ $e->licences_count > 1 ? 's' : '' }} licencié{{ $e->licences_count > 1 ? 's' : '' }} sur {{ $e->joueurs_count }}</p>
                         @endif
@@ -80,7 +80,7 @@
                 <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-carte ms-focus mt-3 flex items-center gap-4 p-4 hover:ring-ms-bleu/30">
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold">{{ $p->payable?->libellePaiement() }}</p>
-                        <p class="text-sm text-ms-gris">{{ $p->reference }} — {{ $p->created_at->translatedFormat('j M Y') }}</p>
+                        <p class="text-sm text-ms-gris">{{ $p->reference }} · {{ $p->created_at->translatedFormat('j M Y') }}</p>
                     </div>
                     <div class="text-right">
                         <p class="font-bold tabular-nums">{{ $p->montantFormate() }}</p>

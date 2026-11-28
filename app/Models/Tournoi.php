@@ -95,7 +95,7 @@ class Tournoi extends Model
         return $this->belongsTo(Ville::class);
     }
 
-    // Champion du tournoi — FK ambiguë car modèle = Equipe pas Champion
+    // Champion du tournoi · FK ambiguë car modèle = Equipe pas Champion
     public function champion(): BelongsTo
     {
         return $this->belongsTo(Equipe::class, 'champion_id');

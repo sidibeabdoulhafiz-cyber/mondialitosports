@@ -48,8 +48,8 @@ class UtilisateurResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('name')->label('Nom')->weight('semibold')->searchable()->description(fn (User $u) => $u->email),
-                TextColumn::make('telephone')->label('Téléphone')->placeholder('—')->searchable(),
-                TextColumn::make('equipe.nom')->label('Équipe')->placeholder('—')->toggleable(),
+                TextColumn::make('telephone')->label('Téléphone')->placeholder('-')->searchable(),
+                TextColumn::make('equipe.nom')->label('Équipe')->placeholder('-')->toggleable(),
                 TextColumn::make('role')->label('Rôle')->badge(),
                 IconColumn::make('email_verified_at')->label('E-mail vérifié')->boolean()->state(fn (User $u) => (bool) $u->email_verified_at),
                 TextColumn::make('created_at')->label('Inscrit le')->date('d/m/Y')->sortable(),

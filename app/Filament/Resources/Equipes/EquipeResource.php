@@ -79,8 +79,8 @@ class EquipeResource extends Resource
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->badge(),
                 TextEntry::make('poule.nom')->label('Poule')->placeholder('Pas encore placée'),
-                TextEntry::make('userPresident.name')->label('Président')->placeholder('—'),
-                TextEntry::make('userPresident.email')->label('Contact')->placeholder('—')->copyable(),
+                TextEntry::make('userPresident.name')->label('Président')->placeholder('-'),
+                TextEntry::make('userPresident.email')->label('Contact')->placeholder('-')->copyable(),
                 TextEntry::make('ville.nom')->label('Ville'),
                 TextEntry::make('paiement')->label('Paiement de l’inscription')->state(fn (Equipe $e) => $e->paiements()->latest('id')->first()?->statut?->label() ?? 'Aucun'),
             ]),
@@ -94,12 +94,12 @@ class EquipeResource extends Resource
             ImageColumn::make('logo')->label('')->disk('public')->circular()->imageSize(36)
                 ->defaultImageUrl(fn (Equipe $e) => \App\Support\Avatar::url($e->nom))->extraImgAttributes(['loading' => 'lazy']),
             TextColumn::make('nom')->searchable()->sortable()->weight('semibold')
-                ->description(fn (Equipe $e) => trim(($e->userPresident?->name ?? 'Sans président').' · '.($e->ville?->nom ?? '—'))),
+                ->description(fn (Equipe $e) => trim(($e->userPresident?->name ?? 'Sans président').' · '.($e->ville?->nom ?? '-'))),
             $avecTournoi ? TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable() : null,
-            TextColumn::make('poule.nom')->label('Poule')->placeholder('—'),
+            TextColumn::make('poule.nom')->label('Poule')->placeholder('-'),
             TextColumn::make('joueurs_count')->label('Joueurs')->counts('joueurs'),
             TextColumn::make('paiement')->label('Paiement')->badge()
-                ->state(fn (Equipe $e) => $e->paiements->sortByDesc('id')->first()?->statut)->placeholder('—'),
+                ->state(fn (Equipe $e) => $e->paiements->sortByDesc('id')->first()?->statut)->placeholder('-'),
             TextColumn::make('statut')->badge()->sortable(),
         ]));
     }

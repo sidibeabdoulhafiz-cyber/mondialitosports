@@ -11,7 +11,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('Contact — Mondialito Sports')]
+#[Title('Contact | Mondialito Sports')]
 class Contact extends Component
 {
     /** Objets proposés : ils apparaissent dans le titre de l'e-mail reçu, pour trier facilement. */

@@ -14,7 +14,7 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <p class="text-xl font-bold">{{ $ticket->titulaire }}</p>
-                        <p class="text-sm text-ms-gris">{{ $ticket->offre?->libelle }} — {{ $ticket->offre?->tournoi?->nom }}</p>
+                        <p class="text-sm text-ms-gris">{{ $ticket->offre?->libelle }} · {{ $ticket->offre?->tournoi?->nom }}</p>
                     </div>
                     <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold {{ ['valide' => 'bg-green-100 text-green-800', 'utilise' => 'bg-ms-fond text-ms-gris', 'annule' => 'bg-red-100 text-red-800'][$ticket->statut] }}">{{ $ticket->statutLabel() }}</span>
                 </div>

@@ -167,7 +167,7 @@ class VoteResource extends Resource
                     ->state(fn (Vote $v) => ! $v->est_publie ? 'brouillon' : $v->etat())
                     ->formatStateUsing(fn ($state) => ['brouillon' => 'Non publié', 'a_venir' => 'À venir', 'ouvert' => 'Ouvert', 'clos' => 'Clos'][$state])
                     ->color(fn ($state) => ['brouillon' => 'gray', 'a_venir' => 'info', 'ouvert' => 'success', 'clos' => 'warning'][$state]),
-                TextColumn::make('fin_at')->label('Clôture')->dateTime('d/m H:i')->placeholder('—'),
+                TextColumn::make('fin_at')->label('Clôture')->dateTime('d/m H:i')->placeholder('-'),
             ])
             ->filters([FiltreTournoi::make()->default(null)])
             ->recordActions([

@@ -9,7 +9,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('Votes et distinctions — Mondialito Sports')]
+#[Title('Votes et distinctions | Mondialito Sports')]
 class Liste extends Component
 {
     public function render()

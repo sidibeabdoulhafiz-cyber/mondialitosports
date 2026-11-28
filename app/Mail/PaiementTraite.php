@@ -16,8 +16,8 @@ class PaiementTraite extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->paiement->statut === StatutPaiement::Valide
-            ? 'Paiement validé — '.$this->paiement->reference
-            : 'Justificatif à renvoyer — '.$this->paiement->reference);
+            ? 'Paiement validé · '.$this->paiement->reference
+            : 'Justificatif à renvoyer · '.$this->paiement->reference);
     }
 
     public function content(): Content

@@ -56,7 +56,7 @@ class CarrouselResource extends Resource
             ->columns([
                 ImageColumn::make('image')->disk('public')->imageHeight(48)->imageWidth(86),
                 TextColumn::make('titre')->weight('semibold')->description(fn (Carousel $c) => $c->sous_titre),
-                TextColumn::make('chemin')->label('Lien')->placeholder('—')->limit(40),
+                TextColumn::make('chemin')->label('Lien')->placeholder('-')->limit(40),
                 ToggleColumn::make('est_actif')->label('Affiché'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])

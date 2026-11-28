@@ -197,7 +197,7 @@ class PhasesFinales extends Page
         }
 
         return [
-            'qualifies' => Qualification::where('tournoi_id', $t->id)->with(['equipe', 'poule'])->get()->sortBy(fn ($q) => [$q->poule?->nom, $q->rang])->groupBy(fn ($q) => $q->poule?->nom ?? '—'),
+            'qualifies' => Qualification::where('tournoi_id', $t->id)->with(['equipe', 'poule'])->get()->sortBy(fn ($q) => [$q->poule?->nom, $q->rang])->groupBy(fn ($q) => $q->poule?->nom ?? '-'),
             'phases' => Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->orderBy('ordre')
                 ->with(['croisements' => fn ($q) => $q->orderBy('position_croisement')->with(['equipe1', 'equipe2', 'gagnant', 'fixture'])])->get(),
             'champion' => $t->champion,

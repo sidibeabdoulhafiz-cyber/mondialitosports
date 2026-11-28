@@ -10,7 +10,7 @@ use Livewire\Component;
 
 /** Billet à présenter à l'entrée (QR code). Visible uniquement par son acheteur. */
 #[Layout('layouts.public')]
-#[Title('Mon billet — Mondialito Sports')]
+#[Title('Mon billet | Mondialito Sports')]
 class Billet extends Component
 {
     public Ticket $ticket;

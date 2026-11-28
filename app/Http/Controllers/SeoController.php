@@ -77,7 +77,7 @@ class SeoController extends Controller
         $items = Actualite::publiees()->latest('published_at')->take(30)->get();
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
             .'<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-            .'<title>Mondialito Sports — Actualités</title>'
+            .'<title>Mondialito Sports | Actualités</title>'
             .'<link>'.e(route('actualites')).'</link>'
             .'<atom:link href="'.e(route('actualites.flux')).'" rel="self" type="application/rss+xml"/>'
             .'<description>Résultats, annonces et temps forts du football à Toumodi.</description>'

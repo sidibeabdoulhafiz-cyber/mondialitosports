@@ -3,15 +3,13 @@
 <meta name="robots" content="noindex, nofollow" />
 
 <title>
-    {{ filled($title ?? null) ? __($title).' — Mondialito Sports' : 'Mondialito Sports' }}
+    {{ filled($title ?? null) ? __($title).' | Mondialito Sports' : 'Mondialito Sports' }}
 </title>
 
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-<link rel="preconnect" href="https://fonts.bunny.net">
-<link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance

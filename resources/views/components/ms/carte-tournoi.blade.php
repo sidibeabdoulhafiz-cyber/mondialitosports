@@ -35,8 +35,8 @@
             @endif
         </h3>
         <p class="mt-1 text-sm text-ms-gris">
-            {{ $t->ville?->nom ?? 'Toumodi' }}@if ($t->typeTournoi) — {{ $t->typeTournoi->nom }}@endif
-            @if ($t->date_debut) — {{ $t->date_debut->translatedFormat('F Y') }}@endif
+            {{ $t->ville?->nom ?? 'Toumodi' }}@if ($t->typeTournoi) · {{ $t->typeTournoi->nom }}@endif
+            @if ($t->date_debut) · {{ $t->date_debut->translatedFormat('F Y') }}@endif
         </p>
         @if ($t->description)<p class="mt-3 line-clamp-3 text-sm leading-relaxed">{{ $t->description }}</p>@endif
         @if ($st === 'brouillon')<p class="mt-3 text-sm font-semibold text-ms-bleu">Prochaine édition bientôt annoncée.</p>@endif

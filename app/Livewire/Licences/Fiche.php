@@ -24,10 +24,10 @@ class Fiche extends Component
     public function render()
     {
         $l = $this->licence;
-        Seo::page('Licence '.$l->numero_licence.' — '.($l->tournoi?->nom ?? 'Mondialito Sports'), $l->joueur?->photo, indexable: false);
+        Seo::page('Licence '.$l->numero_licence.' · '.($l->tournoi?->nom ?? 'Mondialito Sports'), $l->joueur?->photo, indexable: false);
 
         return view('livewire.licences.fiche', [
             'valide' => $l->statut->value === 'active' && (! $l->expire_at || $l->expire_at->isFuture()),
-        ])->title('Licence '.$l->numero_licence.' — Mondialito Sports');
+        ])->title('Licence '.$l->numero_licence.' | Mondialito Sports');
     }
 }

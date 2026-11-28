@@ -130,8 +130,8 @@ class Licences extends Component
             'gratuites' => $equipe ? Licence::gratuitesRestantes($equipe, $this->tournoi) : null,
             'toutes' => $estAdmin
                 ? Licence::with(['joueur', 'equipe'])->where('tournoi_id', $this->tournoi->id)->get()
-                    ->sortBy(fn ($l) => [$l->equipe?->nom, $l->joueur?->nom])->groupBy(fn ($l) => $l->equipe?->nom ?? '—')
+                    ->sortBy(fn ($l) => [$l->equipe?->nom, $l->joueur?->nom])->groupBy(fn ($l) => $l->equipe?->nom ?? '-')
                 : collect(),
-        ])->title('Licences — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+        ])->title('Licences | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

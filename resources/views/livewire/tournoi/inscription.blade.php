@@ -40,7 +40,7 @@
                 <label class="block">
                     <span class="text-sm font-semibold">Ville ou quartier</span>
                     <select wire:model="ville_id" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3">
-                        <option value="">—</option>
+                        <option value="">-</option>
                         @foreach ($villes as $v)<option value="{{ $v->id }}">{{ $v->nom }}</option>@endforeach
                     </select>
                 </label>

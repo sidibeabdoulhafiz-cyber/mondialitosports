@@ -37,7 +37,7 @@
         </article>
 
         <div class="mt-5 flex flex-wrap justify-center gap-3 print:hidden">
-            <x-partage :url="route('licences.show', $licence->numero_licence)" :titre="'Licence de '.trim(($j?->prenom ?? '').' '.($j?->nom ?? '')).' — '.($licence->tournoi?->nom ?? '')" texte="Ma licence Mondialito Sports" libelle="Partager la licence" />
+            <x-partage :url="route('licences.show', $licence->numero_licence)" :titre="'Licence de '.trim(($j?->prenom ?? '').' '.($j?->nom ?? '')).' · '.($licence->tournoi?->nom ?? '')" texte="Ma licence Mondialito Sports" libelle="Partager la licence" />
             <button type="button" onclick="window.print()" class="ms-focus rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-white">Imprimer</button>
         </div>
         <p class="mt-4 text-center text-xs text-ms-gris">Scannez le QR code pour vérifier la licence en direct sur mondialitosports.com.</p>

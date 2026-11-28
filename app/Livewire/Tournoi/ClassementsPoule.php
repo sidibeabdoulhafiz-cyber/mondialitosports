@@ -32,6 +32,6 @@ class ClassementsPoule extends Component
         Seo::page('Classements des poules du tournoi Mondialito, mis à jour après chaque match : points, buts marqués, différence de buts.');
 
         return view('livewire.tournoi.classements-poule', compact('tournoi'))
-            ->title('Classements — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
+            ->title('Classements | '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

@@ -71,7 +71,7 @@ class Actualite extends Model
 
     /**
      * Contenu affiché : mise en forme simple (paragraphes, **gras**, ## intertitres, listes, liens)
-     * convertie en HTML sûr — le HTML brut et les liens « javascript: » sont neutralisés.
+     * convertie en HTML sûr · le HTML brut et les liens « javascript: » sont neutralisés.
      */
     public function getContenuHtmlAttribute(): string
     {

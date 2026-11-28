@@ -133,7 +133,7 @@ class Parametres extends Page
                     try {
                         \Illuminate\Support\Facades\Mail::raw(
                             "Bonjour,\n\nCet e-mail d’essai confirme que Mondialito Sports peut envoyer des messages (".static::modeEmails().").\n\nL’équipe Mondialito Sports",
-                            fn ($m) => $m->to(auth()->user()->email)->subject('E-mail d’essai — Mondialito Sports'),
+                            fn ($m) => $m->to(auth()->user()->email)->subject('E-mail d’essai | Mondialito Sports'),
                         );
                         Notification::make()->success()->title('E-mail envoyé à '.auth()->user()->email.'.')
                             ->body('Vérifiez aussi le dossier « Indésirables ».')->send();

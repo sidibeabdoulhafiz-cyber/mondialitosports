@@ -72,7 +72,7 @@ class Fiche extends Component
         }
 
         Seo::page(
-            ($v->description ? \Illuminate\Support\Str::limit(strip_tags($v->description), 110).' ' : '').'Votez en ligne'.($v->tournoi ? ' — '.$v->tournoi->nom : '').'.',
+            ($v->description ? \Illuminate\Support\Str::limit(strip_tags($v->description), 110).' ' : '').'Votez en ligne'.($v->tournoi ? ' · '.$v->tournoi->nom : '').'.',
             $v->image ?: $candidats->firstWhere('photo')?->photo,   // aperçu du lien partagé (WhatsApp, Facebook)
         );
 
@@ -83,6 +83,6 @@ class Fiche extends Component
             'voirResultats' => $voirResultats,
             'dejaVote' => $votes->aDejaVote($v, auth()->user()),
             'etat' => $v->etat(),
-        ])->title($v->titre.' — Votes Mondialito Sports');
+        ])->title($v->titre.' | Votes Mondialito Sports');
     }
 }

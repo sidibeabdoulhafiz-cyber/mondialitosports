@@ -105,7 +105,7 @@ class OffreBilletResource extends Resource
                 TextColumn::make('vendus')->label('Vendus')->state(fn (OffreBillet $o) => (int) $o->vendus.($o->quota ? ' / '.$o->quota : ''))->alignCenter(),
                 TextColumn::make('entres')->label('Entrés')->alignCenter(),
                 TextColumn::make('recette')->label('Recette')->numeric(thousandsSeparator: ' ')->suffix(' F')->placeholder('0 F')->alignEnd(),
-                TextColumn::make('vente_fin_at')->label('Fin de vente')->dateTime('d/m H:i')->placeholder('—')->toggleable(),
+                TextColumn::make('vente_fin_at')->label('Fin de vente')->dateTime('d/m H:i')->placeholder('-')->toggleable(),
                 ToggleColumn::make('est_active')->label('En vente'),
             ])
             ->filters([FiltreTournoi::make()])

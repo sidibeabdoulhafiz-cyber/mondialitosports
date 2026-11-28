@@ -86,7 +86,7 @@ class ActualiteResource extends Resource
             ->columns([
                 ImageColumn::make('image')->disk('public')->imageHeight(44)->imageWidth(78),
                 TextColumn::make('titre')->weight('semibold')->searchable()->wrap()->limit(80)->description(fn (Actualite $a) => $a->categorie),
-                TextColumn::make('published_at')->label('Publication')->dateTime('d/m/Y H:i')->sortable()->placeholder('—'),
+                TextColumn::make('published_at')->label('Publication')->dateTime('d/m/Y H:i')->sortable()->placeholder('-'),
                 ToggleColumn::make('est_publie')->label('Publiée'),
                 ToggleColumn::make('a_la_une')->label('À la une'),
             ])

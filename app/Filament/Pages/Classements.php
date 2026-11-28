@@ -47,7 +47,7 @@ class Classements extends Page
     {
         return [
             'classements' => $this->tournoiId
-                ? Classement::where('tournoi_id', $this->tournoiId)->with(['equipe', 'poule'])->orderBy('poule_id')->orderBy('rang')->get()->groupBy(fn ($c) => $c->poule?->nom ?? '—')
+                ? Classement::where('tournoi_id', $this->tournoiId)->with(['equipe', 'poule'])->orderBy('poule_id')->orderBy('rang')->get()->groupBy(fn ($c) => $c->poule?->nom ?? '-')
                 : collect(),
             'qualifies' => (int) ($this->tournoi()?->nbr_equipe_qualifie_poule ?? 2),
         ];

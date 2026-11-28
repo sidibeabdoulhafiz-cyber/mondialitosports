@@ -10,7 +10,7 @@ use Livewire\Component;
 
 /** Présentation des tournois gérés par Mondialito Sports (qu'ils lui appartiennent ou non). */
 #[Layout('layouts.public')]
-#[Title('Tournois — Mondialito Sports')]
+#[Title('Tournois | Mondialito Sports')]
 class Tournois extends Component
 {
     public function render()

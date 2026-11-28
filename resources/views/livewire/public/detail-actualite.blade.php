@@ -113,7 +113,7 @@
             </article>
 
 
-            {{-- Sidebar — Autres actualités --}}
+            {{-- Sidebar · Autres actualités --}}
             <aside class="lg:col-span-1">
                 <div class="sticky top-20">
                     <h2 class="font-display text-xl tracking-wide mb-5" style="color: var(--navy);">

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 @if (config('mondialito.push.cle_publique'))<meta name="ms-push-cle" content="{{ config('mondialito.push.cle_publique') }}">@endif
-<title>{{ $title ?? 'Mondialito Sports — Le média qui fait vivre le sport' }}</title>
+<title>{{ $title ?? 'Mondialito Sports, le média qui fait vivre le sport' }}</title>
 @include('partials.seo')
 {{-- Polices préchargées : le texte s'affiche tout de suite dans la bonne police --}}
 @foreach (\App\Support\Polices::aPrecharger() as $police)

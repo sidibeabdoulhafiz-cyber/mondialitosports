@@ -15,7 +15,7 @@
                 </p>
             @endif
             <div class="mt-6">
-                <x-partage :url="route('billetterie.offre', $offre)" :titre="$offre->libelle.' — '.($offre->tournoi?->nom ?? 'Mondialito Sports')" texte="Billets en vente" theme="sombre" libelle="Partager" />
+                <x-partage :url="route('billetterie.offre', $offre)" :titre="$offre->libelle.' · '.($offre->tournoi?->nom ?? 'Mondialito Sports')" texte="Billets en vente" theme="sombre" libelle="Partager" />
             </div>
         </div>
     </header>

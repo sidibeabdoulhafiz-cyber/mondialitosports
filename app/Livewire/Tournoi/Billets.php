@@ -27,6 +27,6 @@ class Billets extends Component
         return view('livewire.tournoi.billets', [
             'offres' => OffreBillet::enVente()->where('tournoi_id', $this->tournoi->id)
                 ->with(['tournoi', 'fixture.equipeDomicile', 'fixture.equipeExterieur'])->orderBy('vente_fin_at')->get()->filter->estEnVente(),
-        ])->title('Billetterie — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+        ])->title('Billetterie | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

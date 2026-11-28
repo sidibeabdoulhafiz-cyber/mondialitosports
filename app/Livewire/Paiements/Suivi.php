@@ -64,6 +64,6 @@ class Suivi extends Component
 
         return view('livewire.paiements.suivi', [
             'lienWave' => Wave::lien($this->paiement->montant_attendu),
-        ])->title('Paiement '.$this->paiement->reference.' — Mondialito Sports');
+        ])->title('Paiement '.$this->paiement->reference.' | Mondialito Sports');
     }
 }

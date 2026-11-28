@@ -25,7 +25,7 @@
     @endforeach
     @if (! $joue && $f?->date_planifie)
         <p class="border-t border-ms-ligne/70 px-3 py-1.5 text-xs text-ms-gris">
-            @if ($s === 'reporte') <span class="font-semibold text-orange-700">Reporté</span> — @endif
+            @if ($s === 'reporte') <span class="font-semibold text-orange-700">Reporté</span> · @endif
             {{ ucfirst($f->date_planifie->translatedFormat('D j M')) }} à {{ $f->date_planifie->format('H:i') }}
         </p>
     @elseif ($s === 'encours')

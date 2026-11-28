@@ -10,7 +10,7 @@
 <header x-data="{ ouvert: false }" x-on:keydown.escape.window="ouvert = false" class="sticky top-0 z-50 bg-ms-navy text-white">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-ms-navy">Aller au contenu</a>
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 sm:h-[72px] sm:px-6">
-        <a href="{{ route('accueil') }}" wire:navigate class="ms-focus shrink-0 rounded-md" aria-label="Mondialito Sports — accueil">
+        <a href="{{ route('accueil') }}" wire:navigate class="ms-focus shrink-0 rounded-md" aria-label="Mondialito Sports · accueil">
             <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="128" height="58" class="h-10 w-auto sm:h-11">
         </a>
 

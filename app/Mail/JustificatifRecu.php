@@ -14,7 +14,7 @@ class JustificatifRecu extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Paiement à vérifier — '.$this->paiement->reference.' ('.$this->paiement->montantFormate().')');
+        return new Envelope(subject: 'Paiement à vérifier | '.$this->paiement->reference.' ('.$this->paiement->montantFormate().')');
     }
 
     public function content(): Content

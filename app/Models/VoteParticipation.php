@@ -36,7 +36,7 @@ class VoteParticipation extends Model implements Payable
 
     public function libellePaiement(): string
     {
-        return $this->voix.' voix pour '.$this->candidat?->nom.' — '.$this->vote?->titre;
+        return $this->voix.' voix pour '.$this->candidat?->nom.' · '.$this->vote?->titre;
     }
 
     public function apresPaiementValide(Paiement $paiement): void

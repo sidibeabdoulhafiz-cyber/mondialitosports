@@ -117,7 +117,7 @@ test('un abonnement en échec 5 fois de suite est retiré', function () {
     expect(AbonnementPush::count())->toBe(0)->and(NotificationPush::latest('id')->first()->statut)->toBe('echec');
 });
 
-test('alertes automatiques : article publié, coup d’envoi, score final, inscriptions ouverts — une seule fois chacune', function () {
+test('alertes automatiques : article publié, coup d’envoi, score final, inscriptions ouverts · une seule fois chacune', function () {
     \Illuminate\Support\Facades\Bus::fake([EnvoyerNotificationPush::class]);
     $t = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
 

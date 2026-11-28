@@ -16,7 +16,7 @@ class Matchs extends Component
 {
     public ?int $tournoiId = null;
 
-    /** a_venir | resultats — onglet affiché, dans l'URL pour pouvoir partager la vue */
+    /** a_venir | resultats · onglet affiché, dans l'URL pour pouvoir partager la vue */
     #[Url(as: 'vue', except: '')]
     public string $vue = '';
 
@@ -80,6 +80,6 @@ class Matchs extends Component
         $onglet = $this->vue ?: ($aVenir->isNotEmpty() ? 'a_venir' : 'resultats');
 
         return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi', 'onglet'))
-            ->title('Matchs et résultats — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
+            ->title('Matchs et résultats | '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

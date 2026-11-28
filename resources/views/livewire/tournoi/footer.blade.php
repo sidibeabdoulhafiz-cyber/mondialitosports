@@ -5,7 +5,7 @@
             <div class="flex items-center gap-4">
                 <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="110" height="50" class="h-11 w-auto" loading="lazy">
                 <p class="max-w-xs text-sm">
-                    Tournoi géré par Mondialito Sports — appartient à {{ $tournoi && ! $tournoi->est_mondialito ? $tournoi->organise_par : 'Mondialito Sports' }}.
+                    Tournoi géré par Mondialito Sports, appartient à {{ $tournoi && ! $tournoi->est_mondialito ? $tournoi->organise_par : 'Mondialito Sports' }}.
                 </p>
             </div>
             <x-ms.reseaux />
@@ -22,5 +22,5 @@
             <a href="{{ route('contact') }}" wire:navigate class="hover:text-white">Contact</a>
         </nav>
     </div>
-    <p class="border-t border-white/10 py-4 text-center text-xs text-white/60">© {{ date('Y') }} Mondialito Sports — Le média qui fait vivre le sport</p>
+    <p class="border-t border-white/10 py-4 text-center text-xs text-white/60">© {{ date('Y') }} Mondialito Sports · Le média qui fait vivre le sport</p>
 </footer>

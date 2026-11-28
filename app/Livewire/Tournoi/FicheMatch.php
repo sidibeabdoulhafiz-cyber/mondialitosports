@@ -32,9 +32,9 @@ class FicheMatch extends Component
         $titre = ($m->equipeDomicile?->nom ?? 'À définir').' – '.($m->equipeExterieur?->nom ?? 'À définir');
         $score = $m->score_domicile !== null && in_array($m->statut?->value, ['encours', 'termine'], true) ? ' ('.$m->score_domicile.'-'.$m->score_exterieur.')' : '';
 
-        Seo::page($titre.$score.' — '.$this->tournoi->nom.($m->date_planifie ? ', '.$m->date_planifie->translatedFormat('j F Y à H\hi') : '').'.', $m->image);
+        Seo::page($titre.$score.' · '.$this->tournoi->nom.($m->date_planifie ? ', '.$m->date_planifie->translatedFormat('j F Y à H\hi') : '').'.', $m->image);
 
         return view('livewire.tournoi.fiche-match', ['m' => $m, 'titre' => $titre])
-            ->title($titre.$score.' — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+            ->title($titre.$score.' | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

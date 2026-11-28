@@ -50,7 +50,7 @@ class PhaseFinale extends Component
                 'prete'       => false,
                 'phases'      => collect(),
                 'croisements' => collect(),
-            ])->title('Phase finale — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+            ])->title('Phase finale | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
         }
 
         $phases = $this->tournoi->phases()
@@ -74,6 +74,6 @@ class PhaseFinale extends Component
             'prete'       => $prete,
             'phases'      => $phases,
             'croisements' => $croisements,
-        ])->title('Phase finale — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+        ])->title('Phase finale | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

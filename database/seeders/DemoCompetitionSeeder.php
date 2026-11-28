@@ -93,7 +93,7 @@ class DemoCompetitionSeeder extends Seeder
             'date_planifie' => now()->addDays(5)->setTime(17, 0), 'statut' => 'planifie', 'num_match' => (string) $n++]);
         Croisement::create(['tournoi_id' => $tournoi->id, 'phase_id' => $pF->id, 'fixture_id' => $fin->id, 'equipe1_id' => $g1, 'position_croisement' => 1]);
 
-        // Autres tournois (organisés ou accompagnés par Mondialito Sports) — exemples à adapter dans l'admin
+        // Autres tournois (organisés ou accompagnés par Mondialito Sports) · exemples à adapter dans l'admin
         foreach ([
             ['nom' => 'Challenge KOG 2026', 'description' => 'Challenge organisé en décembre 2026 avec l’accompagnement de Mondialito Sports.', 'est_mondialito' => false, 'organisateur' => 'KOG',
                 'parrain' => 'KOG', 'statut' => 'ouvert', 'date_debut' => now()->addDays(14), 'date_fin' => now()->addDays(21), 'montant_inscription' => 25000],

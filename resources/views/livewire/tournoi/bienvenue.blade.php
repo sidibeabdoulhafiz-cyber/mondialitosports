@@ -97,7 +97,7 @@
                         <ul class="divide-y divide-ms-ligne">
                             @foreach ($offres as $o)
                                 <li><a href="{{ route('billetterie.offre', $o) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 px-5 py-3 hover:bg-ms-fond">
-                                    <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $o->libelle }}</span><span class="text-xs text-ms-gris">Billet — {{ $o->prixFormate() }}</span></span>
+                                    <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $o->libelle }}</span><span class="text-xs text-ms-gris">Billet · {{ $o->prixFormate() }}</span></span>
                                     <span class="shrink-0 text-sm font-semibold text-ms-bleu">Réserver</span>
                                 </a></li>
                             @endforeach

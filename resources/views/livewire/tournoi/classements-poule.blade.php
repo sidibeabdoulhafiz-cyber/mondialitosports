@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <h1 class="ms-titre text-3xl sm:text-4xl">Classements</h1>
-        <x-partage :titre="'Classements — '.$tournoi->nom" texte="Les classements des poules" />
+        <x-partage :titre="'Classements · '.$tournoi->nom" texte="Les classements des poules" />
     </div>
 
     @if (! $tournoi || $tournoi->poules->isEmpty())

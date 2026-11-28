@@ -100,6 +100,6 @@ class Inscription extends Component
             'villes' => Ville::orderBy('nom')->get(['id', 'nom']),
             'places' => $this->placesRestantes(),
             'montant' => (int) round((float) $this->tournoi->montant_inscription),
-        ])->title('Inscrire une équipe — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+        ])->title('Inscrire une équipe | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

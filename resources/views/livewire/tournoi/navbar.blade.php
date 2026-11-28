@@ -18,14 +18,14 @@
     {{-- Bandeau de marque --}}
     <header class="bg-ms-navy text-white">
         <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
-            <a href="{{ route('accueil') }}" wire:navigate class="ms-focus shrink-0 rounded-md" aria-label="Mondialito Sports — site officiel">
+            <a href="{{ route('accueil') }}" wire:navigate class="ms-focus shrink-0 rounded-md" aria-label="Mondialito Sports · site officiel">
                 <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="120" height="54" class="h-9 w-auto sm:h-10">
             </a>
             @if ($tournoiActif)
                 <p class="min-w-0 flex-1 truncate border-l border-white/20 pl-4">
                     <span class="ms-titre block truncate text-xl text-ms-jaune sm:text-xl">{{ $tournoiActif->nom }}</span>
                     <span class="block truncate text-xs text-white/70">
-                        Géré par Mondialito Sports{{ $tournoiActif->est_mondialito ? '' : ' — '.$tournoiActif->organise_par }}@if ($tournoiActif->date_debut) — {{ $tournoiActif->date_debut->translatedFormat('j M') }}@if ($tournoiActif->date_fin) – {{ $tournoiActif->date_fin->translatedFormat('j M Y') }}@endif @endif
+                        Géré par Mondialito Sports{{ $tournoiActif->est_mondialito ? '' : ' · '.$tournoiActif->organise_par }}@if ($tournoiActif->date_debut) · {{ $tournoiActif->date_debut->translatedFormat('j M') }}@if ($tournoiActif->date_fin) – {{ $tournoiActif->date_fin->translatedFormat('j M Y') }}@endif @endif
                     </span>
                 </p>
             @else

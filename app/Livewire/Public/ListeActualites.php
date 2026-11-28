@@ -72,10 +72,10 @@ class ListeActualites extends Component
         $categories = Actualite::publiees()->whereNotNull('categorie')->distinct()->pluck('categorie');
 
         if ($libelleSujet) {
-            $titre = 'Actualités : '.$libelleSujet.' — Mondialito Sports';
+            $titre = 'Actualités : '.$libelleSujet.' | Mondialito Sports';
             Seo::page('Toutes les actualités Mondialito Sports sur « '.$libelleSujet.' » : résultats, annonces et temps forts du football à Toumodi et en Côte d’Ivoire.');
         } else {
-            $titre = 'Actualités du football à Toumodi — Mondialito Sports';
+            $titre = 'Actualités du football à Toumodi | Mondialito Sports';
             Seo::page('Toutes les actualités du football local et des tournois Mondialito Sports : résultats, annonces, coulisses et temps forts.', null, 'website', $this->recherche === '' && $this->categorie === '');
         }
 

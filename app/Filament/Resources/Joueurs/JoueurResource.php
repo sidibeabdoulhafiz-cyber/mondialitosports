@@ -61,7 +61,7 @@ class JoueurResource extends Resource
                     // Toutes les équipes, celles du tournoi en cours de gestion d'abord ; le tournoi est indiqué pour lever les doublons de noms
                     ->relationship('equipe', 'nom', fn (Builder $query) => $query->with('tournoi:id,nom')
                         ->when(TournoiCourant::id(), fn ($q, $id) => $q->orderByRaw('tournoi_id = ? desc', [$id]))->orderBy('nom'))
-                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->nom.($record->tournoi ? ' — '.$record->tournoi->nom : ''))
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->nom.($record->tournoi ? ' · '.$record->tournoi->nom : ''))
                     ->default(fn () => request()->integer('equipe') ?: null)
                     ->required()->searchable(['nom'])->preload() : null,
                 Select::make('poste_id')->label('Poste')->relationship('poste', 'nom')->preload(),
@@ -83,9 +83,9 @@ class JoueurResource extends Resource
                     ->defaultImageUrl(fn (Joueur $record) => Avatar::url($record->prenom.' '.$record->nom)),
                 TextEntry::make('equipe.nom')->label('Équipe'),
                 TextEntry::make('equipe.tournoi.nom')->label('Tournoi'),
-                TextEntry::make('poste.nom')->label('Poste')->placeholder('—'),
-                TextEntry::make('dorsard')->label('Maillot')->prefix('n° ')->placeholder('—'),
-                TextEntry::make('date_naissance')->label('Né le')->date('d/m/Y')->placeholder('—'),
+                TextEntry::make('poste.nom')->label('Poste')->placeholder('-'),
+                TextEntry::make('dorsard')->label('Maillot')->prefix('n° ')->placeholder('-'),
+                TextEntry::make('date_naissance')->label('Né le')->date('d/m/Y')->placeholder('-'),
                 TextEntry::make('est_actif')->label('Statut')->badge()->formatStateUsing(fn ($state) => $state ? 'Actif' : 'Inactif')->color(fn ($state) => $state ? 'success' : 'gray'),
             ]),
             Section::make('Statistiques')->columns(['sm' => 2, 'lg' => 4])->schema([
@@ -107,7 +107,7 @@ class JoueurResource extends Resource
             TextColumn::make('nom')->label('Joueur')->formatStateUsing(fn (Joueur $j) => trim($j->prenom.' '.$j->nom))
                 ->searchable(['nom', 'prenom'])->sortable()->weight('semibold'),
             $avecEquipe ? TextColumn::make('equipe.nom')->label('Équipe')->searchable()->sortable() : null,
-            TextColumn::make('poste.nom')->label('Poste')->placeholder('—'),
+            TextColumn::make('poste.nom')->label('Poste')->placeholder('-'),
             TextColumn::make('buts_count')->label('Buts')->counts(['buts' => fn ($q) => $q->where('type', '!=', 'csc')])->sortable(),
             TextColumn::make('est_actif')->label('Statut')->badge()->formatStateUsing(fn ($state) => $state ? 'Actif' : 'Inactif')->color(fn ($state) => $state ? 'success' : 'gray'),
         ]));

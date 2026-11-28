@@ -346,3 +346,9 @@ Tests : **107/107**.
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).
 3. Pages légales (confidentialité, mentions) ; licences payantes si besoin (la table a déjà `est_gratuit`).
+
+## Lot 24 : tirets longs supprimés
+- Tous les « — » retirés des vues, composants, classes, traductions, e-mails et tests.
+- Titres d'onglet : « Page | Mondialito Sports ».
+- Séparateurs dans le texte : « · » ; valeurs vides : « - ».
+- Tests : 120/120.

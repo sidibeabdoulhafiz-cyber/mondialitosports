@@ -8,7 +8,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('À propos — Mondialito Sports')]
+#[Title('À propos | Mondialito Sports')]
 class Apropos extends Component
 {
     public function render()

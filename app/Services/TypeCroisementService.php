@@ -196,7 +196,7 @@ class TypeCroisementService
         ];
     }
 
-    // Méthode utilitaire — extrait l'id selon le type d'objet
+    // Méthode utilitaire · extrait l'id selon le type d'objet
     private function extraireId($equipe): int
     {
         // Objet Qualification avec relation equipe

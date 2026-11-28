@@ -190,7 +190,7 @@
                     ['Couverture d’événements', 'Couverture médiatique des compétitions organisées par les clubs, associations et promoteurs.'],
                     ['Production audiovisuelle', 'Interviews, émissions, reportages et contenus sportifs pour le web et les réseaux.'],
                     ['Promotion sportive', 'Visibilité des clubs, des sportifs, des sportives et des compétitions auprès du public et des partenaires.'],
-                    ['Organisation de compétitions', 'Nos propres événements — Mondialito, KO Mondialito, Veteran Ligue — et l’accompagnement de vos tournois.'],
+                    ['Organisation de compétitions', 'Nos propres événements (Mondialito, KO Mondialito, Veteran Ligue) et l’accompagnement de vos tournois.'],
                     ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.'],
                 ] as [$titre, $texte])
                     <div class="w-[78%] shrink-0 snap-start rounded-2xl bg-white p-5 ring-1 ring-ms-ligne sm:w-auto sm:p-6">

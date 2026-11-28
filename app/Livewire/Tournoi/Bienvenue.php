@@ -61,6 +61,6 @@ class Bienvenue extends Component
         $votes = \App\Models\Vote::publies()->where('tournoi_id', $tournoi->id)->get()->filter(fn ($v) => $v->etat() !== 'clos');
 
         return view('livewire.tournoi.bienvenue', compact('tournoi', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs', 'offres', 'votes'))
-            ->title($tournoi->nom.' — Mondialito Sports')->layoutData(['tournoi' => $tournoi]);
+            ->title($tournoi->nom.' | Mondialito Sports')->layoutData(['tournoi' => $tournoi]);
     }
 }

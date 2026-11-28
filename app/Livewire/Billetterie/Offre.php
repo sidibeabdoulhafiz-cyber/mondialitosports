@@ -63,7 +63,7 @@ class Offre extends Component
     public function render()
     {
         $o = $this->offre;
-        $titre = $o->libelle.' — '.($o->tournoi?->nom ?? 'Mondialito Sports');
+        $titre = $o->libelle.' | '.($o->tournoi?->nom ?? 'Mondialito Sports');
         Seo::page('Billets « '.$o->libelle.' » ('.$o->prixFormate().') : réservez en ligne et payez avec Wave. Billet nominatif avec QR code.', $o->image);
 
         $debut = $o->fixture?->date_planifie ?? $o->tournoi?->date_debut;
@@ -83,6 +83,6 @@ class Offre extends Component
         return view('livewire.billetterie.offre', [
             'restantes' => $o->placesRestantes(),
             'enVente' => $o->estEnVente(),
-        ])->title($titre.' — Billetterie');
+        ])->title($titre.' | Billetterie');
     }
 }

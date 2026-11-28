@@ -32,8 +32,8 @@ class ViewTournoi extends ViewRecord
     {
         $t = $this->record;
 
-        return $t->statut->label().' · '.$t->date_debut?->translatedFormat('j M').' → '.$t->date_fin?->translatedFormat('j M Y').' · '.($t->ville?->nom ?? '—')
-            .' · Géré par Mondialito Sports — appartient à '.($t->est_mondialito ? 'Mondialito Sports' : ($t->organisateur ?: '—'));
+        return $t->statut->label().' · '.$t->date_debut?->translatedFormat('j M').' → '.$t->date_fin?->translatedFormat('j M Y').' · '.($t->ville?->nom ?? '-')
+            .' · Géré par Mondialito Sports, appartient à '.($t->est_mondialito ? 'Mondialito Sports' : ($t->organisateur ?: '-'));
     }
 
     protected function getHeaderActions(): array

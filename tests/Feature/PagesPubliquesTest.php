@@ -175,7 +175,7 @@ test('une actualité est mise en forme sans danger et référencée avec ses mot
         ->assertSee(route('actualites.sujet', 'lions-de-cocody'), false);
 
     $this->get(route('actualites.sujet', 'lions-de-cocody'))->assertOk()
-        ->assertSee('<title>Actualités : Lions de Cocody — Mondialito Sports</title>', false)
+        ->assertSee('<title>Actualités : Lions de Cocody | Mondialito Sports</title>', false)
         ->assertSee('Les Lions de Cocody sacrés');
     $this->get(route('actualites.sujet', 'sujet-inconnu'))->assertNotFound();
 

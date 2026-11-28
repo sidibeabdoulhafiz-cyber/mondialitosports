@@ -60,9 +60,9 @@ class LicenceResource extends Resource
         return $schema->columns(3)->components([
             Section::make('Titulaire')->columnSpan(2)->columns(2)->schema([
                 TextEntry::make('numero_licence')->label('N° de licence')->fontFamily('mono')->weight('bold')->copyable(),
-                TextEntry::make('joueur')->label('Joueur')->state(fn (Licence $l) => trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')) ?: '—'),
-                TextEntry::make('equipe.nom')->label('Équipe')->placeholder('—'),
-                TextEntry::make('tournoi.nom')->label('Tournoi')->placeholder('—'),
+                TextEntry::make('joueur')->label('Joueur')->state(fn (Licence $l) => trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')) ?: '-'),
+                TextEntry::make('equipe.nom')->label('Équipe')->placeholder('-'),
+                TextEntry::make('tournoi.nom')->label('Tournoi')->placeholder('-'),
             ]),
             Section::make('Photo sur la licence')->columnSpan(1)
                 ->description('Vide = photo de la fiche du joueur.')
@@ -87,12 +87,12 @@ class LicenceResource extends Resource
                     ->defaultImageUrl(fn (Licence $l) => \App\Support\Avatar::url(trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')))),
                 TextColumn::make('numero_licence')->label('N°')->fontFamily('mono')->weight('semibold')->searchable()->copyable(),
                 TextColumn::make('joueur.nom')->label('Joueur')
-                    ->state(fn (Licence $l) => trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')) ?: '—')
+                    ->state(fn (Licence $l) => trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')) ?: '-')
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('joueur', fn ($j) => $j->where("nom", "like", "%$search%")->orWhere("prenom", "like", "%$search%"))),
                 TextColumn::make('equipe.nom')->label('Équipe')->searchable(),
                 TextColumn::make('est_gratuit')->label('Type')->badge()
                     ->formatStateUsing(fn ($state) => $state ? 'Offerte' : 'Payée')->color(fn ($state) => $state ? 'gray' : 'success'),
-                TextColumn::make('expire_at')->label('Expire le')->date('d/m/Y')->placeholder('—'),
+                TextColumn::make('expire_at')->label('Expire le')->date('d/m/Y')->placeholder('-'),
                 TextColumn::make('statut')->badge(),
             ])
             ->filters([

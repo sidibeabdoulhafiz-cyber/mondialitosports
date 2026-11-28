@@ -11,7 +11,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('Mondialito Sports — Le média qui fait vivre le sport')]
+#[Title('Mondialito Sports · Le média qui fait vivre le sport')]
 class Accueil extends Component
 {
     public function render()

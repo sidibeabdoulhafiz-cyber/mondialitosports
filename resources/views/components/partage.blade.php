@@ -19,7 +19,7 @@
 @php
     $lien = $url ?: url()->current();
     $titre = $titre ?: 'Mondialito Sports';
-    $message = trim(($texte ? $texte.' — ' : '').$titre);
+    $message = trim(($texte ? $texte.' · ' : '').$titre);
     $enc = fn ($v) => rawurlencode($v);
 
     $liens = [

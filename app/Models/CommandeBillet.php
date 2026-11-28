@@ -55,7 +55,7 @@ class CommandeBillet extends Model implements Payable
     {
         $o = $this->offre;
 
-        return $this->quantite.' billet'.($this->quantite > 1 ? 's' : '').' « '.$o?->libelle.' » — '.($o?->tournoi?->nom ?? 'Mondialito Sports');
+        return $this->quantite.' billet'.($this->quantite > 1 ? 's' : '').' « '.$o?->libelle.' » · '.($o?->tournoi?->nom ?? 'Mondialito Sports');
     }
 
     public function apresPaiementValide(Paiement $paiement): void

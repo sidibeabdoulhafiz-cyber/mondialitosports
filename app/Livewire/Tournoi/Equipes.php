@@ -37,6 +37,6 @@ class Equipes extends Component
         $tournoi = Tournoi::find($this->tournoiId);
 
         return view('livewire.tournoi.equipes', compact('equipes', 'tournoi'))
-            ->title('Équipes — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
+            ->title('Équipes | '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

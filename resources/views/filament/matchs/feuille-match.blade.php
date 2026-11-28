@@ -48,7 +48,7 @@
                             @php $t = $k->type?->value ?? $k->type; @endphp
                             <li class="flex items-center gap-3 px-3 py-2 text-sm">
                                 <span class="inline-block h-4 w-3 rounded-sm {{ $t === 'jaune' ? 'bg-yellow-400' : 'bg-red-600' }}" aria-label="Carton {{ $t === 'jaune' ? 'jaune' : 'rouge' }}"></span>
-                                <span class="min-w-0 flex-1 truncate">{{ $k->joueur?->prenom }} {{ $k->joueur?->nom }}@if ($k->raison) <span class="text-gray-500">— {{ $k->raison }}</span>@endif</span>
+                                <span class="min-w-0 flex-1 truncate">{{ $k->joueur?->prenom }} {{ $k->joueur?->nom }}@if ($k->raison) <span class="text-gray-500">· {{ $k->raison }}</span>@endif</span>
                                 <span class="w-10 text-right tabular-nums text-gray-500">{{ $k->minute !== null ? $k->minute.'’' : '' }}</span>
                                 {{ ($this->retirerCartonAction)(['carton' => $k->id]) }}
                             </li>
@@ -61,7 +61,7 @@
                     @forelse ($c['joueurs'] as $j)
                         @php $nb = $c['buts']->where('joueur_id', $j->id)->where(fn ($b) => ($b->type?->value ?? $b->type) !== 'csc')->count(); @endphp
                         <li class="flex min-h-12 items-center gap-3 py-1.5" wire:key="j-{{ $j->id }}">
-                            <span class="w-7 shrink-0 text-center text-sm font-semibold tabular-nums text-gray-500">{{ $j->dorsard ?? '—' }}</span>
+                            <span class="w-7 shrink-0 text-center text-sm font-semibold tabular-nums text-gray-500">{{ $j->dorsard ?? '-' }}</span>
                             <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-950 dark:text-white">{{ $j->prenom }} {{ $j->nom }}
                                 @if ($nb)<x-filament::badge size="sm" color="success" class="ml-1 inline-flex">{{ $nb }} but{{ $nb > 1 ? 's' : '' }}</x-filament::badge>@endif
                             </span>

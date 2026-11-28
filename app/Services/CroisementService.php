@@ -90,7 +90,7 @@ class CroisementService
             case TypeCroisementEliminatoire::Libre:
                 $action = (new TypeCroisementService)->croisementLibre(
                     $tournoi,                 // 1
-                    $equipesCroisementLibre,  // 2 — les paires
+                    $equipesCroisementLibre,  // 2 · les paires
                     $position_croisement,     // 3
                     $phaseCree,               // 4
                     $nomPhase                 // 5

@@ -145,7 +145,7 @@ class Equipe extends Model implements \App\Contracts\Payable
 
     public function libellePaiement(): string
     {
-        return 'Inscription de '.$this->nom.' — '.($this->tournoi?->nom ?? 'tournoi');
+        return 'Inscription de '.$this->nom.' · '.($this->tournoi?->nom ?? 'tournoi');
     }
 
     /** Paiement validé par l'administration : l'équipe est inscrite et apparaît sur le site. */

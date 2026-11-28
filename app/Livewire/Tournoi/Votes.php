@@ -26,6 +26,6 @@ class Votes extends Component
 
         return view('livewire.tournoi.votes', [
             'votes' => Vote::publies()->where('tournoi_id', $this->tournoi->id)->withCount('candidats')->latest('id')->get(),
-        ])->title('Votes — '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+        ])->title('Votes | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }

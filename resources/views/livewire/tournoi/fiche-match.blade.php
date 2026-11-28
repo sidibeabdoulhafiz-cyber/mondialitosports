@@ -34,7 +34,7 @@
                                 </li>
                             @endforeach
                             @if (\App\Services\FeuilleMatchService::butsPour($m, $idEquipe)->isEmpty() && $m->cartons->where('equipe_id', $idEquipe)->isEmpty())
-                                <li class="text-ms-gris">—</li>
+                                <li class="text-ms-gris">-</li>
                             @endif
                         </ul>
                     </div>

@@ -15,7 +15,7 @@ use Livewire\Component;
  * Réservé aux administrateurs et aux comptes « contrôleur ».
  */
 #[Layout('layouts.public')]
-#[Title('Contrôle des billets — Mondialito Sports')]
+#[Title('Contrôle des billets | Mondialito Sports')]
 class Controle extends Component
 {
     public ?Ticket $ticket = null;

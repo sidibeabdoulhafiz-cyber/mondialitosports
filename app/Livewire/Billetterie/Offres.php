@@ -10,7 +10,7 @@ use Livewire\Component;
 
 /** Liste publique des billets en vente (matchs et pass des tournois gérés par Mondialito Sports). */
 #[Layout('layouts.public')]
-#[Title('Billetterie — Mondialito Sports')]
+#[Title('Billetterie | Mondialito Sports')]
 class Offres extends Component
 {
     public function render()

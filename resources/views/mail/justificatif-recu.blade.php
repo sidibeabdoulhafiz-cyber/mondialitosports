@@ -10,7 +10,7 @@
 | Montant attendu | {{ $paiement->montantFormate() }} |
 | Montant du reçu | {{ $paiement->montantFormate($paiement->montant_declare) }} |
 | N° de transaction | {{ $paiement->transaction_id }} |
-| Client | {{ $paiement->user?->name }} {{ $paiement->telephone ? '— '.$paiement->telephone : '' }} |
+| Client | {{ $paiement->user?->name }} {{ $paiement->telephone ? '· '.$paiement->telephone : '' }} |
 </x-mail::table>
 
 Vérifiez la transaction dans votre application Wave Business, puis validez ou refusez.

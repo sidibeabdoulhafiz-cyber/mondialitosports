@@ -4,7 +4,7 @@
         {{-- Pas de @fluxAppearance ici : les pages de connexion restent toujours en mode clair --}}
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{{ filled($title ?? null) ? $title.' — Mondialito Sports' : 'Mondialito Sports' }}</title>
+        <title>{{ filled($title ?? null) ? $title.' | Mondialito Sports' : 'Mondialito Sports' }}</title>
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -24,7 +24,7 @@
     <body class="min-h-screen antialiased auth-fond">
         <div class="flex min-h-svh flex-col items-center justify-center gap-6 p-5 sm:p-10">
             <div class="flex w-full max-w-sm flex-col gap-5">
-                <a href="{{ route('accueil') }}" class="mx-auto block" aria-label="Mondialito Sports — accueil">
+                <a href="{{ route('accueil') }}" class="mx-auto block" aria-label="Mondialito Sports · accueil">
                     <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="200" height="91" class="h-auto w-[180px] sm:w-[200px]">
                 </a>
                 <div class="auth-carte rounded-2xl bg-white p-6 shadow-2xl shadow-black/30 sm:p-8">

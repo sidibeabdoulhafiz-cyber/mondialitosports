@@ -11,7 +11,7 @@
                     <h2 id="fenetre-titre" class="ms-titre mt-1 truncate text-2xl">{{ $tournoi->nom }}</h2>
                     <p class="text-sm text-ms-gris">
                         @if ($etape) {{ $etape->nom }} @endif
-                        @if ($matchsRestants) — {{ $matchsRestants }} match{{ $matchsRestants > 1 ? 's' : '' }} à jouer @endif
+                        @if ($matchsRestants) · {{ $matchsRestants }} match{{ $matchsRestants > 1 ? 's' : '' }} à jouer @endif
                     </p>
                 </div>
                 <x-partage :url="route('tournois.show', $tournoi)" :titre="$tournoi->nom" texte="Suivez le tournoi en direct" libelle="" class="shrink-0" />

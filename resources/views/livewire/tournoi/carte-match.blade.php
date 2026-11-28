@@ -14,8 +14,8 @@
     <div class="px-4 py-2 flex items-center justify-between"
          style="background: #000A67;">
         <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">
-            {{ $match->phase?->nom ?? '—' }}
-            @if($match->poule) — {{ $match->poule->nom }} @endif
+            {{ $match->phase?->nom ?? '-' }}
+            @if($match->poule) · {{ $match->poule->nom }} @endif
         </span>
 
         {{-- Badge statut --}}
@@ -65,7 +65,7 @@
                                  {{ $estLive ? 'text-[#0C00FF]' : 'text-gray-900' }}">
                         {{ $match->score_domicile ?? 0 }}
                     </span>
-                    <span class="text-gray-300 font-light text-xl">—</span>
+                    <span class="text-gray-300 font-light text-xl">-</span>
                     <span class="text-3xl font-black leading-none
                                  {{ $estLive ? 'text-[#0C00FF]' : 'text-gray-900' }}">
                         {{ $match->score_exterieur ?? 0 }}

@@ -4,7 +4,7 @@
             <h1 class="ms-titre text-3xl sm:text-4xl">Phase finale</h1>
             <p class="mt-1 text-sm text-ms-gris">{{ $tournoi->nom }}</p>
         </div>
-        <x-partage :titre="'Phase finale — '.$tournoi->nom" texte="Le tableau des phases finales" />
+        <x-partage :titre="'Phase finale · '.$tournoi->nom" texte="Le tableau des phases finales" />
     </div>
 
     <div class="mt-6">
