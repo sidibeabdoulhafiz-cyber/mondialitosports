@@ -73,7 +73,7 @@ class Fiche extends Component
 
         Seo::page(
             ($v->description ? \Illuminate\Support\Str::limit(strip_tags($v->description), 110).' ' : '').'Votez en ligne'.($v->tournoi ? ' — '.$v->tournoi->nom : '').'.',
-            $candidats->firstWhere('photo')?->photo,
+            $v->image ?: $candidats->firstWhere('photo')?->photo,   // aperçu du lien partagé (WhatsApp, Facebook)
         );
 
         return view('livewire.votes.fiche', [

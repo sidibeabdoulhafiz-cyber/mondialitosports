@@ -320,6 +320,13 @@ Tests : **107/107**.
 - **Textes non traduits** dans le back-office (« filament-forms::components.toggle_buttons.required_description »…) : 150 traductions françaises ajoutées (`lang/vendor/filament-*/fr`).
 - Nouveau test `BackOfficeCompletTest` : ouvre TOUTES les pages Filament (listes, créations, modifications, fiches, outils) avec de vrais enregistrements en mode debug, refuse tout texte non traduit, et enregistre les formulaires principaux (tournoi avec couverture, équipe avec logo, joueur avec photo, match avec image affichée ensuite sur la carte du site, ville, visuel, annonce). Parcours réel dans Chromium : aucune erreur JavaScript. Tests : 112/112.
 
+### 29/11/2026 — Lot 21 : images et modification des votes, billets, licences ; partage d’un vote
+- Migration : `votes.image`, `offres_billets.image`, `licences.photo` (effacées du disque quand on les remplace).
+- **Votes** : image (en fond de la page du vote, sur sa carte, dans l’aperçu WhatsApp/Facebook) ; bouton « Modifier » visible ; « Publier sur le site » ; **« Partager »** : lien à copier, boutons WhatsApp, Facebook, X, Telegram, et option pour prévenir les abonnés aux alertes.
+- **Billetterie** : affiche de l’offre (page, carte, billet à QR code, aperçu de partage) ; bouton « Modifier » visible.
+- **Licences** : page de modification (photo propre à la licence, sinon celle du joueur ; statut ; date de fin ; gratuite), clic sur une ligne pour l’ouvrir, bouton « Voir ».
+- Tests : 114/114 (édition avec image et affichage public, partage et notification, toutes les pages du back-office dont la modification des licences).
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Licence extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['photo'];
+
     protected $fillable = [
         'joueur_id',
         'equipe_id',
@@ -15,6 +20,7 @@ class Licence extends Model
         'est_gratuit',
         'statut',
         'numero_licence',
+        'photo',
         'expire_at',
     ];
 
@@ -63,6 +69,12 @@ class Licence extends Model
         }
 
         return $crees;
+    }
+
+    /** Photo affichée sur la licence : la sienne, sinon celle du joueur. */
+    public function photoAffichee(): ?string
+    {
+        return $this->photo ?: $this->joueur?->photo;
     }
 
     //relations

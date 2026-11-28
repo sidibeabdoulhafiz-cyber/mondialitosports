@@ -4,7 +4,8 @@
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @forelse ($votes as $v)
             @php $etat = $v->etat(); @endphp
-            <a href="{{ route('votes.show', $v) }}" wire:navigate wire:key="v-{{ $v->id }}" class="ms-carte ms-focus flex flex-col p-5 hover:ring-ms-bleu/40">
+            <a href="{{ route('votes.show', $v) }}" wire:navigate wire:key="v-{{ $v->id }}" class="ms-carte ms-focus flex flex-col overflow-hidden p-5 hover:ring-ms-bleu/40">
+                @if ($v->image)<img src="{{ asset('storage/'.$v->image) }}" alt="" loading="lazy" decoding="async" class="-mx-5 -mt-5 mb-4 aspect-[16/9] w-[calc(100%+2.5rem)] max-w-none object-cover">@endif
                 <p class="text-xs font-semibold {{ $etat === 'ouvert' ? 'text-ms-bleu' : 'text-ms-gris' }}">{{ ['ouvert' => 'Vote ouvert', 'a_venir' => 'Bientôt', 'clos' => 'Vote terminé'][$etat] }}</p>
                 <h2 class="mt-2 text-lg font-bold leading-snug">{{ $v->titre }}</h2>
                 <p class="mt-auto pt-4 text-sm"><span class="font-semibold">{{ $v->candidats_count }} candidats</span> · {{ $v->estGratuit() ? 'Gratuit' : $v->prixFormate().' la voix' }}</p>

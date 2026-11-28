@@ -72,3 +72,36 @@ test('les messages de validation sont en français, y compris « dimensions »',
     expect(__('validation.dimensions', ['attribute' => 'image']))->toBe('Les dimensions de l’image image ne conviennent pas.')
         ->and(__('validation.uploaded', ['attribute' => 'logo']))->toContain('trop lourd');
 });
+
+test('vote, offre de billets et licence : image modifiable dans le back-office et affichée sur le site', function () {
+    $t = \App\Models\Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
+    $img = fn ($n) => UploadedFile::fake()->image($n, 1200, 700);
+
+    $vote = \App\Models\Vote::create(['titre' => 'Meilleur joueur', 'slug' => 'meilleur-joueur', 'tournoi_id' => $t->id, 'est_publie' => true]);
+    Livewire::test(\App\Filament\Resources\Votes\Pages\EditVote::class, ['record' => $vote->id])
+        ->set('data.image', [$img('vote.jpg')])->fillForm(['titre' => 'Meilleur joueur du tournoi'])
+        ->call('save')->assertHasNoFormErrors();
+    $vote->refresh();
+    expect($vote->titre)->toBe('Meilleur joueur du tournoi')->and($vote->image)->not->toBeNull();
+    $this->get(route('votes.show', $vote))->assertOk()->assertSee('storage/'.$vote->image, false);
+    $this->get(route('tournois.votes', $t))->assertSee('storage/'.$vote->image, false);
+
+    $offre = \App\Models\OffreBillet::create(['tournoi_id' => $t->id, 'libelle' => 'Tribune', 'prix' => 1000, 'max_par_commande' => 5]);
+    Livewire::test(\App\Filament\Resources\OffresBillets\Pages\EditOffreBillet::class, ['record' => $offre->id])
+        ->set('data.image', [$img('affiche.png')])->fillForm(['libelle' => 'Tribune d’honneur'])
+        ->call('save')->assertHasNoFormErrors();
+    $offre->refresh();
+    expect($offre->libelle)->toBe('Tribune d’honneur')->and($offre->image)->not->toBeNull();
+    $this->get(route('billetterie.offre', $offre))->assertOk()->assertSee('storage/'.$offre->image, false);
+    $this->get(route('billetterie'))->assertSee('storage/'.$offre->image, false);
+
+    \App\Models\Licence::genererPourTournoi($t);
+    $l = \App\Models\Licence::firstOrFail();
+    $this->get('/admin/licences/'.$l->id.'/edit')->assertOk()->assertSee($l->numero_licence);
+    Livewire::test(\App\Filament\Resources\Licences\Pages\EditLicence::class, ['record' => $l->id])
+        ->set('data.photo', [$img('portrait.jpg')])->fillForm(['statut' => 'suspendu', 'expire_at' => now()->addYear()->toDateString()])
+        ->call('save')->assertHasNoFormErrors();
+    $l->refresh();
+    expect($l->photo)->not->toBeNull()->and($l->statut->value)->toBe('suspendu');
+    $this->get(route('licences.show', $l->numero_licence))->assertOk()->assertSee('storage/'.$l->photo, false)->assertSee('Licence suspendue');
+});

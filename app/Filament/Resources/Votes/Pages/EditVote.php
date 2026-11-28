@@ -15,6 +15,7 @@ class EditVote extends EditRecord
     {
         return [
             VoteResource::actionPublier()->record($this->getRecord()),
+            VoteResource::actionPartager()->record($this->getRecord()),
             Action::make('site')->label('Voir sur le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->visible(fn () => $this->getRecord()->est_publie && $this->getRecord()->tournoi)
                 ->url(fn () => route('tournois.votes', $this->getRecord()->tournoi))->openUrlInNewTab(),

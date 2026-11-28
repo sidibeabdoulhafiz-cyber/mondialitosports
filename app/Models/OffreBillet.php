@@ -10,9 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Une offre de billets (entrée d'un match ou pass tournoi), paramétrée par l'administration. */
 class OffreBillet extends Model
 {
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['image'];
+
     protected $table = 'offres_billets';
 
-    protected $fillable = ['tournoi_id', 'fixture_id', 'libelle', 'description', 'prix', 'quota', 'max_par_commande', 'vente_fin_at', 'est_active'];
+    protected $fillable = ['tournoi_id', 'fixture_id', 'libelle', 'description', 'image', 'prix', 'quota', 'max_par_commande', 'vente_fin_at', 'est_active'];
 
     protected $attributes = ['est_active' => true, 'max_par_commande' => 10];
 

@@ -35,7 +35,7 @@ test('toutes les pages du back-office s’ouvrent sans erreur', function () {
     $modeles = [
         'tournois' => \App\Models\Tournoi::class, 'equipes' => \App\Models\Equipe::class, 'joueurs' => \App\Models\Joueur::class,
         'matchs' => \App\Models\Fixture::class, 'paiements' => \App\Models\Paiement::class, 'billetterie' => \App\Models\OffreBillet::class,
-        'votes' => \App\Models\Vote::class, 'actualites' => \App\Models\Actualite::class, 'notifications' => \App\Models\NotificationPush::class,
+        'votes' => \App\Models\Vote::class, 'licences' => \App\Models\Licence::class, 'actualites' => \App\Models\Actualite::class, 'notifications' => \App\Models\NotificationPush::class,
     ];
 
     $vues = 0;

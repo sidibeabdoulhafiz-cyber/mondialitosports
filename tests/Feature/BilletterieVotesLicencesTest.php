@@ -203,3 +203,21 @@ test('les écrans d’administration s’ouvrent et restent réservés aux admin
     }
     $this->actingAs($this->admin)->get('/admin/billetterie/'.$this->offre->id.'/edit')->assertOk()->assertSee('Commandes');
 });
+
+test('admin : partager un vote publié (lien, réseaux) et prévenir les abonnés', function () {
+    config(['mondialito.push.cle_publique' => 'p', 'mondialito.push.cle_privee' => 'k']);
+    \Illuminate\Support\Facades\Bus::fake();
+    $v = Vote::create(['titre' => 'Plus beau but', 'slug' => 'plus-beau-but', 'est_publie' => true, 'image' => 'votes/affiche.jpg']);
+    $this->actingAs($this->admin);
+    Livewire::test(EditVote::class, ['record' => $v->id])
+        ->mountAction('partager')
+        ->assertActionDataSet(['lien' => route('votes.show', $v)])
+        ->assertMountedActionModalSeeHtml('https://wa.me/?text=')
+        ->setActionData(['notifier' => true])->callMountedAction();
+    $n = \App\Models\NotificationPush::where('source_type', $v->getMorphClass())->where('source_id', $v->id)->sole();
+    expect($n->url)->toBe(route('votes.show', $v))->and($n->theme)->toBe('annonces');
+
+    // L'aperçu du lien partagé utilise l'image du vote
+    auth()->logout();
+    $this->get(route('votes.show', $v))->assertOk()->assertSee('storage/votes/affiche.jpg', false)->assertSee('Partager le vote');
+});

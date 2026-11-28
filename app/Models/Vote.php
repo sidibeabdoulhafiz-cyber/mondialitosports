@@ -10,7 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Campagne de vote (distinction) : gratuite (une voix par compte) ou payante (voix achetées via Wave). */
 class Vote extends Model
 {
-    protected $fillable = ['tournoi_id', 'titre', 'slug', 'description', 'prix_voix', 'max_voix_par_achat', 'debut_at', 'fin_at', 'est_publie', 'resultats_publics'];
+    use \App\Models\Concerns\NettoieImages;
+
+    /** Images effacées du disque quand on les remplace ou supprime l'élément. */
+    protected array $colonnesImages = ['image'];
+
+    protected $fillable = ['tournoi_id', 'titre', 'slug', 'description', 'image', 'prix_voix', 'max_voix_par_achat', 'debut_at', 'fin_at', 'est_publie', 'resultats_publics'];
 
     protected $attributes = ['prix_voix' => 0, 'max_voix_par_achat' => 50, 'est_publie' => false, 'resultats_publics' => true];
 

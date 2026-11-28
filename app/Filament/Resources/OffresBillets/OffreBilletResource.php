@@ -6,6 +6,7 @@ use App\Filament\Resources\OffresBillets\Pages\CreateOffreBillet;
 use App\Filament\Resources\OffresBillets\Pages\EditOffreBillet;
 use App\Filament\Resources\OffresBillets\Pages\ListOffresBillets;
 use App\Filament\Resources\OffresBillets\RelationManagers\CommandesRelationManager;
+use App\Filament\Support\ChampImage;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Fixture;
 use App\Models\OffreBillet;
@@ -27,6 +28,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
@@ -68,6 +70,9 @@ class OffreBilletResource extends Resource
                 TextInput::make('libelle')->label('Nom de l’offre')->required()->maxLength(120)->placeholder('Ex. : Tribune – finale')->columnSpanFull(),
                 Textarea::make('description')->maxLength(500)->rows(2)->columnSpanFull(),
             ]),
+            Section::make('Image')->description('Affiche ou photo : en tête de la page de l’offre, sur sa carte et sur les billets.')->schema([
+                ChampImage::paysage('image', 'billetterie')->hiddenLabel(),
+            ]),
             Section::make('Prix et places')->columns(3)->schema([
                 TextInput::make('prix')->label('Prix')->numeric()->required()->minValue(0)->maxValue(1000000)->suffix('F CFA')
                     ->helperText('0 = entrée gratuite sur réservation.'),
@@ -93,6 +98,7 @@ class OffreBilletResource extends Resource
                 ->withCount(['tickets as entres' => fn ($q) => $q->where('statut', 'utilise')]))
             ->defaultSort('created_at', 'desc')
             ->columns([
+                ImageColumn::make('image')->label('')->disk('public')->imageHeight(40)->imageWidth(64)->toggleable(),
                 TextColumn::make('libelle')->label('Offre')->weight('semibold')->searchable()
                     ->description(fn (OffreBillet $o) => $o->fixture ? ($o->fixture->equipeDomicile?->nom ?? '?').' – '.($o->fixture->equipeExterieur?->nom ?? '?') : $o->tournoi?->nom),
                 TextColumn::make('prix')->state(fn (OffreBillet $o) => $o->prixFormate()),
@@ -106,7 +112,7 @@ class OffreBilletResource extends Resource
             ->recordActions([
                 Action::make('lien')->label('Lien de vente')->icon(Heroicon::OutlinedLink)->color('gray')
                     ->url(fn (OffreBillet $o) => route('tournois.billets', $o->tournoi?->slug ?? $o->tournoi_id))->openUrlInNewTab(),
-                EditAction::make(),
+                EditAction::make()->label('Modifier')->button()->color('gray'),
                 DeleteAction::make()->visible(fn (OffreBillet $o) => ! $o->commandes()->exists())
                     ->modalDescription('L’offre n’a aucune commande : elle peut être supprimée.'),
             ])

@@ -4,6 +4,9 @@
         <a href="{{ route('compte') }}" wire:navigate class="ms-lien text-sm">Mon espace</a>
 
         <article class="mt-4 overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-ms-ligne">
+            @if ($o?->image)
+                <img src="{{ asset('storage/'.$o->image) }}" alt="" class="aspect-[16/9] w-full object-cover">
+            @endif
             <header class="bg-ms-navy px-6 pb-6 pt-5 text-white">
                 <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" class="h-7 w-auto">
                 <h1 class="ms-titre mt-4 text-3xl leading-none">{{ $o?->libelle }}</h1>

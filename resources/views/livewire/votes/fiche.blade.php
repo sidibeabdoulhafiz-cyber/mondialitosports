@@ -1,5 +1,9 @@
 <div class="ms-page">
-    <header class="bg-ms-navy text-white">
+    <header class="relative isolate overflow-hidden bg-ms-navy text-white">
+        @if ($vote->image)
+            <img src="{{ asset('storage/'.$vote->image) }}" alt="" class="absolute inset-0 -z-10 size-full object-cover" fetchpriority="high" decoding="async">
+            <div class="absolute inset-0 -z-10 bg-gradient-to-r from-ms-navy via-ms-navy/85 to-ms-navy/40" aria-hidden="true"></div>
+        @endif
         <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
             <a href="{{ route('votes') }}" wire:navigate class="text-sm text-white/70 hover:text-white">Votes et distinctions</a>
             <h1 class="ms-titre mt-2 text-4xl sm:text-5xl">{{ $vote->titre }}</h1>

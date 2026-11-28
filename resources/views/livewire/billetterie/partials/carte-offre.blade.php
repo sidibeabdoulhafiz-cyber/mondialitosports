@@ -1,6 +1,9 @@
 @php $restantes = $o->placesRestantes(); @endphp
 <a href="{{ route('billetterie.offre', $o) }}" wire:navigate wire:key="offre-{{ $o->id }}"
    class="ms-carte ms-focus group flex flex-col overflow-hidden hover:ring-ms-bleu/40">
+    @if ($o->image)
+        <img src="{{ asset('storage/'.$o->image) }}" alt="" loading="lazy" decoding="async" class="aspect-[16/9] w-full object-cover">
+    @endif
     <div class="relative bg-ms-navy px-5 py-4 text-white">
         <span class="absolute inset-y-0 right-0 w-3 bg-[radial-gradient(circle_at_right,transparent_6px,var(--color-ms-fond,#F3F5FC)_6.5px)] bg-[length:12px_16px] bg-repeat-y" aria-hidden="true"></span>
         <p class="text-lg font-bold leading-snug">{{ $o->libelle }}</p>

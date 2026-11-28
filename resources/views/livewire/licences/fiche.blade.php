@@ -10,8 +10,8 @@
             </header>
 
             <div class="flex items-center gap-4 px-6 pt-6">
-                @if ($j?->photo)
-                    <img src="{{ asset('storage/'.$j->photo) }}" alt="" class="size-24 shrink-0 rounded-2xl object-cover">
+                @if ($licence->photoAffichee())
+                    <img src="{{ asset('storage/'.$licence->photoAffichee()) }}" alt="" class="size-24 shrink-0 rounded-2xl object-cover">
                 @else
                     <span class="ms-titre grid size-24 shrink-0 place-items-center rounded-2xl bg-ms-ciel text-3xl text-ms-bleu" aria-hidden="true">{{ mb_substr($j?->prenom ?? '', 0, 1) }}{{ mb_substr($j?->nom ?? '', 0, 1) }}</span>
                 @endif
