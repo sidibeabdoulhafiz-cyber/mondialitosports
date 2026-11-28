@@ -1,4 +1,10 @@
 @import 'tailwindcss';
+/* Polices de la marque, hébergées sur le site (rapide sur mobile, pas d'appel à Google) */
+@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';
@@ -22,6 +28,18 @@
     --color-zinc-800: #262626;
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
+
+    /* ── Identité Mondialito Sports ─────────────────────────── */
+    --color-ms-navy: #000A67;      /* texte fort, en-têtes */
+    --color-ms-bleu: #0C00FF;      /* actions : boutons, liens */
+    --color-ms-jaune: #FEF503;     /* scores, direct — à utiliser avec parcimonie */
+    --color-ms-fond: #F3F5FC;      /* fond doux des pages publiques */
+    --color-ms-ciel: #E8EBFF;      /* teinte bleue légère (zones, survols) */
+    --color-ms-ligne: #DDE2F3;     /* bordures */
+    --color-ms-gris: #5B6488;      /* texte secondaire */
+    --color-ms-direct: #E5372B;    /* point « en direct » */
+    --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
+    --font-corps: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
 
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
@@ -66,3 +84,24 @@ select:focus[data-flux-control] {
 } */
 
 [x-cloak] { display: none !important; }
+
+/* ── Composants publics Mondialito ─────────────────────────── */
+@layer components {
+    .ms-page { background: var(--color-ms-fond); color: var(--color-ms-navy); font-family: var(--font-corps); }
+    .ms-titre { font-family: var(--font-display); letter-spacing: .01em; line-height: .95; }
+    .ms-carte { background: #fff; border: 1px solid var(--color-ms-ligne); border-radius: 14px; }
+    .ms-lien { color: var(--color-ms-bleu); font-weight: 600; text-underline-offset: 3px; }
+    .ms-lien:hover { text-decoration: underline; }
+    .ms-focus:focus-visible, .ms-carte a:focus-visible { outline: 2px solid var(--color-ms-bleu); outline-offset: 2px; }
+    .ms-score { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+    .ms-defile { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .ms-defile::-webkit-scrollbar { display: none; }
+}
+
+/* Point « en direct » : la seule animation automatique du site */
+@keyframes ms-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.ms-direct-point { animation: ms-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .ms-direct-point { animation: none; }
+    *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

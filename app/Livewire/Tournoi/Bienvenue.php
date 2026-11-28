@@ -2,52 +2,61 @@
 
 namespace App\Livewire\Tournoi;
 
-use App\Models\{Tournoi, Fixture};
+use App\Models\But;
+use App\Models\Fixture;
+use App\Models\Tournoi;
+use App\Support\Seo;
+use App\Support\SeoTournoi;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.tournoi')]
-#[Title('Bienvenue — Tournoi Mondialito')]
 class Bienvenue extends Component
 {
     public function render()
     {
         // Tournoi mis en avant : celui en cours, sinon le plus récent ouvert ou terminé.
         $tournoi = Tournoi::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
-            ->withCount('equipes')
+            ->with('ville')
+            ->withCount(['equipes', 'fixtures'])
             ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
             ->latest('date_debut')
             ->first();
 
-        // Derniers résultats joués (max 5)
-        $derniersResultats = Fixture::where('statut', 'termine')
-            ->with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])
-            ->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id))
-            ->orderByDesc('date_reelle')
-            ->limit(2)
-            ->get();
+        $avec = ['equipeDomicile', 'equipeExterieur', 'phase', 'poule'];
+        $base = fn () => Fixture::with($avec)->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id));
 
-        // Prochains matchs à venir (max 5)
-        $prochainsMatchs = Fixture::where('statut', 'planifie')
-            ->with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])
-            ->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id))
-            ->orderByRaw('date_planifie is null')->orderBy('date_planifie')
-            ->limit(2)
-            ->get();
+        $enDirect = $base()->where('statut', 'encours')->orderBy('date_planifie')->first();
+        $prochainsMatchs = $base()->whereIn('statut', ['planifie', 'reporte'])
+            ->orderByRaw('date_planifie is null')->orderBy('date_planifie')->limit(4)->get();
+        $derniersResultats = $base()->where('statut', 'termine')
+            ->orderByDesc('date_planifie')->orderByDesc('id')->limit(4)->get();
+
+        // Le « match du moment » : en direct, sinon le prochain, sinon le dernier joué
+        $vedette = $enDirect ?? $prochainsMatchs->first() ?? $derniersResultats->first();
+
+        $buteurs = $tournoi
+            ? But::query()
+                ->select('joueur_id', 'equipe_id', DB::raw('count(*) as total'))
+                ->where('type', '!=', 'csc')
+                ->whereHas('fixture', fn ($q) => $q->where('tournoi_id', $tournoi->id))
+                ->groupBy('joueur_id', 'equipe_id')
+                ->orderByDesc('total')
+                ->with(['joueur', 'equipe'])
+                ->limit(5)
+                ->get()
+            : collect();
 
         if ($tournoi) {
-            \App\Support\Seo::page(
+            Seo::page(
                 $tournoi->description ?: 'Suivez le tournoi '.$tournoi->nom.' en direct : matchs, résultats, classements et phase finale.',
                 $tournoi->photo_couverture ?: $tournoi->logo,
             );
-            \App\Support\Seo::jsonLd(\App\Support\SeoTournoi::evenement($tournoi));
+            Seo::jsonLd(SeoTournoi::evenement($tournoi));
         }
 
-        return view('livewire.tournoi.bienvenue', [
-            'tournoi'           => $tournoi,
-            'derniersResultats' => $derniersResultats,
-            'prochainsMatchs'   => $prochainsMatchs,
-        ])->title($tournoi ? $tournoi->nom.' — Tournoi Mondialito' : 'Tournoi Mondialito — Suivi en direct');
+        return view('livewire.tournoi.bienvenue', compact('tournoi', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs'))
+            ->title($tournoi ? $tournoi->nom.' — Tournoi Mondialito' : 'Tournoi Mondialito — Suivi en direct');
     }
 }

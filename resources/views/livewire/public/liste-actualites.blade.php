@@ -67,14 +67,17 @@
             @if($actualites->isNotEmpty())
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($actualites as $actu)
-                <a wire:navigate href="{{ route('actualites', $actu->slug) }}"
+                <a wire:navigate href="{{ route('actualites.show', $actu->slug) }}"
                    class="group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-md transition-all flex flex-col">
 
                     {{-- Image --}}
                     <div class="relative overflow-hidden h-52">
-                        <img src="{{ asset('storage/' . $actu->image) }}"
-                             alt="{{ $actu->titre }}"
+                        @if ($actu->image)
+                        <img src="{{ asset('storage/' . $actu->image) }}" alt="" loading="lazy"
                              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                        @else
+                        <div class="grid size-full place-items-center bg-ms-ciel"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-1/3 opacity-20"></div>
+                        @endif
                         @if($actu->categorie)
                         <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase"
                               style="background: var(--jaune); color: var(--navy);">

@@ -31,7 +31,7 @@ return new class extends Migration
             $table->integer('score_domicile')->nullable();
             $table->integer('score_exterieur')->nullable();
 
-            $table->enum('statut', ['planifie', 'encours', 'termine', 'annule'])
+            $table->enum('statut', ['planifie', 'encours', 'termine', 'reporte', 'annule'])
                 ->default('planifie');
 
             // Pour le tirage KO : numéro de match dans la phase

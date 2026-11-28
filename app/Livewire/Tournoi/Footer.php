@@ -11,7 +11,7 @@ class Footer extends Component
 
     public function mount(): void
     {
-        $this->tournoiActif = Tournoi::where('statut', 'en_cours')->first();
+        $this->tournoiActif = null; // le pied de page n'affiche plus de données du tournoi
     }
 
     public function render()

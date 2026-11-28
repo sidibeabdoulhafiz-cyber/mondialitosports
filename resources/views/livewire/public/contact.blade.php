@@ -38,47 +38,39 @@
                         notre équipe vous répond sous 48h.
                     </p>
 
-                    {{-- Coordonnées --}}
-                    <div class="space-y-6">
-
-                        <div>
-                            <p class="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-400 mb-1">
-                                Email
-                            </p>
-                            <a href="mailto:contact@mondialito.ci"
-                               class="text-sm font-medium transition-colors hover:opacity-70"
-                               style="color: var(--navy);">
-                                contact@mondialito.ci
-                            </a>
-                        </div>
-
-                        <div>
-                            <p class="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-400 mb-1">
-                                Localisation
-                            </p>
-                            <p class="text-sm font-medium" style="color: var(--navy);">
-                                Abidjan, Côte d'Ivoire
-                            </p>
-                        </div>
-
-                        <div>
-                            <p class="text-[10px] font-bold tracking-[0.2em] uppercase text-gray-400 mb-1">
-                                Réseaux
-                            </p>
-                            <div class="flex gap-3 mt-2">
-                                <a href="#"
-                                   class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-100"
-                                   style="border-color: #e5e7eb; color: var(--navy);">
-                                    Facebook
-                                </a>
-                                <a href="#"
-                                   class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-100"
-                                   style="border-color: #e5e7eb; color: var(--navy);">
-                                    Instagram
-                                </a>
+                    {{-- Coordonnées (config/mondialito.php) --}}
+                    @php $c = config('mondialito'); $reseaux = collect($c['reseaux'] ?? [])->filter(); @endphp
+                    <dl class="mb-10 space-y-5 text-sm">
+                        @if ($c['whatsapp'])
+                            <div>
+                                <dt class="mb-1 text-ms-gris">WhatsApp et téléphone</dt>
+                                <dd class="flex flex-wrap items-center gap-3">
+                                    <a href="https://wa.me/{{ $c['whatsapp'] }}" target="_blank" rel="noopener" class="ms-focus inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 font-semibold text-white hover:brightness-95">Écrire sur WhatsApp</a>
+                                    @if ($c['telephone'])<a href="tel:{{ preg_replace('/\s+/', '', $c['telephone']) }}" class="ms-lien">{{ $c['telephone'] }}</a>@endif
+                                </dd>
                             </div>
+                        @endif
+                        @if ($c['email'])
+                            <div>
+                                <dt class="mb-1 text-ms-gris">E-mail</dt>
+                                <dd><a href="mailto:{{ $c['email'] }}" class="ms-lien break-all">{{ $c['email'] }}</a></dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt class="mb-1 text-ms-gris">Siège</dt>
+                            <dd class="font-medium">{{ $c['ville'] }}</dd>
                         </div>
-
+                        @if ($reseaux->isNotEmpty())
+                            <div>
+                                <dt class="mb-1 text-ms-gris">Réseaux</dt>
+                                <dd class="flex flex-wrap gap-2">
+                                    @foreach ($reseaux as $nom => $url)
+                                        <a href="{{ $url }}" target="_blank" rel="noopener" class="ms-focus rounded-full px-3 py-1.5 font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">{{ $nom }}</a>
+                                    @endforeach
+                                </dd>
+                            </div>
+                        @endif
+                    </dl>
                     </div>
                 </div>
 
@@ -124,6 +116,8 @@
                         {{-- ── Formulaire ── --}}
                         @else
                         <form wire:submit="envoyer" class="space-y-6" novalidate>
+                            <div class="hidden" aria-hidden="true"><label>Ne pas remplir <input type="text" wire:model="site_web" tabindex="-1" autocomplete="off"></label></div>
+                            @error('envoi')<p class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</p>@enderror
 
                             {{-- Nom --}}
                             <div>

@@ -1,7 +1,7 @@
 # MONDIALITO SPORTS — Suivi de mission
 
 > Fichier de reprise. À lire en premier après toute interruption.
-> Dernière mise à jour : 29/11/2026 — **Lot 1 livré : sécurité, authentification, e-mails LWS, correctifs, SEO & partage.**
+> Dernière mise à jour : 29/11/2026 — **Lot 2 livré : interface publique (site + module tournoi) mobile-first.**
 
 ## 0. Contexte technique (constaté)
 
@@ -12,6 +12,7 @@
 | Auth | Fortify (login, inscription, 2FA, reset) |
 | Tests | Pest 4 (seulement les tests du kit de démarrage) |
 | BD locale | SQLite (`database/database.sqlite`) ; MySQL prévu en production. **Aucune donnée réelle (confirmé 29/11)** → migrations corrigées sur place. |
+| Domaine | **mondialitosports.com** (e-mail d’envoi : contact@mondialitosports.com) |
 | Dossier PC | `C:\Users\Admin\Desktop\Mondialito\MondialitoSports` — **pas de dépôt Git** |
 | GitHub | `sidibeabdoulhafiz-cyber/mondialitosports` — **dépôt vide** |
 | Identité | Jaune `#FEF503`, bleu `#0C00FF`, navy `#000A67` / `#000d7d`, gris `#2C3134`, blanc. Titres Bebas Neue, texte DM Sans. Logo « bonhomme + MONDIALITO SPORTS » (SVG fourni). |
@@ -94,7 +95,7 @@ Ce n'est **pas une API Wave**. Le mécanisme réel est le suivant :
 | 1 | ✅ Sécurité : middleware `admin`, préfixe `/admin`, inscription limitée aux spectateurs/présidents, accès refusé aux non-admins | 0 | faible (URL admin changées) |
 | 2 | ✅ Correctifs bloquants : casse `App\Services`, TournoiService, filtres Matchs/Bienvenue/Accueil, relations | 0 | faible |
 | 3 | ✅ Mise en cohérence des enums (`type_croisement`, `tickets`, `licences`) (aucune donnée : corrigé directement dans les migrations) + colonnes photos de `tournois` | 0 | fait |
-| 4 | Composants publics mobile-first : carte match, ligne résultat, tableau de classement compact, **bracket** (desktop en arbre, mobile par tour avec onglets) | 2 | faible |
+| 4 | ✅ Composants publics mobile-first : carte match, ligne résultat, tableau de classement compact, **bracket** (desktop en arbre, mobile par tour avec onglets) | 2 | faible |
 | 5 | Back-office : navigation regroupée, dashboard réel (matchs à venir, résultats récents, inscriptions en attente, paiements à vérifier) | 1 | faible |
 | 6 | Paiement Wave : `App\Support\Wave` + `PaiementService` + justificatif privé + écran admin « Paiements à vérifier » | 3 | moyen |
 | 7 | Inscriptions d'équipes payantes (président) | 6 | moyen |
@@ -144,7 +145,27 @@ Décisions utilisateur : pas de données à préserver ; e-mails via la boîte L
 
 **Déploiement** : `public/build` désormais versionné (LWS ne compile pas le CSS).
 
+### 29/11/2026 — Lot 2 : interface publique (étapes 3 du plan)
+Demande : partie publique (site + module tournoi) « aussi pro qu’ergonomique, couleurs douces, identifiable ».
+
+**Système visuel** (`resources/css/app.css`) : jetons `ms-*` — navy #000A67 (texte/en-têtes), bleu #0C00FF (actions), jaune #FEF503 (scores/direct, avec parcimonie), fond doux #F3F5FC, ligne #DDE2F3, gris #5B6488. Bebas Neue (titres, scores) + DM Sans (texte), **hébergées sur le site** (@fontsource, plus d’appel Google Fonts). Une seule animation automatique : le point « en direct ». `prefers-reduced-motion` respecté.
+Principe : fonds clairs (lecture en plein soleil), l’élément signature est le « tableau d’affichage » navy/jaune (comme les affiches Facebook).
+
+**Composants** (`resources/views/components/ms/`) : `equipe-logo` (logo ou initiales colorées stables), `statut-match` (À venir / En direct / Terminé / Reporté / Annulé), `carte-match` (équipes empilées, score à droite, vainqueur en gras), `tableau-affichage`, `classement` (compact mobile, colonnes en plus sur tablette, qualifiés marqués en jaune), `bracket` (arbre relié sur ordinateur, onglets par tour sur mobile ouverts sur le tour en cours, champion mis en avant) + `partials/duel`.
+
+**Module tournoi** : en-tête navy + onglets collants (Accueil, Matchs, Classements, Phase finale, Équipes). Accueil = match du moment + à venir + résultats + meilleurs buteurs. Matchs = filtres (Tous/À venir/Résultats, puces par poule/phase) gardés dans l’URL, regroupés par jour. Équipes = recherche + effectifs dépliables, **seulement les équipes validées**.
+
+**Site vitrine** : en-tête navy unifié avec le vrai logo et point « en direct » sur « Tournoi » ; accueil réécrit (bandeau de marque ou carrousel admin, match du moment relié au module tournoi, actualités, tournois réels, services repris des affiches) ; pied de page avec coordonnées (`config/mondialito.php`, réseaux masqués tant que non renseignés).
+Retirés : chiffres non vérifiables (« 9 éditions », « 200+ équipes ») et l’annonce « 9e édition — 11 juillet 2026 » (date passée) — à remettre si l’utilisateur fournit des chiffres sûrs.
+
+**Corrigés** : formulaire de contact qui n’envoyait rien (→ e-mail réel `App\Mail\MessageContact`, réponse directe à l’expéditeur, limite 5/10 min, champ piège anti-robots) ; e-mail et ville faux sur la page contact ; liens d’articles de la liste vers la mauvaise page ; images d’articles cassées sans photo.
+
+**Données** : statut de match « reporté » ajouté (enum + migration). `DemoCompetitionSeeder` (local uniquement) : 4 poules jouées, quarts, demies, finale, match en direct, match reporté, buteurs.
+
+**Tests** : `tests/Feature/PagesPubliquesTest.php` → **46/46**.
+
 ## 5. Prochain objectif précis
-1. Étape 3 — Interface publique mobile-first : carte de match, résultats, classements compacts, **brackets** (arbre sur ordinateur, navigation par tour sur mobile), animations discrètes.
-2. Puis back-office (navigation, dashboard réel) et paiement Wave.
-3. À demander : nom de domaine définitif (APP_URL, adresse e-mail LWS, sitemap).
+1. Étape 4 — Back-office : navigation regroupée, tableau de bord réel (matchs du jour, résultats à saisir, inscriptions en attente), formulaires et tableaux lisibles sur mobile.
+2. Étape 5 — Paiement Wave (logique CotaTrans : lien avec montant + justificatif + validation admin), service commun inscriptions/tickets/votes.
+3. Étape 6 — Billetterie (QR), votes (gratuits/payants), licences — avec le bouton `<x-partage>`.
+4. Pages légales (confidentialité, mentions) : liens retirés du pied de page en attendant leur contenu.

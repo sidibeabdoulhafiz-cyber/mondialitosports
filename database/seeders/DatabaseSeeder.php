@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
                 PouleSeeder::class,
                 EquipeSeeder::class,
                 JoueurSeeder::class,
+                DemoCompetitionSeeder::class, // matchs, classements, phases finales
             ]);
         }
     }

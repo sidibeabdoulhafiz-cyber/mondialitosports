@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Livewire\Tournoi;
 
 use App\Models\Tournoi;
@@ -10,7 +11,11 @@ class Navbar extends Component
 
     public function mount(): void
     {
-        $this->tournoiActif = Tournoi::where('statut', 'en_cours')->first();
+        // Tournoi mis en avant : celui en cours, sinon le plus récent ouvert ou terminé.
+        $this->tournoiActif = Tournoi::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
+            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
+            ->latest('date_debut')
+            ->first();
     }
 
     public function render()
