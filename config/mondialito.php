@@ -10,6 +10,13 @@ return [
     'email' => env('MONDIALITO_EMAIL', 'mondialitosports@gmail.com'),
     'ville' => env('MONDIALITO_VILLE', 'Toumodi, Côte d’Ivoire'),
 
+    // Page « À propos » (une photo dans storage/app/public/… s'affiche à la place des initiales)
+    'fondateur' => [
+        'nom' => env('MONDIALITO_FONDATEUR', 'BAMBA Karim'),
+        'role' => env('MONDIALITO_FONDATEUR_ROLE', 'Fondateur et directeur'),
+        'photo' => env('MONDIALITO_FONDATEUR_PHOTO'),
+    ],
+
     // Lien marchand Wave Business (https://pay.wave.com/m/…). Le montant exact est ajouté automatiquement.
     'wave_link' => env('WAVE_LINK', ''),
 

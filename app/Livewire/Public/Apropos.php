@@ -2,17 +2,18 @@
 
 namespace App\Livewire\Public;
 
+use App\Support\Seo;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('À Propos — Mondialito Sports')]
-class APropos extends Component
+#[Title('À propos — Mondialito Sports')]
+class Apropos extends Component
 {
     public function render()
     {
-        \App\Support\Seo::page('Découvrez Mondialito Sports : notre mission, nos valeurs et notre engagement pour la promotion du sport et l’organisation de tournois en Côte d’Ivoire.');
+        Seo::page('Mondialito Sports, association-média sportive de Côte d’Ivoire fondée par '.config('mondialito.fondateur.nom').' : promouvoir le sport ivoirien, organiser des compétitions structurées, former et valoriser les jeunes talents.');
 
         return view('livewire.public.apropos');
     }

@@ -78,6 +78,7 @@ class Seo
             'description' => 'Structure de promotion du sport en Côte d’Ivoire : actualités, valorisation des talents, accompagnement de projets sportifs et organisation de tournois.',
             'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressCountry' => 'CI'],
             'sameAs' => array_values(array_filter(config('mondialito.reseaux', []))),
+            'founder' => ['@type' => 'Person', 'name' => config('mondialito.fondateur.nom')],
         ], ...static::$jsonLd];
     }
 

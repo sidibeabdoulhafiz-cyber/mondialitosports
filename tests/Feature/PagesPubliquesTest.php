@@ -170,3 +170,11 @@ test('le tournoi actif est celui choisi dans l’administration', function () {
     Livewire::actingAs($admin)->test(\App\Livewire\Admin\Tournois\ListeTournois::class)->call('mettreEnAvant', $brouillon->id);
     expect($brouillon->fresh()->mis_en_avant)->toBeFalse();
 });
+
+test('la page À propos présente le fondateur et l\'organisation', function () {
+    $this->get(route('apropos'))
+        ->assertOk()
+        ->assertSee('BAMBA Karim')
+        ->assertSee('Une idée, un terrain, une ambition.')
+        ->assertSee('"founder"', false);
+});
