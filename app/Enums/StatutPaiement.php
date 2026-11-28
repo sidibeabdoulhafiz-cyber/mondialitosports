@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum StatutPaiement: string
+enum StatutPaiement: string implements \Filament\Support\Contracts\HasLabel, \Filament\Support\Contracts\HasColor
 {
     case EnAttente = 'en_attente';           // créé, en attente du paiement et du justificatif
     case EnVerification = 'en_verification'; // justificatif envoyé, à vérifier par un administrateur
@@ -18,6 +18,22 @@ enum StatutPaiement: string
             self::Valide => 'Paiement validé',
             self::Refuse => 'Justificatif refusé',
             self::Annule => 'Annulé',
+        };
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label();
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::EnAttente => 'gray',
+            self::EnVerification => 'warning',
+            self::Valide => 'success',
+            self::Refuse => 'danger',
+            self::Annule => 'gray',
         };
     }
 }

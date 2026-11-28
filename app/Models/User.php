@@ -16,7 +16,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['name', 'email', 'telephone', 'photo', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\Contracts\FilamentUser, \Filament\Models\Contracts\HasName, \Filament\Models\Contracts\HasAvatar
 {
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
@@ -81,5 +81,22 @@ class User extends Authenticatable implements MustVerifyEmail
             ->take(2)
             ->map(fn($word) => Str::substr($word, 0, 1))
             ->implode('');
+    }
+
+    /** Back-office Filament : administrateurs uniquement. */
+    public function canAccessPanel(\Filament\Panel $panel): bool
+    {
+        return $this->estAdmin();
+    }
+
+    /** Avatar du back-office : initiales générées sur place (aucun service externe). */
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->photo ? asset('storage/'.$this->photo) : \App\Support\Avatar::url($this->name);
+    }
+
+    public function getFilamentName(): string
+    {
+        return (string) $this->name;
     }
 }

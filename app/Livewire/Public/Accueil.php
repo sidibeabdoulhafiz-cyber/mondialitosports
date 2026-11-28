@@ -11,28 +11,24 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('Mondialito Sports — Promotion du sport en Côte d’Ivoire')]
+#[Title('Mondialito Sports — Le média qui fait vivre le sport')]
 class Accueil extends Component
 {
     public function render()
     {
-        $tournois = Tournoi::whereIn('statut', ['ouvert', 'en_cours', 'termine'])
-            ->with(['ville', 'typeTournoi', 'champion'])
-            ->withCount(['equipes' => fn ($q) => $q->where('statut', 'approuve')])
-            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
-            ->latest('date_debut')
-            ->take(3)
-            ->get();
+        // Tournoi « en cours » ou « inscriptions ouvertes » : sinon, ni bandeau ni scores sur l'accueil.
+        $actif = Tournoi::actif()?->load('ville')->loadCount(['equipes' => fn ($q) => $q->where('statut', 'approuve')]);
 
-        $enCours = Tournoi::actif();
-
-        Seo::page('Mondialito Sports, structure de promotion du sport en Côte d’Ivoire basée à Toumodi : actualités sportives, mise en valeur des talents, accompagnement de projets sportifs et organisation de tournois.');
+        Seo::page('Mondialito Sports, le média qui fait vivre le sport : actualité sportive en Côte d’Ivoire, en Afrique et dans le monde, couverture des compétitions et valorisation des sportifs.');
 
         return view('livewire.public.accueil', [
+            // Carrousel : visuels de l'administration + actualités marquées « à la une » (jamais automatiquement)
             'carousels' => Carousel::where('est_actif', true)->orderBy('ordre')->get(),
-            'actualites' => Actualite::publiees()->latest('published_at')->take(9)->get(),
-            'tournois' => $tournois,
-            'enCours' => $enCours,
+            'aLaUne' => Actualite::publiees()->where('a_la_une', true)->latest('published_at')->take(5)->get(),
+            'actualites' => Actualite::publiees()->latest('published_at')->take(8)->get(),
+            'competitions' => Tournoi::where('est_epingle', true)->with(['ville', 'typeTournoi', 'champion'])
+                ->orderBy('ordre_epingle')->orderBy('nom')->get(),
+            'actif' => $actif,
         ]);
     }
 }

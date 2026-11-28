@@ -1,11 +1,19 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
-/* Polices de la marque, hébergées sur le site (rapide sur mobile, pas d'appel à Google) */
-@import '@fontsource/bebas-neue/400.css';
-@import '@fontsource/dm-sans/400.css';
-@import '@fontsource/dm-sans/500.css';
-@import '@fontsource/dm-sans/600.css';
-@import '@fontsource/dm-sans/700.css';
+/* Polices de la marque, servies par le site (public/fonts) : DM Sans variable (1 fichier pour toutes
+   les graisses) + Bebas Neue. Les fichiers « latin » sont préchargés (partials/head-site). */
+@font-face { font-family: 'DM Sans'; font-style: normal; font-display: swap; font-weight: 100 1000;
+    src: url('/fonts/dm-sans-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-display: swap; font-weight: 100 1000;
+    src: url('/fonts/dm-sans-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Bebas Neue'; font-style: normal; font-display: swap; font-weight: 400;
+    src: url('/fonts/bebas-neue-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Bebas Neue'; font-style: normal; font-display: swap; font-weight: 400;
+    src: url('/fonts/bebas-neue-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';
@@ -16,7 +24,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;
@@ -106,3 +114,7 @@ select:focus[data-flux-control] {
     .ms-direct-point { animation: none; }
     *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Variables héritées utilisées par quelques pages publiques (actualités, contact) */
+:root { --jaune: #FEF503; --bleu: #0C00FF; --navy: #000A67; --dark: #2C3134; --white: #FFFFFF; }
+.font-display { font-family: var(--font-display); }

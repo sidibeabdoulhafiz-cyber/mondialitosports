@@ -6,7 +6,8 @@
 @props(['t'])
 @php
     $st = $t->statut?->value;
-    $statut = ['en_cours' => 'En cours', 'ouvert' => 'À venir', 'termine' => 'Terminé'][$st] ?? null;
+    $statut = ['en_cours' => 'En cours', 'ouvert' => 'Inscriptions ouvertes', 'termine' => 'Terminé', 'annule' => 'Annulé', 'brouillon' => 'Prochaine édition'][$st] ?? null;
+    $public = $t->estPublic();
 @endphp
 <article {{ $attributes->merge(['class' => 'ms-carte group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(0,10,103,.5)]']) }}>
     <div class="relative aspect-[16/9] overflow-hidden bg-ms-navy">
@@ -27,13 +28,18 @@
 
     <div class="flex flex-1 flex-col p-5">
         <h3 class="ms-titre text-3xl">
-            <a href="{{ route('tournois.show', $t) }}" wire:navigate class="ms-focus after:absolute after:inset-0">{{ $t->nom }}</a>
+            @if ($public)
+                <a href="{{ route('tournois.show', $t) }}" wire:navigate class="ms-focus after:absolute after:inset-0">{{ $t->nom }}</a>
+            @else
+                {{ $t->nom }}
+            @endif
         </h3>
         <p class="mt-1 text-sm text-ms-gris">
             {{ $t->ville?->nom ?? 'Toumodi' }}@if ($t->typeTournoi) — {{ $t->typeTournoi->nom }}@endif
             @if ($t->date_debut) — {{ $t->date_debut->translatedFormat('F Y') }}@endif
         </p>
         @if ($t->description)<p class="mt-3 line-clamp-3 text-sm leading-relaxed">{{ $t->description }}</p>@endif
+        @if ($st === 'brouillon')<p class="mt-3 text-sm font-semibold text-ms-bleu">Prochaine édition bientôt annoncée.</p>@endif
         @if ($t->parrain)<p class="mt-3 text-sm text-ms-gris">Parrain : <span class="font-semibold text-ms-navy">{{ $t->parrain }}</span></p>@endif
         @if ($st === 'termine' && $t->champion)<p class="mt-1 text-sm text-ms-gris">Champion : <span class="font-semibold text-ms-navy">{{ $t->champion->nom }}</span></p>@endif
 

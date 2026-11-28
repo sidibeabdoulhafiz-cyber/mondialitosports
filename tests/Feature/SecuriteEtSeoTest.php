@@ -14,8 +14,10 @@ function compte(RoleUser $role, bool $verifie = true): User
 }
 
 $pagesAdmin = [
-    '/admin/tournois', '/admin/equipes', '/admin/joueurs', '/admin/matchs', '/admin/poule',
-    '/admin/classements', '/admin/phases', '/admin/phases/croisements', '/admin/actualites', '/admin/carousel',
+    '/admin', '/admin/tournois', '/admin/equipes', '/admin/joueurs', '/admin/matchs', '/admin/poules',
+    '/admin/classements', '/admin/phases-finales', '/admin/paiements', '/admin/billetterie', '/admin/votes',
+    '/admin/licences', '/admin/actualites', '/admin/annonces', '/admin/carrousel', '/admin/parametres',
+    '/admin/utilisateurs', '/admin/villes',
 ];
 
 test('un visiteur est renvoyé vers la connexion depuis l’admin', function () use ($pagesAdmin) {
@@ -46,9 +48,15 @@ test('l’administrateur accède à toutes les pages de gestion', function () us
     foreach ($pagesAdmin as $url) {
         $this->get($url)->assertOk();
     }
-    $this->get('/dashboard')->assertOk();
+    $this->get('/dashboard')->assertRedirect('/admin');
     $t = Tournoi::first();
-    $this->get(route('admin.tournois.detail', $t))->assertOk();
+    $this->get("/admin/tournois/{$t->id}")->assertOk()->assertSee('Étape actuelle');
+    $this->get("/admin/tournois/{$t->id}/edit")->assertOk();
+    $e = $t->equipes()->first();
+    $this->get("/admin/equipes/{$e->id}")->assertOk();
+    $f = $t->fixtures()->first();
+    $this->get("/admin/matchs/{$f->id}/feuille")->assertOk();
+    $this->get("/admin/joueurs/{$e->joueurs()->first()->id}")->assertOk();
 });
 
 test('l’inscription crée un spectateur, même si on tente d’envoyer un rôle', function () {

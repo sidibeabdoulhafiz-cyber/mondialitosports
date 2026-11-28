@@ -1,0 +1,12 @@
+{{-- En-tête commun au site vitrine et à l'espace tournoi : identique sur les deux pour que la navigation
+     (wire:navigate) passe de l'un à l'autre sans recharger la feuille de style ni les polices. --}}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>{{ $title ?? 'Mondialito Sports — Le média qui fait vivre le sport' }}</title>
+@include('partials.seo')
+{{-- Polices préchargées : le texte s'affiche tout de suite dans la bonne police --}}
+@foreach (\App\Support\Polices::aPrecharger() as $police)
+    <link rel="preload" href="{{ $police }}" as="font" type="font/woff2" crossorigin>
+@endforeach
+@vite(['resources/css/app.css', 'resources/js/app.js'])
+@livewireStyles

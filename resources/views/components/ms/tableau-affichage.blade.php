@@ -1,10 +1,15 @@
-{{-- Le « tableau d'affichage » : grand score navy et jaune, façon affiches Mondialito. Pour le match en direct ou le prochain match. --}}
+{{-- Le « tableau d'affichage » : grand score navy et jaune, façon affiches Mondialito. Pour le match en direct ou le prochain match.
+     Si le match a une image (affiche, photo), elle passe en fond, assombrie pour garder le score lisible. --}}
 @props(['match', 'titre' => null])
 @php
     $s = $match->statut?->value ?? $match->statut;
     $joue = in_array($s, ['termine', 'encours']) && $match->score_domicile !== null;
 @endphp
-<div {{ $attributes->merge(['class' => 'overflow-hidden rounded-2xl bg-ms-navy text-white']) }}>
+<div {{ $attributes->merge(['class' => 'relative isolate overflow-hidden rounded-2xl bg-ms-navy text-white']) }}>
+    @if ($match->image)
+        <img src="{{ asset('storage/'.$match->image) }}" alt="" class="absolute inset-0 -z-10 size-full object-cover" loading="lazy" decoding="async">
+        <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ms-navy/70 via-ms-navy/80 to-ms-navy" aria-hidden="true"></div>
+    @endif
     <div class="flex items-center justify-between gap-3 px-5 pt-4 text-sm">
         <span class="font-semibold text-white/80">{{ $titre ?? ($match->poule?->nom ?? $match->phase?->nom) }}</span>
         <x-ms.statut-match :match="$match" class="{{ $s === 'planifie' ? '!text-ms-jaune' : '' }} {{ $s === 'termine' ? '!text-white/70' : '' }}" />

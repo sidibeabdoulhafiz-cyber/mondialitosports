@@ -12,6 +12,6 @@ test('authenticated users can visit the dashboard', function () {
     $user->forceFill(['role' => \App\Enums\RoleUser::Admin])->save();
     $this->actingAs($user);
 
-    $response = $this->get(route('dashboard'));
-    $response->assertOk();
+    $this->get(route('dashboard'))->assertRedirect('/admin');
+    $this->get('/admin')->assertOk()->assertSee('Tableau de bord');
 });

@@ -108,6 +108,11 @@ class DemoCompetitionSeeder extends Seeder
         // Un match en direct et un match reporté (matchs amicaux de la journée, hors classement)
         $this->match($tournoi, $pD, $premiers[2], $seconds[0], now()->setTime(max(8, now()->hour), 0), 'encours', $n++, false, [1, 1])->update(['num_match' => 'Gala']);
         $this->match($tournoi, $pD, $premiers[3], $seconds[1], now()->addDays(2)->setTime(16, 0), 'reporte', $n++)->update(['num_match' => 'Gala 2']);
+
+        // Compétitions propres à Mondialito Sports : épinglées (toujours affichées sur la page Tournois)
+        foreach (['Mondialito Toumodi 2026', 'KO Mondialito', 'Veteran League'] as $i => $nom) {
+            Tournoi::where('nom', $nom)->update(['est_epingle' => true, 'ordre_epingle' => $i + 1]);
+        }
     }
 
     private function match(Tournoi $t, Phase $p, int $e1, int $e2, $date, string $statut, int $n, bool $vainqueur = false, ?array $score = null): Fixture

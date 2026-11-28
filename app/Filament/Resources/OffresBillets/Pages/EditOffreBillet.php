@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Filament\Resources\OffresBillets\Pages;
+
+use App\Filament\Resources\OffresBillets\OffreBilletResource;
+use Filament\Resources\Pages\EditRecord;
+
+class EditOffreBillet extends EditRecord
+{
+    protected static string $resource = OffreBilletResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [];
+    }
+}

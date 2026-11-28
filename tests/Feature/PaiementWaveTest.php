@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\StatutPaiement;
-use App\Livewire\Admin\Paiements\GestionPaiements;
+use App\Filament\Resources\Paiements\Pages\ViewPaiement;
 use App\Livewire\Paiements\Suivi;
 use App\Livewire\Tournoi\Inscription;
 use App\Mail\JustificatifRecu;
@@ -64,7 +64,7 @@ test('parcours complet : inscription, lien Wave au montant exact, justificatif, 
     $admin = User::where('role', 'admin')->first();
     $this->actingAs($admin)->get(route('admin.paiements.capture', $p))->assertOk();
 
-    Livewire::actingAs($admin)->test(GestionPaiements::class)->call('ouvrir', $p->id)->call('valider');
+    Livewire::actingAs($admin)->test(ViewPaiement::class, ['record' => $p->reference])->assertSee($p->reference)->callAction('valider');
     expect($p->fresh()->statut)->toBe(StatutPaiement::Valide)
         ->and($p->fresh()->verifie_par)->toBe($admin->id)
         ->and($equipe->fresh()->statut->value)->toBe('approuve');
@@ -98,7 +98,7 @@ test('le client ne peut ni valider lui-même, ni voir le paiement d’un autre, 
 
     $this->actingAs($intrus)->get(route('paiements.suivi', $p))->assertNotFound();
     $this->actingAs($this->president)->get(route('admin.paiements.capture', $p))->assertForbidden();
-    $this->actingAs($this->president)->get(route('admin.paiements'))->assertForbidden();
+    $this->actingAs($this->president)->get('/admin/paiements')->assertForbidden();
 
     // Tentative de modifier le statut via les propriétés du composant : impossible
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
@@ -112,8 +112,8 @@ test('refus avec motif : le client peut renvoyer un justificatif corrigé', func
         ->set('transaction_id', 'T_ERREUR01')->set('montant_declare', '25000')->set('capture', $capture)->call('envoyer');
 
     $admin = User::where('role', 'admin')->first();
-    Livewire::actingAs($admin)->test(GestionPaiements::class)->call('ouvrir', $p->id)->set('motif', '')->call('refuser')->assertHasErrors(['motif']);
-    Livewire::actingAs($admin)->test(GestionPaiements::class)->call('ouvrir', $p->id)->set('motif', 'Transaction introuvable dans Wave.')->call('refuser');
+    Livewire::actingAs($admin)->test(ViewPaiement::class, ['record' => $p->reference])->callAction('refuser', data: ['motif' => ''])->assertHasActionErrors(['motif' => 'required']);
+    Livewire::actingAs($admin)->test(ViewPaiement::class, ['record' => $p->reference])->callAction('refuser', data: ['motif' => 'Transaction introuvable dans Wave.']);
     expect($p->fresh()->statut)->toBe(StatutPaiement::Refuse)->and($p->fresh()->transaction_id)->toBeNull();
 
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p->fresh()])

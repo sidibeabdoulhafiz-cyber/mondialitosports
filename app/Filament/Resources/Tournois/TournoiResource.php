@@ -1,0 +1,237 @@
+<?php
+
+namespace App\Filament\Resources\Tournois;
+
+use App\Enums\ChoixDerniereEquipe;
+use App\Enums\StatutTournoi;
+use App\Filament\Resources\Tournois\Pages\CreateTournoi;
+use App\Filament\Resources\Tournois\Pages\EditTournoi;
+use App\Filament\Resources\Tournois\Pages\ListTournois;
+use App\Filament\Resources\Tournois\Pages\ViewTournoi;
+use App\Filament\Resources\Tournois\RelationManagers\EquipesRelationManager;
+use App\Filament\Resources\Tournois\RelationManagers\FixturesRelationManager;
+use App\Models\Tournoi;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
+
+class TournoiResource extends Resource
+{
+    protected static ?string $model = Tournoi::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Compétition';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'tournoi';
+
+    protected static ?string $pluralModelLabel = 'tournois';
+
+    protected static ?string $recordTitleAttribute = 'nom';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->columns(3)->components([
+            Grid::make(1)->columnSpan(['lg' => 2])->schema([
+                Section::make('Présentation')->schema([
+                    TextInput::make('nom')->label('Nom du tournoi')->required()->maxLength(255)
+                        ->placeholder('Ex. : Mondialito Toumodi 2027'),
+                    Textarea::make('description')->required()->maxLength(300)->rows(3)
+                        ->helperText('Deux ou trois phrases : affichées sur la page Tournois et partagées sur les réseaux.'),
+                    Grid::make(2)->schema([
+                        Select::make('type_tournoi_id')->label('Discipline / format')->relationship('typeTournoi', 'nom')->required()->preload()->searchable(),
+                        Select::make('ville_id')->label('Ville ou village')->relationship('ville', 'nom')->required()->preload()->searchable()
+                            ->createOptionForm([TextInput::make('nom')->label('Nom')->required()]),
+                        DatePicker::make('date_debut')->label('Début')->required()->native(false)->displayFormat('d/m/Y'),
+                        DatePicker::make('date_fin')->label('Fin')->required()->native(false)->displayFormat('d/m/Y')->afterOrEqual('date_debut'),
+                    ]),
+                ]),
+
+                Section::make('Format sportif')
+                    ->description('Le nombre de poules et le premier tour éliminatoire en découlent.')
+                    ->schema([
+                        Grid::make(3)->schema([
+                            TextInput::make('max_equipe')->label('Équipes au maximum')->numeric()->minValue(2)->default(16)->required()->live(onBlur: true),
+                            TextInput::make('max_equipe_poule')->label('Équipes par poule')->numeric()->minValue(2)->default(4)->required()->live(onBlur: true),
+                            TextInput::make('nbr_equipe_qualifie_poule')->label('Qualifiés par poule')->numeric()->minValue(1)->maxValue(4)->default(2)->required()->live(onBlur: true),
+                        ]),
+                        Select::make('choix_derniere_equipe')->label('Si une place reste à attribuer')
+                            ->options([ChoixDerniereEquipe::Best4e->value => 'Meilleur équipe suivante (comparaison des résultats)', ChoixDerniereEquipe::Tirage->value => 'Tirage au sort'])
+                            ->default(ChoixDerniereEquipe::Best4e->value)->required(),
+                        Text::make(function (Get $get) {
+                            $max = max(0, (int) $get('max_equipe'));
+                            $parPoule = max(1, (int) $get('max_equipe_poule'));
+                            $q = max(0, (int) $get('nbr_equipe_qualifie_poule'));
+                            $poules = (int) ceil($max / $parPoule);
+                            $qualifies = $poules * $q;
+                            $tour = match (true) {
+                                $qualifies <= 2 => 'Finale',
+                                $qualifies <= 4 => 'Demi-finales',
+                                $qualifies <= 8 => 'Quarts de finale',
+                                $qualifies <= 16 => 'Huitièmes de finale',
+                                default => 'Seizièmes de finale',
+                            };
+
+                            return "Aperçu : {$poules} poule(s) de {$parPoule}, {$qualifies} qualifié(s), premier tour éliminatoire : {$tour}.";
+                        })->color('gray'),
+                    ]),
+
+                Section::make('Inscriptions')->schema([
+                    Grid::make(2)->schema([
+                        TextInput::make('montant_inscription')->label('Frais d’inscription')->numeric()->minValue(0)->suffix('F CFA')->default(0)
+                            ->helperText('Payés avec Wave au moment de l’inscription en ligne. 0 = gratuit.'),
+                        TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->numeric()->minValue(0)->default(10),
+                    ]),
+                ]),
+            ]),
+
+            Grid::make(1)->columnSpan(['lg' => 1])->schema([
+                Section::make('Statut')->schema([
+                    Select::make('statut')->options(StatutTournoi::class)->default(StatutTournoi::Brouillon->value)->required()->native(false)
+                        ->helperText('Brouillon et Annulé : invisible sur le site. Inscriptions ouvertes ou En cours : mis en avant sur l’accueil.'),
+                ]),
+
+                Section::make('Appartenance')->schema([
+                    Toggle::make('est_mondialito')->label('Appartient à Mondialito Sports')->default(true)->live(),
+                    TextInput::make('organisateur')->label('Propriétaire du tournoi')->placeholder('Ex. : KOG')
+                        ->visible(fn (Get $get) => ! $get('est_mondialito'))->required(fn (Get $get) => ! $get('est_mondialito'))->maxLength(120),
+                    TextInput::make('parrain')->label('Parrain (facultatif)')->maxLength(120),
+                    Toggle::make('est_epingle')->label('Compétition Mondialito épinglée')->live()
+                        ->helperText('Toujours affichée sur la page Tournois et sur l’accueil (Mondialito, KO Mondialito, Veteran Ligue…).'),
+                    TextInput::make('ordre_epingle')->label('Ordre d’affichage')->numeric()->minValue(0)->default(0)->visible(fn (Get $get) => (bool) $get('est_epingle')),
+                    Toggle::make('mis_en_avant')->label('Tournoi actif du site')
+                        ->helperText('Prioritaire pour le bouton « Tournoi actif » quand plusieurs tournois sont en cours ou ouverts.'),
+                ]),
+
+                Section::make('Images')->schema([
+                    FileUpload::make('logo')->label('Logo')->image()->avatar()->disk('public')->directory('logos/tournois')->maxSize(2048),
+                    FileUpload::make('photo_couverture')->label('Image de couverture')->image()->disk('public')->directory('tournois')
+                        ->imageEditor()->imageAspectRatio('16:9')->automaticallyResizeImagesToWidth('1920')->maxSize(4096)
+                        ->helperText('Fond du bandeau de l’accueil et haut de la page du tournoi. Format paysage (16:9).'),
+                ]),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('ville')->withCount([
+                'equipes as approuvees' => fn ($e) => $e->where('statut', 'approuve'),
+                'equipes as en_attente' => fn ($e) => $e->where('statut', 'en_attente'),
+                'fixtures as matchs',
+                'fixtures as joues' => fn ($f) => $f->where('statut', 'termine'),
+            ]))
+            ->defaultSort(fn (Builder $query) => $query->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 when 'brouillon' then 2 else 3 end")->orderByDesc('date_debut'))
+            ->columns([
+                ImageColumn::make('logo')->label('')->disk('public')->circular()->defaultImageUrl(asset('images/logo-noir.png'))->imageSize(40),
+                TextColumn::make('nom')->searchable()->weight('semibold')
+                    ->description(fn (Tournoi $t) => ($t->date_debut?->translatedFormat('j M') ?? '').' → '.($t->date_fin?->translatedFormat('j M Y') ?? '').' · '.($t->ville?->nom ?? '—')),
+                TextColumn::make('statut')->badge()->sortable(),
+                IconColumn::make('est_epingle')->label('Épinglé')->boolean()->trueIcon(Heroicon::Star)->falseIcon(null)->trueColor('warning')->toggleable(),
+                TextColumn::make('approuvees')->label('Équipes')->formatStateUsing(fn ($state, Tournoi $t) => $state.' / '.$t->max_equipe)
+                    ->color(fn ($state, Tournoi $t) => $state > $t->max_equipe ? 'warning' : null),
+                TextColumn::make('en_attente')->label('À valider')->badge()->color(fn ($state) => $state ? 'warning' : 'gray'),
+                TextColumn::make('joues')->label('Matchs joués')->formatStateUsing(fn ($state, Tournoi $t) => $state.' / '.$t->matchs),
+                TextColumn::make('est_mondialito')->label('Appartient à')->formatStateUsing(fn ($state, Tournoi $t) => $t->est_mondialito ? 'Mondialito Sports' : ($t->organisateur ?: '—'))->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('statut')->options(StatutTournoi::class),
+            ])
+            ->recordUrl(fn (Tournoi $t) => static::getUrl('view', ['record' => $t]))
+            ->recordActions([
+                ViewAction::make()->label('Gérer')->button(),
+                EditAction::make()->label('Modifier'),
+                ActionGroup::make(static::actionsStatut()),
+            ])
+            ->emptyStateHeading('Aucun tournoi')
+            ->emptyStateDescription('Créez un tournoi : il reste en brouillon (invisible sur le site) jusqu’à l’ouverture des inscriptions.');
+    }
+
+    /** Actions de statut proposées selon la situation du tournoi (liste et vue d'ensemble). */
+    public static function actionsStatut(): array
+    {
+        $changer = fn (string $nom, string $libelle, string $statut, Heroicon $icone, array $depuis, ?string $message = null) => Action::make($nom)
+            ->label($libelle)->icon($icone)
+            ->visible(fn (Tournoi $record) => in_array($record->statut->value, $depuis, true))
+            ->requiresConfirmation($message !== null)->modalDescription($message)
+            ->action(function (Tournoi $record) use ($statut, $libelle) {
+                $record->update(['statut' => $statut]);
+                Notification::make()->success()->title($record->nom.' : '.mb_strtolower(StatutTournoi::from($statut)->label()))->send();
+            });
+
+        return [
+            $changer('ouvrir', 'Ouvrir les inscriptions', 'ouvert', Heroicon::OutlinedLockOpen, ['brouillon'], null),
+            $changer('demarrer', 'Démarrer le tournoi', 'en_cours', Heroicon::OutlinedPlay, ['brouillon', 'ouvert'], null),
+            $changer('terminer', 'Terminer le tournoi', 'termine', Heroicon::OutlinedFlag, ['en_cours'], 'Le tournoi passe en « Terminé » : résultats et classements restent consultables.'),
+            $changer('rouvrir', 'Remettre en cours', 'en_cours', Heroicon::OutlinedArrowUturnLeft, ['termine'], null),
+            $changer('brouillon', 'Repasser en brouillon', 'brouillon', Heroicon::OutlinedEyeSlash, ['ouvert', 'annule'], 'Le tournoi disparaîtra du site.'),
+            $changer('annuler', 'Annuler le tournoi', 'annule', Heroicon::OutlinedXCircle, ['brouillon', 'ouvert', 'en_cours'], 'Le tournoi n’apparaîtra plus sur le site (sauf s’il est épinglé, avec la mention « Annulé »). Les données sont conservées.'),
+            Action::make('mettreEnAvant')->label('Tournoi actif du site')->icon(Heroicon::OutlinedStar)
+                ->visible(fn (Tournoi $record) => in_array($record->statut->value, ['ouvert', 'en_cours'], true) && ! $record->mis_en_avant)
+                ->action(function (Tournoi $record) {
+                    $record->update(['mis_en_avant' => true]);
+                    Notification::make()->success()->title('C’est maintenant le tournoi actif du site.')->send();
+                }),
+            Action::make('voirSite')->label('Voir sur le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->visible(fn (Tournoi $record) => $record->estPublic())
+                ->url(fn (Tournoi $record) => route('tournois.show', $record), shouldOpenInNewTab: true),
+            Action::make('supprimer')->label('Supprimer')->icon(Heroicon::OutlinedTrash)->color('danger')
+                ->visible(fn (Tournoi $record) => ! $record->equipes()->exists() && ! $record->fixtures()->exists())
+                ->requiresConfirmation()->modalDescription('Possible seulement pour un tournoi sans équipe ni match.')
+                ->action(fn (Tournoi $record) => $record->delete())->successRedirectUrl(fn () => static::getUrl('index')),
+        ];
+    }
+
+    public static function getRelations(): array
+    {
+        return [EquipesRelationManager::class, FixturesRelationManager::class];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListTournois::route('/'),
+            'create' => CreateTournoi::route('/create'),
+            'view' => ViewTournoi::route('/{record}'),
+            'edit' => EditTournoi::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Tournoi::whereIn('statut', ['ouvert', 'en_cours'])->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Tournois en cours ou aux inscriptions ouvertes';
+    }
+}

@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum StatutFixture: string
+enum StatutFixture: string implements \Filament\Support\Contracts\HasLabel, \Filament\Support\Contracts\HasColor
 {
     case Planifier = 'planifie';
     case Encours = 'encours';
@@ -18,6 +18,22 @@ enum StatutFixture: string
             self::Terminer => 'Terminé',
             self::Reporter => 'Reporté',
             self::Annuler => 'Annulé',
+        };
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label();
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Planifier => 'gray',
+            self::Encours => 'success',
+            self::Terminer => 'info',
+            self::Reporter => 'warning',
+            self::Annuler => 'danger',
         };
     }
 }

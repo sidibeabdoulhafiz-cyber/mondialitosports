@@ -32,6 +32,11 @@ class Poule extends Model
     {
         return $this->belongsTo(Phase::class);
     }
+    public function fixtures()
+    {
+        return $this->hasMany(Fixture::class);
+    }
+
     public function equipes()
     {
         return $this->hasMany(Equipe::class);

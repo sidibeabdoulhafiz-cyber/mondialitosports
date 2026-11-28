@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Filament\Resources\Villes;
+
+use App\Filament\Resources\Villes\Pages\ManageVilles;
+use App\Models\Ville;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class VilleResource extends Resource
+{
+    protected static ?string $model = Ville::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Réglages';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $modelLabel = 'ville ou village';
+
+    protected static ?string $pluralModelLabel = 'villes et villages';
+
+    protected static ?string $navigationLabel = 'Villes et villages';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextInput::make('nom')->required()->maxLength(120)->unique(ignoreRecord: true),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('nom')
+            ->modifyQueryUsing(fn ($query) => $query->withCount(['equipes', 'tournois']))
+            ->columns([
+                TextColumn::make('nom')->searchable()->sortable()->weight('semibold'),
+                TextColumn::make('equipes_count')->label('Équipes')->alignCenter(),
+                TextColumn::make('tournois_count')->label('Tournois')->alignCenter(),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make()->visible(fn (Ville $v) => ! $v->equipes_count && ! $v->tournois_count),
+            ])
+            ->paginated([25, 50, 100]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManageVilles::route('/')];
+    }
+}

@@ -1,14 +1,13 @@
 <div>
-    {{-- ═══ 1. À LA UNE : carrousel d'actualités ═══
-         Les dernières actualités (tout le sport : Côte d'Ivoire, Ligue des champions, basket…),
-         précédées des visuels du carrousel gérés dans l'admin. Glisser au doigt sur mobile. --}}
+    {{-- ═══ 1. À LA UNE : carrousel ═══
+         Visuels du carrousel (admin) + actualités que l'administration a marquées « à la une ». --}}
     @php
         $slides = collect();
         foreach ($carousels as $c) {
             $slides->push(['image' => $c->image ? asset('storage/'.$c->image) : null, 'etiquette' => null, 'titre' => $c->titre, 'texte' => $c->sous_titre, 'lien' => $c->chemin, 'bouton' => 'En savoir plus']);
         }
-        foreach ($actualites->take(5) as $a) {
-            $slides->push(['image' => $a->image ? asset('storage/'.$a->image) : null, 'etiquette' => $a->categorie ?: 'Actualité', 'titre' => $a->titre, 'texte' => $a->extrait, 'lien' => route('actualites.show', $a->slug), 'bouton' => 'Lire l’article']);
+        foreach ($aLaUne as $a) {
+            $slides->push(['image' => $a->image ? asset('storage/'.$a->image) : null, 'etiquette' => $a->categorie ?: 'À la une', 'titre' => $a->titre, 'texte' => $a->extrait, 'lien' => route('actualites.show', $a->slug), 'bouton' => 'Lire l’article']);
         }
     @endphp
     @if ($slides->isNotEmpty())
@@ -70,35 +69,39 @@
         </section>
     @endif
 
-    {{-- Mondialito Sports en une phrase : ce que fait la structure --}}
+    {{-- Mondialito Sports en une phrase --}}
     <section class="border-b border-ms-ligne bg-white">
         <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
             <div>
-                <h1 class="ms-titre text-3xl sm:text-4xl">Mondialito Sports — l’excellence au cœur de vos événements sportifs</h1>
-                <p class="mt-1 max-w-2xl text-ms-gris">Promotion du sport en Côte d’Ivoire, valorisation des talents, organisation et gestion de tournois.</p>
+                <h1 class="ms-titre text-4xl sm:text-5xl">Mondialito Sports, le média qui fait vivre le sport</h1>
+                <p class="mt-2 max-w-2xl text-ms-gris">L’actualité sportive en Côte d’Ivoire, en Afrique et dans le monde : compétitions, résultats, portraits et tout ce qui fait vivre le sport populaire.</p>
             </div>
             <div class="flex shrink-0 gap-3">
-                <a href="#services" class="ms-focus inline-flex rounded-full bg-ms-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-ms-bleu">Nos services</a>
-                <a href="{{ route('apropos') }}" wire:navigate class="ms-focus inline-flex rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">Qui sommes-nous</a>
+                <a href="{{ route('actualites') }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center rounded-full bg-ms-navy px-5 text-sm font-semibold text-white hover:bg-ms-bleu">Toute l’actualité</a>
+                <a href="{{ route('apropos') }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">Qui sommes-nous</a>
             </div>
         </div>
     </section>
 
-    {{-- ═══ 2. ACTUALITÉS ═══ --}}
-    @php $suite = $actualites->slice(5); @endphp
-    @if ($suite->isNotEmpty())
+    {{-- ═══ 2. TOURNOI DU MOMENT ═══ (seulement s'il y a un tournoi en cours ou aux inscriptions ouvertes) --}}
+    @if ($actif)
+        @include('livewire.public.partials.promo-tournoi', ['t' => $actif])
+    @endif
+
+    {{-- ═══ 3. ACTUALITÉS ═══ --}}
+    @if ($actualites->isNotEmpty())
         <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-actus">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-actus" class="ms-titre text-4xl sm:text-5xl">Plus d’actualités</h2>
+                    <h2 id="titre-actus" class="ms-titre text-4xl sm:text-5xl">Dernières actualités</h2>
                     <a href="{{ route('actualites') }}" wire:navigate class="ms-lien text-sm">Toutes les actualités</a>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                    @foreach ($suite->take(4) as $a)
+                    @foreach ($actualites as $a)
                         <a href="{{ route('actualites.show', $a->slug) }}" wire:navigate class="ms-focus group block">
                             <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-ms-ciel">
                                 @if ($a->image)
-                                    <img src="{{ asset('storage/'.$a->image) }}" alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-[1.03]">
+                                    <img src="{{ asset('storage/'.$a->image) }}" alt="" loading="lazy" decoding="async" width="400" height="300" class="size-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none">
                                 @else
                                     <div class="grid size-full place-items-center"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-1/3 opacity-20"></div>
                                 @endif
@@ -113,53 +116,42 @@
         </section>
     @endif
 
-    {{-- ═══ 3. FENÊTRE « TOURNOI ACTIF » ═══ (une activité parmi d'autres, pas le cœur du site) --}}
-    @if ($enCours)
-        <section class="bg-ms-fond py-14 sm:py-16" aria-label="Le tournoi en ce moment">
-            <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_440px]">
-                <div>
-                    <h2 class="ms-titre text-4xl sm:text-5xl">Le tournoi en ce moment</h2>
-                    <p class="mt-3 max-w-md text-ms-gris">Scores en direct, classements et tableau final : suivez la compétition en cours et partagez-la en un geste.</p>
-                    <a href="{{ route('tournois') }}" wire:navigate class="ms-lien mt-4 inline-block text-sm">Voir tous nos tournois</a>
-                </div>
-                <livewire:public.fenetre-tournoi />
-            </div>
-        </section>
-    @endif
-
-    {{-- ═══ 4. SERVICES ═══ (activités de Mondialito Sports, au-delà des tournois) --}}
-    <section id="services" class="scroll-mt-20 bg-white py-14 sm:py-20" aria-labelledby="titre-services">
+    {{-- ═══ 4. L'ÉCOSYSTÈME ═══ --}}
+    <section id="services" class="scroll-mt-20 bg-ms-fond py-14 sm:py-20" aria-labelledby="titre-services">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <div class="max-w-2xl">
-                <h2 id="titre-services" class="ms-titre text-4xl sm:text-5xl">Ce que fait Mondialito Sports</h2>
-                <p class="mt-3 text-ms-gris">Une structure dédiée à la promotion du sport et à la valorisation des jeunes talents en Côte d’Ivoire. Promoteurs, associations, entreprises : nous mettons notre savoir-faire au service de vos projets sportifs.</p>
+                <h2 id="titre-services" class="ms-titre text-4xl sm:text-5xl">Plus qu’un média</h2>
+                <p class="mt-3 text-ms-gris">Informer, couvrir, valoriser et promouvoir : Mondialito Sports accompagne les sportifs, les clubs, les organisateurs et les partenaires qui font vivre le sport.</p>
             </div>
-            <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ([
-                    ['Promotion du sport', 'Actualités, couverture des événements, mise en avant des athlètes, des clubs et des compétitions sur nos réseaux et sur ce site.'],
-                    ['Documents de tournoi', 'Rédaction du règlement, du cahier des charges, des fiches d’inscription et de toute la documentation pour un tournoi bien cadré.'],
-                    ['Organisation et accompagnement', 'Conception sur mesure, logistique, arbitrage, encadrement et gestion de projets sportifs, du lancement à la finale.'],
-                    ['Tournoi en ligne', 'Calendrier, résultats en direct, classements, inscriptions et paiement en ligne pour votre compétition, à partager en un geste.'],
+                    ['Média sportif', 'Site d’information, réseaux sociaux, vidéos, reportages et interviews : l’actualité de toutes les disciplines.'],
+                    ['Couverture d’événements', 'Couverture médiatique des compétitions organisées par les clubs, associations et promoteurs.'],
+                    ['Production audiovisuelle', 'Interviews, émissions, reportages et contenus sportifs pour le web et les réseaux.'],
+                    ['Promotion sportive', 'Visibilité des clubs, des sportifs, des sportives et des compétitions auprès du public et des partenaires.'],
+                    ['Organisation de compétitions', 'Nos propres événements — Mondialito, KO Mondialito, Veteran Ligue — et l’accompagnement de vos tournois.'],
+                    ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.'],
                 ] as [$titre, $texte])
-                    <div class="rounded-2xl bg-ms-fond p-6">
+                    <div class="rounded-2xl bg-white p-6 ring-1 ring-ms-ligne">
                         <h3 class="text-lg font-bold">{{ $titre }}</h3>
                         <p class="mt-2 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
                     </div>
                 @endforeach
             </div>
-            <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-8 inline-flex rounded-full bg-ms-bleu px-6 py-3 font-semibold text-white hover:bg-ms-navy">Parler de votre projet</a>
+            <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-8 inline-flex min-h-11 items-center rounded-full bg-ms-bleu px-6 font-semibold text-white hover:bg-ms-navy">Parler de votre projet</a>
         </div>
     </section>
-    {{-- ═══ 5. TOURNOIS ═══ (organisés ou accompagnés par Mondialito Sports) --}}
-    @if ($tournois->isNotEmpty())
-        <section class="py-14 sm:py-20" aria-labelledby="titre-tournois">
+
+    {{-- ═══ 5. NOS COMPÉTITIONS ═══ (compétitions propres à Mondialito Sports, épinglées dans l'administration) --}}
+    @if ($competitions->isNotEmpty())
+        <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-tournois">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-tournois" class="ms-titre text-4xl sm:text-5xl">Nos tournois</h2>
+                    <h2 id="titre-tournois" class="ms-titre text-4xl sm:text-5xl">Nos compétitions</h2>
                     <a href="{{ route('tournois') }}" wire:navigate class="ms-lien text-sm">Tous les tournois</a>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($tournois as $t)
+                    @foreach ($competitions as $t)
                         <x-ms.carte-tournoi :t="$t" />
                     @endforeach
                 </div>

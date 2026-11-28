@@ -18,12 +18,14 @@ class Actualite extends Model
         'image',
         'contenu',
         'est_publie',
+        'a_la_une',
         'published_at',
     ];
 
     protected $casts = [
         'published_at' => 'datetime',
         'est_publie' => 'boolean',
+        'a_la_une' => 'boolean',
     ];
 
     protected static function booted(): void

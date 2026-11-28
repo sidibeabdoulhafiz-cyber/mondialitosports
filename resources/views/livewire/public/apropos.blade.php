@@ -7,48 +7,55 @@
     <header class="relative overflow-hidden bg-ms-navy text-white">
         <img src="{{ asset('images/logo-blanc.png') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -right-20 top-1/2 w-[520px] max-w-none -translate-y-1/2 opacity-[0.07]">
         <div class="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-            <h1 class="ms-titre text-5xl sm:text-7xl">À propos</h1>
+            <h1 class="ms-titre text-5xl sm:text-7xl">Le média qui fait vivre le sport</h1>
             <p class="mt-4 max-w-2xl text-lg text-white/80 sm:text-xl">
-                Une vision née en Côte d’Ivoire, une mission qui place le sport au service de la jeunesse ivoirienne.
+                Mondialito Sports informe, couvre et valorise le sport en Côte d’Ivoire, en Afrique et à l’international.
             </p>
         </div>
     </header>
 
-    {{-- Notre histoire --}}
-    <section class="bg-white py-16 sm:py-24" aria-labelledby="t-histoire">
+    {{-- Qui sommes-nous --}}
+    <section class="bg-white py-16 sm:py-24" aria-labelledby="t-presentation">
         <div class="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
             <div>
-                <p class="text-sm font-semibold text-ms-bleu">Notre histoire</p>
-                <h2 id="t-histoire" class="ms-titre mt-2 text-5xl sm:text-6xl">Une idée, un terrain, une ambition.</h2>
+                <p class="text-sm font-semibold text-ms-bleu">Qui sommes-nous</p>
+                <h2 id="t-presentation" class="ms-titre mt-2 text-5xl sm:text-6xl">Donner de la visibilité à tout ce qui fait vivre le sport.</h2>
             </div>
             <div class="space-y-5 text-lg leading-relaxed text-ms-navy/85">
-                <p>Mondialito Sports est né d’un constat simple : le sport local en Côte d’Ivoire manquait de structure, de transparence et de visibilité. Les compétitions s’organisaient dans le désordre, sans classements fiables, sans suivi des performances.</p>
-                <p>L’idée fondatrice est de changer cela : créer une organisation capable d’encadrer les compétitions sportives de manière professionnelle, de valoriser les talents locaux et de donner au sport ivoirien la place qu’il mérite.</p>
-                <p>De cette vision est née une <strong>association-média sportive</strong> orientée vers la digitalisation, la couverture terrain et l’organisation de compétitions structurées en Côte d’Ivoire.</p>
+                <p>Mondialito Sports est un <strong>média sportif</strong> dédié à l’information, à la promotion et à la valorisation du sport en Côte d’Ivoire, en Afrique et à l’international.</p>
+                <p>À travers ses plateformes, il informe le public sur l’actualité sportive, couvre les compétitions, met en lumière les performances des sportifs et donne la parole aux acteurs qui font vivre le sport.</p>
+                <p>Sa particularité : ne pas se limiter aux grandes compétitions internationales. Championnats nationaux, tournois locaux, disciplines moins médiatisées, sport féminin : Mondialito Sports s’intéresse à tous ceux qui contribuent au développement du sport.</p>
             </div>
         </div>
     </section>
 
-    {{-- Mission --}}
+    {{-- Mission, vision, piliers éditoriaux --}}
     <section class="py-16 sm:py-24" aria-labelledby="t-mission">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
-            <div class="max-w-2xl">
-                <p class="text-sm font-semibold text-ms-bleu">Notre mission</p>
-                <h2 id="t-mission" class="ms-titre mt-2 text-5xl sm:text-6xl">Valoriser le sport ivoirien. Créer des opportunités.</h2>
-                <p class="mt-4 text-ms-gris">Mondialito Sports est un écosystème au service du sport et de la jeunesse de Côte d’Ivoire.</p>
+            <div class="grid gap-4 md:grid-cols-2">
+                <article class="rounded-3xl bg-ms-navy p-7 text-white">
+                    <h2 id="t-mission" class="ms-titre text-4xl text-ms-jaune">Notre mission</h2>
+                    <p class="mt-3 text-lg leading-relaxed text-white/85">Informer le public sur l’actualité sportive, promouvoir les disciplines, valoriser les talents et contribuer à la visibilité du mouvement sportif ivoirien et africain.</p>
+                </article>
+                <article class="rounded-3xl bg-white p-7 ring-1 ring-ms-ligne">
+                    <h2 class="ms-titre text-4xl text-ms-bleu">Notre vision</h2>
+                    <p class="mt-3 text-lg leading-relaxed text-ms-navy/85">Devenir un média sportif de référence en Côte d’Ivoire puis en Afrique, reconnu pour la qualité de son information, la diversité de sa couverture et sa contribution à la promotion du sport.</p>
+                </article>
             </div>
-            <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+            <h2 class="ms-titre mt-16 text-4xl sm:text-5xl">Nos six piliers éditoriaux</h2>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ([
-                    ['Promouvoir', 'Le sport ivoirien', 'Couverture terrain, photos, actualités : Mondialito met la lumière sur les talents locaux.'],
-                    ['Organiser', 'Des compétitions structurées', 'Tirages transparents, classements automatiques, gestion rigoureuse. Une organisation sans favoritisme.'],
-                    ['Former', 'Les jeunes talents', 'Encadrement des sportifs, perfectionnement des pratiques, développement de clubs structurés.'],
-                    ['Digitaliser', 'Le sport local', 'Inscriptions en ligne, classements en temps réel, historique des compétitions : le sport à l’ère numérique.'],
-                    ['Créer', 'Des opportunités réelles', 'Visibilité, progression, emploi : le sport comme tremplin pour la jeunesse ivoirienne.'],
-                    ['Archiver', 'Les performances', 'Licences, palmarès, historique des résultats : chaque performance mérite d’être tracée et reconnue.'],
-                ] as [$verbe, $objet, $texte])
+                    ['Informer', 'Actualités, résultats, annonces et informations sportives.'],
+                    ['Analyser', 'Décryptages, commentaires, statistiques et opinions clairement identifiées.'],
+                    ['Couvrir', 'Reportages, événements, compétitions et conférences de presse.'],
+                    ['Valoriser', 'Portraits, interviews, parcours et performances des sportifs.'],
+                    ['Promouvoir', 'Mise en lumière des disciplines, clubs, associations et compétitions.'],
+                    ['Divertir', 'Formats vidéo, contenus interactifs, jeux et séquences sportives.'],
+                ] as [$verbe, $texte])
                     <article class="rounded-3xl bg-white p-6 ring-1 ring-ms-ligne">
-                        <h3><span class="ms-titre block text-4xl text-ms-bleu">{{ $verbe }}</span><span class="mt-1 block font-bold">{{ $objet }}</span></h3>
-                        <p class="mt-3 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
+                        <h3 class="ms-titre text-4xl text-ms-bleu">{{ $verbe }}</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
                     </article>
                 @endforeach
             </div>
@@ -94,16 +101,18 @@
         </div>
     </section>
 
-    {{-- Valeurs et disciplines --}}
+    {{-- Valeurs et domaines couverts --}}
     <section class="bg-white py-16 sm:py-24" aria-labelledby="t-valeurs">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
             <h2 id="t-valeurs" class="ms-titre text-5xl sm:text-6xl">Nos valeurs</h2>
-            <dl class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            <dl class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ([
-                    ['Transparence', 'Classements et tirages automatisés, sans intervention humaine.'],
-                    ['Inclusivité', 'Le sport accessible à tous les jeunes, quelle que soit leur origine.'],
-                    ['Innovation', 'Digitalisation complète des compétitions et du suivi sportif.'],
-                    ['Engagement', 'Le sport comme moteur de développement personnel et collectif.'],
+                    ['Passion', 'Le sport est au cœur de notre engagement.'],
+                    ['Crédibilité', 'Exactitude des informations et vérification des faits.'],
+                    ['Proximité', 'Proches des sportifs, des clubs, des associations et des communautés.'],
+                    ['Diversité', 'De la visibilité pour toutes les disciplines sportives.'],
+                    ['Engagement', 'Une contribution active à la promotion et au développement du sport.'],
+                    ['Excellence', 'La qualité dans nos contenus et dans notre travail.'],
                 ] as [$valeur, $texte])
                     <div class="border-t-4 border-ms-jaune pt-4">
                         <dt class="text-lg font-bold">{{ $valeur }}</dt>
@@ -113,12 +122,13 @@
             </dl>
 
             <div class="mt-14 rounded-3xl bg-ms-fond p-6 sm:p-8">
-                <h3 class="font-bold">Disciplines et formats couverts</h3>
+                <h3 class="font-bold">Une couverture omnisports</h3>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    @foreach (['Football', 'Basketball', 'Maracana', 'Tchinchin', 'Maramonde', 'Veteran League', 'KO Mondialito'] as $sport)
+                    @foreach (['Football', 'Football petit poteau (Tchintchin)', 'Basketball', 'Maracana', 'Athlétisme', 'Sport féminin', 'Handball', 'Volleyball', 'Sports de combat', 'Sport business'] as $sport)
                         <span class="rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-ms-ligne">{{ $sport }}</span>
                     @endforeach
                 </div>
+                <p class="mt-4 text-sm text-ms-gris">Nos compétitions : Mondialito, KO Mondialito et Veteran Ligue Mondialito.</p>
             </div>
         </div>
     </section>
@@ -128,7 +138,7 @@
         <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
             <h2 id="t-rejoindre" class="ms-titre text-5xl sm:text-6xl">Une place pour vous dans l’aventure</h2>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-ms-gris">
-                Président d’équipe, joueur, sponsor ou simple passionné : Mondialito Sports est ouvert à toutes celles et ceux qui croient au potentiel du sport ivoirien.
+                Sportif, club, organisateur, partenaire ou passionné : faites vivre le sport avec Mondialito Sports.
             </p>
             <div class="mt-8 flex flex-wrap justify-center gap-3">
                 <a href="{{ route('contact') }}" wire:navigate class="ms-focus inline-flex rounded-full bg-ms-bleu px-6 py-3 font-semibold text-white hover:bg-ms-navy">Nous contacter</a>

@@ -2,7 +2,7 @@
     Carte de match lisible sur téléphone : les deux équipes l'une sous l'autre, le score à droite
     (comme les applis de résultats). Vainqueur en gras, perdant atténué.
 --}}
-@props(['match', 'contexte' => true])
+@props(['match', 'contexte' => true, 'lien' => true])
 @php
     $s = $match->statut?->value ?? $match->statut;
     $joue = in_array($s, ['termine', 'encours']) && $match->score_domicile !== null;
@@ -12,7 +12,12 @@
     $etiquette = $match->poule?->nom ?? $match->phase?->nom;
     $date = $match->date_planifie;
 @endphp
-<article {{ $attributes->merge(['class' => 'ms-carte overflow-hidden '.($s === 'encours' ? 'ring-2 ring-ms-jaune border-transparent' : '')]) }}>
+<article {{ $attributes->merge(['class' => 'ms-carte group relative overflow-hidden '.($s === 'encours' ? 'ring-2 ring-ms-jaune border-transparent' : '')]) }}>
+    @if ($match->image)
+        <div class="aspect-[21/9] overflow-hidden bg-ms-navy">
+            <img src="{{ asset('storage/'.$match->image) }}" alt="" class="size-full object-cover" loading="lazy" decoding="async">
+        </div>
+    @endif
     @if ($contexte)
         <header class="flex items-center justify-between gap-3 border-b border-ms-ligne/70 px-4 py-2">
             <p class="truncate text-xs text-ms-gris">
@@ -49,5 +54,8 @@
                 @if ($match->terrain)<span class="block truncate sm:hidden">{{ $match->terrain }}</span>@endif
             </span>
         </footer>
+    @endif
+    @if ($lien && $match->tournoi_id)
+        <a href="{{ route('tournois.match', [$match->relationLoaded('tournoi') ? $match->tournoi->slug : \App\Models\Tournoi::slugDe($match->tournoi_id), $match->id]) }}" wire:navigate class="ms-focus absolute inset-0 rounded-[inherit]" aria-label="Détails du match {{ $dom?->nom ?? '?' }} – {{ $ext?->nom ?? '?' }}"></a>
     @endif
 </article>

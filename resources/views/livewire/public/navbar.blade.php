@@ -27,14 +27,16 @@
             @endforeach
         </nav>
 
-        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}" wire:navigate
+        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}"
             class="ms-focus hidden shrink-0 text-sm font-semibold text-white/80 hover:text-white lg:inline">
             {{ auth()->check() ? (auth()->user()->estAdmin() ? 'Administration' : 'Mon espace') : 'Se connecter' }}
         </a>
-        <a href="{{ route('tournoi.actif') }}" wire:navigate class="ms-focus hidden shrink-0 rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy transition hover:brightness-95 md:inline-flex">
-            @if ($enDirect)<span class="ms-direct-point mr-1.5 inline-block size-1.5 rounded-full bg-ms-direct align-middle" aria-hidden="true"></span>@endif
-            Tournoi actif
-        </a>
+        @if ($tournoiActif)
+            <a href="{{ route('tournois.show', $tournoiActif) }}" wire:navigate class="ms-focus hidden shrink-0 items-center rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy transition hover:brightness-95 md:inline-flex" title="{{ $tournoiActif->nom }}">
+                @if ($enDirect)<span class="ms-direct-point mr-1.5 inline-block size-1.5 rounded-full bg-ms-direct align-middle" aria-hidden="true"></span>@endif
+                Tournoi actif
+            </a>
+        @endif
 
         <button type="button" x-on:click="ouvert = ! ouvert" :aria-expanded="ouvert" aria-controls="menu-mobile"
             class="ms-focus -mr-2 grid size-11 place-items-center rounded-full md:hidden" aria-label="Menu">
@@ -54,8 +56,10 @@
                 @endif
             </a>
         @endforeach
-        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}" wire:navigate x-on:click="ouvert = false"
+        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}" x-on:click="ouvert = false"
             class="mt-1 flex rounded-xl px-3 py-3 text-base font-semibold text-white/80">{{ auth()->check() ? (auth()->user()->estAdmin() ? 'Administration' : 'Mon espace') : 'Se connecter' }}</a>
-        <a href="{{ route('tournoi.actif') }}" wire:navigate class="mt-3 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy">Tournoi actif</a>
+        @if ($tournoiActif)
+            <a href="{{ route('tournois.show', $tournoiActif) }}" wire:navigate class="mt-3 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy">Tournoi actif : {{ $tournoiActif->nom }}</a>
+        @endif
     </nav>
 </header>

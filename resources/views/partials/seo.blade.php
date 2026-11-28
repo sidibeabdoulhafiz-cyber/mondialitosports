@@ -1,6 +1,6 @@
 {{-- Référencement & aperçus de partage (WhatsApp, Facebook, X…) --}}
 @php
-    $seoTitre = filled($title ?? null) ? $title : \App\Support\Seo::SITE.' — Promotion du sport en Côte d’Ivoire';
+    $seoTitre = filled($title ?? null) ? $title : \App\Support\Seo::SITE.' — Le média qui fait vivre le sport';
     $seoDescription = \App\Support\Seo::description();
     $seoImage = \App\Support\Seo::image();
     $seoUrl = url()->current();

@@ -1,21 +1,5 @@
 <?php
 
-use App\Livewire\Admin\Actualites\GestionActualites;
-use App\Livewire\Admin\Carousel\GestionCarousel;
-use App\Livewire\Admin\Classements\ListeClassements;
-use App\Livewire\Admin\Croisements\CroisementLibre;
-use App\Livewire\Admin\Equipe\DetailEquipe;
-use App\Livewire\Admin\Equipe\ListeEquipes;
-use App\Livewire\Admin\Fixtures\DetailFixture;
-use App\Livewire\Admin\Fixtures\FeuilleMatch;
-use App\Livewire\Admin\Fixtures\ListeFixtures;
-use App\Livewire\Admin\Joueurs\DetailJoueur;
-use App\Livewire\Admin\Joueurs\ListeJoueurs;
-use App\Livewire\Admin\Phases\GestionPhases;
-use App\Livewire\Admin\Phases\ArbreCroisements;
-use App\Livewire\Admin\Poules\GestionPoules;
-use App\Livewire\Admin\Tournois\DetailTournoi;
-use App\Livewire\Admin\Tournois\ListeTournois;
 use App\Livewire\Public\Accueil;
 use App\Livewire\Public\Apropos;
 use App\Livewire\Public\Contact;
@@ -61,9 +45,13 @@ Route::get('/tournoi-actif/{rubrique?}', function (?string $rubrique = null) {
 Route::prefix('tournois/{tournoi:slug}')->group(function () {
     Route::get('/', Bienvenue::class)->name('tournois.show');
     Route::get('/matchs', Matchs::class)->name('tournois.matchs');
+    Route::get('/matchs/{fixture}', \App\Livewire\Tournoi\FicheMatch::class)->whereNumber('fixture')->name('tournois.match');
     Route::get('/classements', ClassementsPoule::class)->name('tournois.classements');
     Route::get('/phase-finale', PhaseFinale::class)->name('tournois.phase-finale');
     Route::get('/equipes', Equipes::class)->name('tournois.equipes');
+    Route::get('/billetterie', \App\Livewire\Tournoi\Billets::class)->name('tournois.billets');
+    Route::get('/votes', \App\Livewire\Tournoi\Votes::class)->name('tournois.votes');
+    Route::get('/licences', \App\Livewire\Tournoi\Licences::class)->name('tournois.licences');
     Route::get('/inscription', \App\Livewire\Tournoi\Inscription::class)->middleware(['auth', 'verified'])->name('tournois.inscription');
 });
 
@@ -99,7 +87,7 @@ Route::get('/annonce/{annonce}', function (\App\Models\Annonce $annonce) {
 // ══════════════════════════════════════════════════════
 Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
     return auth()->user()->estAdmin()
-        ? view('dashboard')
+        ? redirect('/admin')
         : redirect()->route('compte');
 })->name('dashboard');
 
@@ -115,61 +103,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // ══════════════════════════════════════════════════════
-// ESPACE ADMIN — réservé au rôle « admin »
-// (les noms de routes sont inchangés : les menus existants continuent de fonctionner)
+// ADMINISTRATION : le back-office Filament est sur /admin (app/Filament).
+// Seule la capture des justificatifs reste ici : stockée hors du dossier public, réservée aux administrateurs.
 // ══════════════════════════════════════════════════════
-Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(function () {
-
-    // Tournoi de travail (choisi dans le menu) : les pages Compétition s'ouvrent dessus
-    Route::get('/tournoi-courant/{tournoi}', function (\App\Models\Tournoi $tournoi) {
-        \App\Support\TournoiCourant::definir($tournoi->id);
-        $precedente = url()->previous();
-        $propre = preg_replace('/([?&])tournoi=\d+&?/', '$1', $precedente);
-
-        return redirect(rtrim($propre, '?&') ?: route('admin.tournois.detail', $tournoi));
-    })->name('admin.tournoi-courant');
-
-    // Tournois
-    Route::get('/tournois', ListeTournois::class)->name('admin.tournois.index');
-    Route::get('/tournois/{tournoi}', DetailTournoi::class)->name('admin.tournois.detail');
-
-    // Équipes
-    Route::get('/equipes', ListeEquipes::class)->name('admin.equipe.index');
-    Route::get('/equipe/{equipe}', DetailEquipe::class)->name('admin.equipe.detail');
-
-    // Joueurs
-    Route::get('/joueurs', ListeJoueurs::class)->name('admin.joueurs.index');
-    Route::get('/joueur/{joueur}', DetailJoueur::class)->name('admin.joueur.detail');
-
-    // Matchs
-    Route::get('/matchs', ListeFixtures::class)->name('admin.matchs.index');
-    Route::get('/match/{id}/feuille-match', FeuilleMatch::class)->name('admin.match.feuille-match');
-    Route::get('/match/{match}', DetailFixture::class)->name('admin.match.datail_match');
-
-    // Poules
-    Route::get('/poule', GestionPoules::class)->name('admin.poule.index');
-
-    // Classements
-    Route::get('/classements', ListeClassements::class)->name('admin.classements.index');
-
-    // Phases
-    Route::get('/phases', GestionPhases::class)->name('admin.phases.index');
-    Route::get('/phases/croisements', ArbreCroisements::class)->name('admin.phases.croisements');
-    Route::get('/croisements/{type}/{tournoi}', CroisementLibre::class)->name('admin.croisements.libre');
-
-    // Billetterie, votes, licences
-    Route::get('/billetterie', \App\Livewire\Admin\Billetterie\GestionBilletterie::class)->name('admin.billetterie');
-    Route::get('/votes', \App\Livewire\Admin\Votes\GestionVotes::class)->name('admin.votes');
-    Route::get('/licences', \App\Livewire\Admin\Licences\GestionLicences::class)->name('admin.licences');
-
-    // Contenus
-    Route::get('/actualites', GestionActualites::class)->name('admin.actualites.index');
-    Route::get('/carousel', GestionCarousel::class)->name('admin.carousel');
-    Route::get('/annonces', \App\Livewire\Admin\Annonces\GestionAnnonces::class)->name('admin.annonces');
-
-    // Paiements (justificatifs Wave)
-    Route::get('/paiements', \App\Livewire\Admin\Paiements\GestionPaiements::class)->name('admin.paiements');
-    Route::get('/paiements/{paiement}/capture', [\App\Http\Controllers\CaptureController::class, 'show'])->name('admin.paiements.capture');
-});
+Route::middleware(['auth', 'verified', 'admin'])
+    ->get('/justificatifs/{paiement}', [\App\Http\Controllers\CaptureController::class, 'show'])
+    ->name('admin.paiements.capture');
 
 require __DIR__ . '/settings.php';

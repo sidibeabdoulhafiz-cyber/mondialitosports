@@ -22,6 +22,8 @@ class Tournoi extends Model
         'organisateur',
         'parrain',
         'mis_en_avant',
+        'est_epingle',
+        'ordre_epingle',
         'logo',
         'photo1',
         'photo2',
@@ -42,6 +44,7 @@ class Tournoi extends Model
         'choix_derniere_equipe'      => ChoixDerniereEquipe::class,
         'est_mondialito' => 'boolean',
         'mis_en_avant' => 'boolean',
+        'est_epingle' => 'boolean',
         'date_debut'  => 'datetime',
         'date_fin'    => 'datetime',
     ];
@@ -62,6 +65,13 @@ class Tournoi extends Model
                 $slug = $base.'-'.$n++;
             }
             $t->slug = $slug;
+        });
+
+        // Un seul tournoi « mis en avant » à la fois
+        static::saved(function (Tournoi $t) {
+            if ($t->mis_en_avant && $t->wasChanged('mis_en_avant')) {
+                static::whereKeyNot($t->getKey())->where('mis_en_avant', true)->update(['mis_en_avant' => false]);
+            }
         });
     }
 
@@ -124,12 +134,7 @@ class Tournoi extends Model
 
     public function getStatutLabelAttribute(): string
     {
-        return match ($this->statut) {
-            StatutTournoi::Brouillon => 'Brouillon',
-            StatutTournoi::Ouvert    => 'Inscriptions ouvertes',
-            StatutTournoi::EnCours   => 'En cours',
-            StatutTournoi::Termine   => 'Terminé',
-        };
+        return $this->statut?->label() ?? '';
     }
     public function getTypesTournoiProperty()
     {
@@ -155,10 +160,30 @@ class Tournoi extends Model
         return $this->est_mondialito || blank($this->organisateur) ? 'Mondialito Sports' : $this->organisateur;
     }
 
-    /** Visible sur le site (les brouillons restent dans l'administration). */
+    /** Pages du tournoi visibles sur le site (brouillons et tournois annulés restent dans l'administration). */
     public function estPublic(): bool
     {
-        return $this->statut !== StatutTournoi::Brouillon;
+        return ! in_array($this->statut, [StatutTournoi::Brouillon, StatutTournoi::Annule], true);
+    }
+
+    /** Tournois dont les pages sont publiques. */
+    public function scopePublics($q)
+    {
+        return $q->whereNotIn('statut', ['brouillon', 'annule']);
+    }
+
+    /** Slug d'un tournoi par son id (mis en cache pour la requête : listes de matchs). */
+    public static function slugDe(int $id): ?string
+    {
+        static $cache = [];
+
+        return $cache[$id] ??= static::whereKey($id)->value('slug');
+    }
+
+    /** Image de couverture (bandeau de l'accueil, page du tournoi), à défaut le logo. */
+    public function getImageCouvertureAttribute(): ?string
+    {
+        return $this->photo_couverture ?: null;
     }
 
     /**
@@ -167,13 +192,10 @@ class Tournoi extends Model
      */
     public static function actif(): ?self
     {
-        $choisi = static::where('mis_en_avant', true)->where('statut', '!=', 'brouillon')->first();
-        if ($choisi) {
-            return $choisi;
-        }
-
-        return static::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
-            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
+        // Seul un tournoi « en cours » ou « inscriptions ouvertes » est actif : sinon, ni bouton ni mise en avant sur le site.
+        return static::whereIn('statut', ['en_cours', 'ouvert'])
+            ->orderByDesc('mis_en_avant')
+            ->orderByRaw("case statut when 'en_cours' then 0 else 1 end")
             ->latest('date_debut')
             ->first();
     }

@@ -16,6 +16,13 @@ class Navbar extends Component
 
     public function render()
     {
-        return view('livewire.tournoi.navbar');
+        $id = $this->tournoiActif?->id;
+
+        return view('livewire.tournoi.navbar', [
+            // Onglets supplémentaires, seulement s'il y a du contenu pour ce tournoi
+            'aBillets' => $id && \App\Models\OffreBillet::enVente()->where('tournoi_id', $id)->exists(),
+            'aVotes' => $id && \App\Models\Vote::publies()->where('tournoi_id', $id)->exists(),
+            'aLicences' => $id && \App\Models\Licence::where('tournoi_id', $id)->exists(),
+        ]);
     }
 }

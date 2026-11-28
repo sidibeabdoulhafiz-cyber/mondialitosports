@@ -16,9 +16,9 @@ class Matchs extends Component
 {
     public ?int $tournoiId = null;
 
-    /** tous | a_venir | termine — dans l'URL pour pouvoir partager une vue filtrée */
-    #[Url(except: 'tous')]
-    public string $filtre = 'tous';
+    /** a_venir | resultats — onglet affiché, dans l'URL pour pouvoir partager la vue */
+    #[Url(as: 'vue', except: '')]
+    public string $vue = '';
 
     /** Phase ou poule choisie : « p12 » (phase) ou « g7 » (poule de groupe) */
     #[Url(as: 'groupe', except: '')]
@@ -28,14 +28,14 @@ class Matchs extends Component
     {
         abort_unless($tournoi->estPublic() || auth()->user()?->estAdmin(), 404);
         $this->tournoiId = $tournoi->id;
-        if (! in_array($this->filtre, ['tous', 'a_venir', 'termine'], true)) {
-            $this->filtre = 'tous';
+        if (! in_array($this->vue, ['', 'a_venir', 'resultats'], true)) {
+            $this->vue = '';
         }
     }
 
-    public function filtrer(string $filtre): void
+    public function voir(string $vue): void
     {
-        $this->filtre = in_array($filtre, ['tous', 'a_venir', 'termine'], true) ? $filtre : 'tous';
+        $this->vue = in_array($vue, ['a_venir', 'resultats'], true) ? $vue : '';
     }
 
     public function choisirGroupe(string $groupe = ''): void
@@ -45,7 +45,6 @@ class Matchs extends Component
 
     public function toutAfficher(): void
     {
-        $this->filtre = 'tous';
         $this->groupe = '';
     }
 
@@ -59,7 +58,7 @@ class Matchs extends Component
         $type = $this->groupe[0] ?? null;
         $id = (int) substr($this->groupe, 1);
 
-        $base = fn () => Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])
+        $base = fn () => Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule', 'tournoi:id,slug'])
             ->where('tournoi_id', $this->tournoiId)
             ->when($type === 'p', fn ($q) => $q->where('phase_id', $id))
             ->when($type === 'g', fn ($q) => $q->where('poule_id', $id));
@@ -77,7 +76,10 @@ class Matchs extends Component
 
         $tournoi = Tournoi::find($this->tournoiId);
 
-        return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi'))
+        // Onglet par défaut : « À venir » s'il reste des matchs, sinon « Résultats »
+        $onglet = $this->vue ?: ($aVenir->isNotEmpty() ? 'a_venir' : 'resultats');
+
+        return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi', 'onglet'))
             ->title('Matchs et résultats — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

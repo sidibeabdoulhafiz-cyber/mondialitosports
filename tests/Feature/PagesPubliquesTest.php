@@ -21,19 +21,29 @@ test('le module tournoi affiche le match du moment, les buteurs et les classemen
         ->assertSee('Les 2 premiers de chaque poule sont qualifiés.');
 });
 
-test('la page Matchs sépare direct, à venir et résultats, et filtre par poule', function () {
+test('la page Matchs : direct en haut, onglets À venir / Résultats, filtre par poule, fiche d’un match', function () {
     $t = \App\Models\Tournoi::first();
-    $html = $this->get("/tournois/{$t->slug}/matchs")->assertOk()->getContent();
-    // Ordre : En direct, puis À venir, puis Résultats
-    expect(strpos($html, 'id="t-direct"'))->toBeLessThan(strpos($html, 'id="t-avenir"'))
-        ->and(strpos($html, 'id="t-avenir"'))->toBeLessThan(strpos($html, 'id="t-resultats"'))
-        ->and(substr_count($html, '<article'))->toBe(Fixture::where('tournoi_id', $t->id)->whereIn('statut', ['encours', 'planifie', 'reporte', 'termine'])->count());
-    $this->get("/tournois/{$t->slug}/matchs")->assertSee('Reporté');
+    $direct = Fixture::where('tournoi_id', $t->id)->where('statut', 'encours')->count();
+    $aVenir = Fixture::where('tournoi_id', $t->id)->whereIn('statut', ['planifie', 'reporte'])->count();
+    $joues = Fixture::where('tournoi_id', $t->id)->where('statut', 'termine')->count();
+
+    $html = $this->get("/tournois/{$t->slug}/matchs")->assertOk()->assertSee('Reporté')->getContent();
+    expect(strpos($html, 'id="t-direct"'))->toBeLessThan(strpos($html, 'role="tablist"'))
+        ->and(substr_count($html, '<article'))->toBe($direct + $aVenir);
+    $html = $this->get("/tournois/{$t->slug}/matchs?vue=resultats")->assertOk()->getContent();
+    expect(substr_count($html, '<article'))->toBe($direct + $joues);
 
     $poule = \App\Models\Poule::orderBy('nom')->first();
-    $c = Livewire::test(Matchs::class, ['tournoi' => $t])->call('choisirGroupe', 'g'.$poule->id);
-    expect(substr_count($c->html(), '<article'))->toBe(Fixture::where('poule_id', $poule->id)->count());
+    $c = Livewire::test(Matchs::class, ['tournoi' => $t])->call('voir', 'resultats')->call('choisirGroupe', 'g'.$poule->id);
+    expect(substr_count($c->html(), '<article'))->toBe(Fixture::where('poule_id', $poule->id)->whereIn('statut', ['termine', 'encours'])->count());
     $c->call('choisirGroupe', 'x; drop')->assertSet('groupe', '');
+
+    // Fiche d'un match, avec son image
+    $m = Fixture::where('tournoi_id', $t->id)->where('statut', 'termine')->first();
+    $m->update(['image' => 'matchs/affiche.jpg']);
+    $this->get("/tournois/{$t->slug}/matchs/{$m->id}")->assertOk()->assertSee('Faits du match')->assertSee('storage/matchs/affiche.jpg', false);
+    $autre = \App\Models\Tournoi::create(['nom' => 'Autre', 'description' => 'x', 'date_debut' => now(), 'date_fin' => now()->addDay(), 'max_equipe_poule' => 4, 'statut' => 'ouvert']);
+    $this->get("/tournois/{$autre->slug}/matchs/{$m->id}")->assertNotFound();
 });
 
 test('le tableau final montre les tours et le vainqueur de chaque duel', function () {
@@ -53,8 +63,75 @@ test('seules les équipes validées sont publiques', function () {
 test('l’accueil relie au tournoi en direct et le menu signale le match en cours', function () {
     \App\Models\Actualite::create(['titre' => 'Mbappé décisif en Ligue des champions', 'categorie' => 'Football', 'contenu' => 'Texte', 'est_publie' => true]);
     $this->get('/')->assertOk()
-        ->assertSee('Le tournoi en ce moment')->assertSee('aria-roledescription="carrousel"', false)->assertSee('Nos services')->assertSee('Mbappé décisif en Ligue des champions')
-        ->assertSee('(match en direct)', false);
+        ->assertSee('Tournoi en cours')->assertSee('Le média qui fait vivre le sport')->assertSee('Mbappé décisif en Ligue des champions')
+        ->assertSee('(match en direct)', false)
+        // Une actualité n'entre dans le carrousel que si l'administration l'a mise « à la une »
+        ->assertDontSee('aria-roledescription="carrousel"', false);
+    \App\Models\Actualite::where('titre', 'like', 'Mbappé%')->update(['a_la_une' => true]);
+    $this->get('/')->assertSee('aria-roledescription="carrousel"', false);
+});
+
+test('sans tournoi en cours ni ouvert : pas de bouton Tournoi actif, pas de bandeau, pas de scores sur l’accueil', function () {
+    \App\Models\Tournoi::whereIn('statut', ['en_cours', 'ouvert'])->update(['statut' => 'termine']);
+    $this->get('/')->assertOk()
+        ->assertDontSee('Tournoi actif')->assertDontSee('Tournoi en cours')->assertDontSee('Inscriptions ouvertes')
+        ->assertDontSee('Match en direct');
+    $this->get('/tournoi-actif')->assertRedirect(route('tournois'));
+});
+
+test('un tournoi aux inscriptions ouvertes est mis en avant avec son image et l’appel à s’inscrire', function () {
+    \App\Models\Tournoi::whereIn('statut', ['en_cours', 'ouvert'])->update(['statut' => 'termine']);
+    $t = \App\Models\Tournoi::create(['nom' => 'Mondialito 2027', 'description' => 'x', 'date_debut' => now()->addMonth(), 'date_fin' => now()->addMonth()->addDays(10),
+        'max_equipe' => 16, 'max_equipe_poule' => 4, 'statut' => 'ouvert', 'photo_couverture' => 'tournois/couverture.jpg']);
+    $this->get('/')->assertOk()->assertSee('Inscriptions ouvertes')->assertSee('Inscrire mon équipe')
+        ->assertSee('storage/tournois/couverture.jpg', false)->assertSee(route('tournois.show', $t), false);
+});
+
+test('page Tournois : compétitions épinglées toujours affichées, autres tournois dans une section à part', function () {
+    $ko = \App\Models\Tournoi::where('nom', 'KO Mondialito')->first();
+    $ko->update(['statut' => 'annule']);   // même annulée, une compétition épinglée reste présentée
+    $this->get('/tournois')->assertOk()->assertSee('Nos compétitions')->assertSee('KO Mondialito')
+        ->assertSee('Tournois organisés par Mondialito Sports')->assertSee('Challenge KOG');
+    $this->get('/tournois/'.$ko->slug)->assertNotFound();
+
+    \App\Models\Tournoi::where('est_epingle', false)->update(['statut' => 'brouillon']);
+    $this->get('/tournois')->assertDontSee('Tournois organisés par Mondialito Sports');
+});
+
+test('espace tournoi : retour au site, onglets billetterie / votes / licences seulement s’il y en a', function () {
+    $t = \App\Models\Tournoi::where('slug', 'mondialito-toumodi-2026')->first();
+    $this->get('/tournois/'.$t->slug)->assertOk()->assertSee('Retour au site')
+        ->assertDontSee(route('tournois.billets', $t), false)->assertDontSee(route('tournois.votes', $t), false);
+
+    \App\Models\OffreBillet::create(['tournoi_id' => $t->id, 'libelle' => 'Tribune', 'prix' => 500]);
+    \App\Models\Vote::create(['tournoi_id' => $t->id, 'titre' => 'Meilleur joueur', 'slug' => 'mj', 'est_publie' => true]);
+    \App\Models\Licence::genererPourTournoi($t);
+    $this->get('/tournois/'.$t->slug)->assertSee(route('tournois.billets', $t), false)
+        ->assertSee(route('tournois.votes', $t), false)->assertSee(route('tournois.licences', $t), false);
+    $this->get(route('tournois.billets', $t))->assertOk()->assertSee('Tribune');
+    $this->get(route('tournois.licences', $t))->assertOk()->assertSee('Valide');
+});
+
+test('les réseaux sociaux et le lien Wave se règlent dans l’administration (Paramètres)', function () {
+    \App\Support\Parametres::enregistrer(['reseau_instagram' => 'https://instagram.com/mondialito', 'wave_link' => 'https://pay.wave.com/m/M_ci_X/c/ci/']);
+    expect(config('mondialito.wave_link'))->toBe('https://pay.wave.com/m/M_ci_X/c/ci/')
+        ->and(\App\Support\Wave::lien(1000))->toBe('https://pay.wave.com/m/M_ci_X/c/ci/?amount=1000');
+    $t = \App\Models\Tournoi::where('slug', 'mondialito-toumodi-2026')->first();
+    $this->get('/tournois/'.$t->slug)->assertSee('aria-label="Mondialito Sports sur Instagram"', false);
+});
+
+test('page Paramètres du back-office : le lien Wave se colle, un réseau vidé disparaît du pied de page', function () {
+    $admin = \App\Models\User::where('role', 'admin')->first();
+    $this->actingAs($admin)->get('/admin/parametres')->assertOk()->assertSee('Lien de paiement Wave');
+
+    Livewire::actingAs($admin)->test(\App\Filament\Pages\Parametres::class)
+        ->fillForm(['wave_link' => 'pay.wave.com/m/sans-https'])->call('enregistrer')->assertHasFormErrors(['wave_link']);
+
+    Livewire::actingAs($admin)->test(\App\Filament\Pages\Parametres::class)
+        ->fillForm(['wave_link' => 'https://pay.wave.com/m/M_ci_Y/c/ci/?amount=100', 'reseau_facebook' => ''])
+        ->call('enregistrer')->assertHasNoFormErrors();
+    expect(\App\Support\Wave::lien(5000))->toBe('https://pay.wave.com/m/M_ci_Y/c/ci/?amount=5000');
+    $this->get('/')->assertDontSee('Mondialito Sports sur Facebook');
 });
 
 test('le formulaire de contact envoie vraiment le message, et bloque les robots', function () {
@@ -125,12 +202,7 @@ test('les annonces s’affichent selon l’emplacement et la période, et les cl
 test('l’administration des annonces et le tableau de bord sont réservés aux admins', function () {
     $admin = \App\Models\User::where('role', 'admin')->first();
     $this->actingAs($admin)->get('/admin/annonces')->assertOk();
-    $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Matchs joués')->assertSee('Mondialito Toumodi 2026');
-
-    $e = \App\Models\Equipe::first();
-    $e->update(['statut' => 'en_attente']);
-    \Livewire\Livewire::actingAs($admin)->test(\App\Livewire\Admin\Dashboard::class)->call('approuver', $e->id);
-    expect($e->fresh()->statut->value)->toBe('approuve');
+    $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Inscriptions à valider')->assertSee('Mondialito Toumodi 2026');
 
     $spectateur = \App\Models\User::factory()->create();
     $this->actingAs($spectateur)->get('/admin/annonces')->assertForbidden();
@@ -161,13 +233,15 @@ test('le tournoi actif est celui choisi dans l’administration', function () {
     $this->get('/tournoi-actif')->assertRedirect('/tournois/mondialito-toumodi-2026');
 
     $admin = \App\Models\User::where('role', 'admin')->first();
-    Livewire::actingAs($admin)->test(\App\Livewire\Admin\Tournois\ListeTournois::class)->call('mettreEnAvant', $kog->id);
+    Livewire::actingAs($admin)->test(\App\Filament\Resources\Tournois\Pages\ListTournois::class, ['activeTab' => 'tous'])
+        ->callAction(\Filament\Actions\Testing\TestAction::make('mettreEnAvant')->table($kog));
     expect(\App\Models\Tournoi::where('mis_en_avant', true)->count())->toBe(1);
     $this->get('/tournoi-actif')->assertRedirect('/tournois/challenge-kog');
 
     // Un brouillon ne peut pas devenir le tournoi actif
     $brouillon = \App\Models\Tournoi::create(['nom' => 'Brouillon', 'description' => 'x', 'date_debut' => now(), 'date_fin' => now()->addDay(), 'max_equipe_poule' => 4]);
-    Livewire::actingAs($admin)->test(\App\Livewire\Admin\Tournois\ListeTournois::class)->call('mettreEnAvant', $brouillon->id);
+    Livewire::actingAs($admin)->test(\App\Filament\Resources\Tournois\Pages\ListTournois::class, ['activeTab' => 'tous'])
+        ->assertActionHidden(\Filament\Actions\Testing\TestAction::make('mettreEnAvant')->table($brouillon));
     expect($brouillon->fresh()->mis_en_avant)->toBeFalse();
 });
 
@@ -175,7 +249,7 @@ test('la page À propos présente le fondateur et l\'organisation', function () 
     $this->get(route('apropos'))
         ->assertOk()
         ->assertSee('BAMBA Karim')
-        ->assertSee('Une idée, un terrain, une ambition.')
+        ->assertSee('Le média qui fait vivre le sport')->assertSee('Nos six piliers éditoriaux')
         ->assertSee('"founder"', false);
 });
 

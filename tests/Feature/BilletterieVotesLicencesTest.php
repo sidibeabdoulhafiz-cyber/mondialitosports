@@ -1,10 +1,6 @@
 <?php
 
 use App\Enums\StatutPaiement;
-use App\Livewire\Admin\Billetterie\GestionBilletterie;
-use App\Livewire\Admin\Licences\GestionLicences;
-use App\Livewire\Admin\Paiements\GestionPaiements;
-use App\Livewire\Admin\Votes\GestionVotes;
 use App\Livewire\Billetterie\Offre;
 use App\Livewire\Billets\Controle;
 use App\Livewire\Paiements\Suivi;
@@ -21,6 +17,13 @@ use App\Models\VoteParticipation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use App\Filament\Resources\Licences\Pages\ListLicences;
+use App\Filament\Resources\OffresBillets\Pages\ListOffresBillets;
+use App\Filament\Resources\Paiements\Pages\ViewPaiement;
+use App\Filament\Resources\Votes\Pages\CreateVote;
+use App\Filament\Resources\Votes\Pages\EditVote;
+use App\Filament\Resources\Votes\RelationManagers\CandidatsRelationManager;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -41,7 +44,7 @@ function payer($test, Paiement $p, string $transaction): void
         ->set('transaction_id', $transaction)->set('montant_declare', (string) $p->montant_attendu)
         ->set('capture', UploadedFile::fake()->image($transaction.'.png', 300 + strlen($transaction), 200))
         ->call('envoyer')->assertHasNoErrors();
-    Livewire::actingAs($test->admin)->test(GestionPaiements::class)->call('ouvrir', $p->id)->call('valider');
+    Livewire::actingAs($test->admin)->test(ViewPaiement::class, ['record' => $p->reference])->callAction('valider');
 }
 
 test('billetterie : commande, paiement Wave, billets émis seulement après validation admin', function () {
@@ -96,7 +99,7 @@ test('contrôle : un billet ne passe qu’une fois, et seulement par un agent', 
 
     // L'admin nomme un agent de contrôle
     $agent = User::factory()->create(['email' => 'agent@test.ci']);
-    Livewire::actingAs($this->admin)->test(GestionBilletterie::class)->set('agentEmail', 'agent@test.ci')->call('ajouterAgent')->assertHasNoErrors();
+    Livewire::actingAs($this->admin)->test(ListOffresBillets::class)->callAction('agents', data: ['email' => 'Agent@test.ci'])->assertHasNoActionErrors();
     $agent = $agent->fresh();
     expect($agent->peutControler())->toBeTrue();
     $this->actingAs($agent)->get('/admin/paiements')->assertForbidden(); // pas d'accès au reste de l'admin
@@ -145,25 +148,35 @@ test('vote clos ou non publié : impossible de voter', function () {
 });
 
 test('admin : création d’un vote, candidats, publication', function () {
-    Livewire::actingAs($this->admin)->test(GestionVotes::class)
-        ->call('nouvelle')->set('titre', 'Meilleur buteur 2026')->call('enregistrer')->assertHasNoErrors()
-        ->set('cNom', 'Koffi Yao')->call('ajouterCandidat')
-        ->set('cNom', 'Ibrahim Traoré')->call('ajouterCandidat');
+    $this->actingAs($this->admin);
+    Livewire::test(CreateVote::class)
+        ->fillForm(['titre' => 'Meilleur buteur 2026', 'prix_voix' => 0, 'max_voix_par_achat' => 50])
+        ->call('create')->assertHasNoFormErrors();
     $v = Vote::where('slug', 'meilleur-buteur-2026')->firstOrFail();
-    expect($v->est_publie)->toBeFalse()->and($v->candidats()->count())->toBe(2);
+    expect($v->est_publie)->toBeFalse();
 
-    Livewire::actingAs($this->admin)->test(GestionVotes::class)->call('publier', $v->id);
+    // Publier sans candidats : refusé
+    Livewire::test(EditVote::class, ['record' => $v->id])->callAction('publier');
+    expect($v->fresh()->est_publie)->toBeFalse();
+
+    foreach (['Koffi Yao', 'Ibrahim Traoré'] as $nom) {
+        Livewire::test(CandidatsRelationManager::class, ['ownerRecord' => $v, 'pageClass' => EditVote::class])
+            ->callAction(TestAction::make('create')->table(), data: ['nom' => $nom])->assertHasNoActionErrors();
+    }
+    expect($v->candidats()->count())->toBe(2);
+
+    Livewire::test(EditVote::class, ['record' => $v->id])->callAction('publier');
     expect($v->fresh()->est_publie)->toBeTrue();
     $this->get(route('votes'))->assertSee('Meilleur buteur 2026');
 });
 
 test('licences : génération pour les équipes inscrites et page de vérification', function () {
-    Livewire::actingAs($this->admin)->test(GestionLicences::class)->set('tournoi', $this->tournoi->id)->call('generer');
+    Livewire::actingAs($this->admin)->test(ListLicences::class)->callAction('generer', data: ['tournoi' => $this->tournoi->id]);
     $n = Licence::where('tournoi_id', $this->tournoi->id)->count();
     expect($n)->toBeGreaterThan(0);
 
     // Deuxième passage : rien en double
-    Livewire::actingAs($this->admin)->test(GestionLicences::class)->set('tournoi', $this->tournoi->id)->call('generer');
+    Livewire::actingAs($this->admin)->test(ListLicences::class)->callAction('generer', data: ['tournoi' => $this->tournoi->id]);
     expect(Licence::where('tournoi_id', $this->tournoi->id)->count())->toBe($n);
 
     $l = Licence::first();
@@ -184,8 +197,9 @@ test('les pages billetterie et votes figurent dans le plan du site', function ()
 });
 
 test('les écrans d’administration s’ouvrent et restent réservés aux administrateurs', function () {
-    foreach (['admin.billetterie', 'admin.votes', 'admin.licences'] as $r) {
-        $this->actingAs($this->admin)->get(route($r))->assertOk();
-        $this->actingAs($this->client)->get(route($r))->assertForbidden();
+    foreach (['/admin/billetterie', '/admin/billetterie/create', '/admin/votes', '/admin/votes/create', '/admin/licences', '/admin/paiements'] as $url) {
+        $this->actingAs($this->admin)->get($url)->assertOk();
+        $this->actingAs($this->client)->get($url)->assertForbidden();
     }
+    $this->actingAs($this->admin)->get('/admin/billetterie/'.$this->offre->id.'/edit')->assertOk()->assertSee('Commandes');
 });

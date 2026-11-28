@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Enums\TypeCroisementEliminatoire;
+use App\Filament\Resources\Fixtures\FixtureResource;
+use App\Filament\Support\ChoixTournoi;
+use App\Models\Croisement;
+use App\Models\Phase;
+use App\Models\Qualification;
+use App\Services\CroisementService;
+use App\Services\PhaseFinaleService;
+use App\Services\QualificationService;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
+use UnitEnum;
+
+/** Phases finales : qualifiés, croisements, matchs de chaque tour, vainqueurs et tour suivant jusqu'au champion. */
+class PhasesFinales extends Page
+{
+    use ChoixTournoi;
+
+    protected string $view = 'filament.pages.phases-finales';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsPointingIn;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Compétition';
+
+    protected static ?int $navigationSort = 7;
+
+    protected static ?string $navigationLabel = 'Phases finales';
+
+    protected static ?string $title = 'Phases finales';
+
+    protected ?string $subheading = '1. Qualifiés  2. Croisements  3. Matchs de chaque tour  4. Vainqueurs et tour suivant, jusqu’au champion.';
+
+    public array $meilleurs4e = [];
+
+    private function service(): PhaseFinaleService
+    {
+        return app(PhaseFinaleService::class);
+    }
+
+    private function chargerQualifies(): void
+    {
+        $r = (new QualificationService)->determinerQualifies($this->tournoi());
+        if (! $r['success']) {
+            if (($r['action'] ?? null) === 'admin_choisis') {
+                $this->meilleurs4e = $r['meilleurs_4e'] ?? [];
+                $this->mountAction('choisir4e');
+            } else {
+                Notification::make()->danger()->title($r['message'])->send();
+            }
+
+            return;
+        }
+        Notification::make()->success()->title($r['message'])->send();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $sans = fn () => ! $this->tournoiId;
+
+        return [
+            Action::make('qualifies')->label(fn () => Qualification::where('tournoi_id', $this->tournoiId)->exists() ? 'Actualiser les qualifiés' : 'Déterminer les qualifiés')
+                ->icon(Heroicon::OutlinedCheckBadge)->disabled($sans)
+                ->requiresConfirmation()->modalDescription('Les qualifiés sont calculés à partir du classement actuel des poules.')
+                ->action(function () {
+                    Qualification::where('tournoi_id', $this->tournoiId)->delete();
+                    $this->chargerQualifies();
+                }),
+            Action::make('croisements')->label('Générer les croisements')->icon(Heroicon::OutlinedSparkles)->color('primary')
+                ->disabled(fn () => ! $this->tournoiId || ! Qualification::where('tournoi_id', $this->tournoiId)->exists())
+                ->visible(fn () => ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->modalWidth('2xl')->modalSubmitActionLabel('Générer')
+                ->schema([
+                    Radio::make('type')->label('Méthode')->required()->live()->options([
+                        'poules' => '1er d’une poule contre 2e d’une autre poule',
+                        'classement' => 'Meilleur qualifié contre moins bon qualifié',
+                        'tirage' => 'Tirage au sort',
+                        'libre' => 'Libre : je compose les duels',
+                    ]),
+                    Repeater::make('paires')->label('Duels')->visible(fn (Get $get) => $get('type') === 'libre')
+                        ->schema([Grid::make(2)->schema([
+                            Select::make('a')->label('Équipe 1')->options(fn () => $this->optionsQualifies())->required()->distinct()->searchable(),
+                            Select::make('b')->label('Équipe 2')->options(fn () => $this->optionsQualifies())->required()->distinct()->different('a')->searchable(),
+                        ])])->addActionLabel('Ajouter un duel')->minItems(1)->defaultItems(1),
+                ])
+                ->action(function (array $data) {
+                    $type = ['poules' => TypeCroisementEliminatoire::Poule, 'classement' => TypeCroisementEliminatoire::Classement,
+                        'tirage' => TypeCroisementEliminatoire::Tirage, 'libre' => TypeCroisementEliminatoire::Libre][$data['type']];
+                    $paires = collect($data['paires'] ?? [])->map(fn ($p) => [(int) $p['a'], (int) $p['b']])->all();
+                    $r = (new CroisementService)->genererCroisements($this->tournoi(), $type, $paires);
+                    if (! ($r['success'] ?? false)) {
+                        Notification::make()->danger()->title($r['titre'] ?? 'Erreur')->body($r['message'] ?? '')->send();
+
+                        return;
+                    }
+                    if ($phase = $this->service()->dernierePhase($this->tournoi())) {
+                        $this->service()->creerMatchs($phase);
+                    }
+                    Notification::make()->success()->title($r['message'])->body('Les matchs sont créés : programmez leur date dans « Matchs et résultats ».')->send();
+                }),
+            Action::make('tourSuivant')->label('Tour suivant')->icon(Heroicon::OutlinedArrowPath)->color('success')
+                ->visible(fn () => Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->requiresConfirmation()->modalDescription('Les vainqueurs du dernier tour sont appariés dans l’ordre du tableau (1-2, 3-4…). Après la finale, le champion est enregistré.')
+                ->action(function () {
+                    if ($phase = $this->service()->dernierePhase($this->tournoi())) {
+                        $this->service()->determinerVainqueurs($phase);
+                    }
+                    [$ok, $message] = $this->service()->genererTourSuivant($this->tournoi());
+                    Notification::make()->{$ok ? 'success' : 'warning'}()->title($message)->send();
+                }),
+            Action::make('supprimer')->label('Supprimer la phase finale')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
+                ->visible(fn () => Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->requiresConfirmation()->modalDescription('Les tours éliminatoires, leurs croisements et leurs matchs sont supprimés. La phase de groupes est conservée.')
+                ->action(function () {
+                    DB::transaction(function () {
+                        $phases = Phase::where('tournoi_id', $this->tournoiId)->where('type', '!=', 'groupes')->pluck('id');
+                        Croisement::where('tournoi_id', $this->tournoiId)->delete();
+                        \App\Models\Fixture::whereIn('phase_id', $phases)->delete();
+                        Phase::whereIn('id', $phases)->delete();
+                    });
+                    Notification::make()->success()->title('Phase finale supprimée.')->send();
+                }),
+        ];
+    }
+
+    private function optionsQualifies(): array
+    {
+        return Qualification::where('tournoi_id', $this->tournoiId)->with('equipe')->get()->pluck('equipe.nom', 'equipe_id')->all();
+    }
+
+    public function choisir4eAction(): Action
+    {
+        return Action::make('choisir4e')->modalHeading('Départager les meilleurs suivants')
+            ->modalDescription('Plusieurs équipes sont à égalité pour la dernière place qualificative. Choisissez celle qui se qualifie.')
+            ->schema([Radio::make('equipe')->label('Équipe qualifiée')->required()
+                ->options(fn () => collect($this->meilleurs4e)->mapWithKeys(fn ($e) => [$e['equipe_id'] => $e['equipe_nom'].' ('.($e['poule']['nom'] ?? '').', '.($e['points'] ?? 0).' pts)'])->all())])
+            ->action(function (array $data) {
+                $choix = collect($this->meilleurs4e)->firstWhere('equipe_id', (int) $data['equipe']);
+                DB::transaction(function () use ($choix) {
+                    Qualification::where('tournoi_id', $this->tournoiId)->delete();
+                    foreach ((new QualificationService)->extraireQualifies($this->tournoi()) as $q) {
+                        Qualification::create(['tournoi_id' => $this->tournoiId, 'equipe_id' => $q['equipe_id'], 'poule_id' => $q['poule']['id'], 'type' => 'tirage', 'rang' => $q['rang'] ?? null]);
+                    }
+                    Qualification::create(['tournoi_id' => $this->tournoiId, 'equipe_id' => $choix['equipe_id'], 'poule_id' => $choix['poule']['id'], 'rang' => 4, 'type' => 'admin_choix']);
+                });
+                $this->meilleurs4e = [];
+                Notification::make()->success()->title($choix['equipe_nom'].' est qualifiée.')->send();
+            });
+    }
+
+    public function vainqueurAction(): Action
+    {
+        return Action::make('vainqueur')->label('Désigner le vainqueur')->size('sm')->link()
+            ->modalWidth('sm')->modalDescription('En cas d’égalité (tirs au but) ou pour corriger.')
+            ->schema(fn (array $arguments) => [Radio::make('equipe')->label('Vainqueur')->required()->options(function () use ($arguments) {
+                $c = Croisement::with(['equipe1', 'equipe2'])->find($arguments['duel'] ?? 0);
+
+                return $c ? [$c->equipe1_id => $c->equipe1?->nom, $c->equipe2_id => $c->equipe2?->nom] : [];
+            })])
+            ->action(function (array $data, array $arguments) {
+                $c = Croisement::where('tournoi_id', $this->tournoiId)->findOrFail((int) $arguments['duel']);
+                $this->service()->designerVainqueur($c, (int) $data['equipe']);
+                Notification::make()->success()->title('Vainqueur enregistré.')->send();
+            });
+    }
+
+    public function creerMatchsAction(): Action
+    {
+        return Action::make('creerMatchs')->label('Créer les matchs de ce tour')->size('sm')->icon(Heroicon::OutlinedCalendarDays)
+            ->action(function (array $arguments) {
+                $phase = Phase::where('tournoi_id', $this->tournoiId)->findOrFail((int) $arguments['phase']);
+                $n = $this->service()->creerMatchs($phase);
+                Notification::make()->success()->title($n.' match(s) créé(s).')->send();
+            });
+    }
+
+    protected function getViewData(): array
+    {
+        if (! $this->tournoiId) {
+            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null];
+        }
+        $t = $this->tournoi();
+        foreach (Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->get() as $p) {
+            $this->service()->determinerVainqueurs($p);   // vainqueurs à jour d'après les scores
+        }
+
+        return [
+            'qualifies' => Qualification::where('tournoi_id', $t->id)->with(['equipe', 'poule'])->get()->sortBy(fn ($q) => [$q->poule?->nom, $q->rang])->groupBy(fn ($q) => $q->poule?->nom ?? '—'),
+            'phases' => Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->orderBy('ordre')
+                ->with(['croisements' => fn ($q) => $q->orderBy('position_croisement')->with(['equipe1', 'equipe2', 'gagnant', 'fixture'])])->get(),
+            'champion' => $t->champion,
+            'urlMatch' => fn ($f) => FixtureResource::getUrl('feuille', ['record' => $f]),
+        ];
+    }
+}

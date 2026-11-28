@@ -2,7 +2,8 @@
 
 /*
 | Coordonnées publiques de Mondialito Sports (pied de page, page contact, données Google).
-| Modifiables dans le .env sans toucher au code. Un réseau laissé vide n'est pas affiché.
+| Valeurs par défaut (.env). L'administration (Paramètres) peut les remplacer sans toucher au serveur.
+| Un réseau laissé vide n'est pas affiché.
 */
 return [
     'telephone' => env('MONDIALITO_TELEPHONE', '05 45 19 83 76'),
@@ -24,5 +25,7 @@ return [
         'Facebook' => env('MONDIALITO_FACEBOOK', 'https://www.facebook.com/MondialitoToumodi'),
         'Instagram' => env('MONDIALITO_INSTAGRAM'),
         'TikTok' => env('MONDIALITO_TIKTOK'),
+        'YouTube' => env('MONDIALITO_YOUTUBE'),
+        'X' => env('MONDIALITO_X'),
     ],
 ];

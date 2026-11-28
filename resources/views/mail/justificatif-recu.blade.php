@@ -15,7 +15,7 @@
 
 Vérifiez la transaction dans votre application Wave Business, puis validez ou refusez.
 
-<x-mail::button :url="route('admin.paiements', ['statut' => 'en_verification'])">
+<x-mail::button :url="\App\Filament\Resources\Paiements\PaiementResource::getUrl('index')">
 Vérifier le paiement
 </x-mail::button>
 </x-mail::message>

@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         Schema::defaultStringLength(191);
+        \App\Support\Parametres::appliquer();   // réglages saisis dans l'administration (Wave, réseaux, contacts)
     }
 
     /**

@@ -15,8 +15,7 @@ class Seo
 {
     public const SITE = 'Mondialito Sports';
 
-    public const DESCRIPTION = 'Mondialito Sports : promotion du sport en Côte d’Ivoire. Actualités sportives, mise en valeur des talents, '
-        .'accompagnement de projets sportifs et organisation de tournois.';
+    public const DESCRIPTION = 'Mondialito Sports, le média qui fait vivre le sport : actualité sportive en Côte d’Ivoire, en Afrique et dans le monde, couverture des compétitions, portraits et valorisation des sportifs.';
 
     protected static ?string $description = null;
 
@@ -71,11 +70,12 @@ class Seo
     {
         return [[
             '@context' => 'https://schema.org',
-            '@type' => 'SportsOrganization',
+            '@type' => 'NewsMediaOrganization',
             'name' => static::SITE,
             'url' => url('/'),
             'logo' => asset('images/logo-noir.png'),
-            'description' => 'Structure de promotion du sport en Côte d’Ivoire : actualités, valorisation des talents, accompagnement de projets sportifs et organisation de tournois.',
+            'description' => 'Média sportif ivoirien omnisports : actualité, couverture des compétitions, valorisation des sportifs et organisation de compétitions (Mondialito, KO Mondialito, Veteran Ligue).',
+            'slogan' => 'Le média qui fait vivre le sport.',
             'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressCountry' => 'CI'],
             'sameAs' => array_values(array_filter(config('mondialito.reseaux', []))),
             'founder' => ['@type' => 'Person', 'name' => config('mondialito.fondateur.nom')],

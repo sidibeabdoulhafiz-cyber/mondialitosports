@@ -257,7 +257,22 @@ Changements :
 - Poules : chargées dès l’ouverture ; libellés clarifiés. Pagination en français.
 Tests : `tests/Feature/ErgonomieAdminTest.php` → **79/79**.
 
+### 29/11/2026 — Lot 12 : site public, vitesse, back-office Filament
+Demandes : plateforme de marque (« Le média qui fait vivre le sport »), tournoi actif conditionnel, Toumodi et villages, vitesse (pages chargées deux fois, police lente), statut « annulé » qui plantait, mode clair, feuilles de match, carrousel sur accord de l’admin, tournois épinglés, navigation du tournoi (Retour au site, Billetterie, Votes, Licences), lien Wave dans le back-office, réseaux sociaux en icônes, page Matchs simplifiée avec images, puis « Met le Backend en filament ».
+**Mises à jour** : Laravel 13.44, Livewire 4.4, Flux 2.22, Fortify 1.44, **Filament 5.12** ; `composer.json` fixe la plateforme PHP 8.3.6 (compatible LWS 8.3/8.4).
+**Vitesse** : un seul chargement par page (plus de redirection `/tournoi-actif` dans les liens, `wire:navigate` retiré vers les pages hors Livewire) ; polices DM Sans et Bebas Neue auto-hébergées en police variable, préchargées ; `.htaccess` : compression et cache long des fichiers compilés.
+**Site public** : bandeau de l’accueil = image du tournoi ouvert ou en cours (invitation à s’inscrire), rien sur les matchs sans tournoi actif ; carrousel = visuels admin + articles cochés « À la une » ; page Tournois : « Nos compétitions » (épinglées, toujours visibles) puis « Organisés par Mondialito Sports » (masquée si vide) ; espace tournoi : Retour au site, onglets Billetterie / Votes / Licences s’ils existent, fiche de match, images de match, pied de page avec réseaux ; À propos réécrit selon la plateforme de marque ; Toumodi + villages des sous-préfectures de Toumodi, Kokumbo, Kpouèbo, Angoda.
+**Back-office Filament (/admin)**, remplace l’ancien back-office (supprimé) :
+- Tableau de bord : chiffres réels (justificatifs, inscriptions, matchs du jour, paiements validés du mois) et étapes du tournoi en cours.
+- Compétition : Tournois (liste, formulaire en sections, vue d’ensemble en 6 étapes, actions de statut selon la situation, épinglage, tournoi actif, suppression protégée), Équipes (onglets, Inscrire avec alerte paiement, actions groupées), Joueurs (fiche avec buts, cartons, licence), Poules et tirage, Matchs et résultats (onglets, transitions de statut cohérentes), **Feuille de match** (boutons But / Carton par joueur, CSC, retrait, aucune minute inventée), Classements, Phases finales.
+- Ventes et licences : Paiements (onglet « À vérifier », capture du justificatif réservée aux admins sur `/justificatifs/{référence}`, Valider / Refuser avec motif), Billetterie (offres, commandes, annulation, agents de contrôle), Votes (candidats et résultats, publication refusée sous 2 candidats), Licences (création, suspension).
+- Site public : Actualités (éditeur, « À la une »), Carrousel (ordre par glisser-déposer), Annonces.
+- Réglages : **Paramètres** (lien Wave contrôlé + exemple au montant, contacts, réseaux, photo du fondateur), Utilisateurs (rôles uniquement ; impossible de changer son propre rôle ou de retirer le dernier admin), Villes et villages.
+- Couleurs de la marque (bleu #0C00FF en nuance principale), DM Sans locale, mode clair par défaut et mode sombre, accès : connecté + e-mail vérifié + administrateur.
+**Bugs corrigés en route** : un **contre son camp était compté pour l’équipe du buteur** (priorité de `xor` en PHP) ; erreurs du statut « annulé » ; widget « en direct » qui ne comptait rien (mauvais statut).
+Tests : anciens tests admin réécrits pour Filament (feuille de match, CSC, statut annulé, édition de tournoi, inscriptions, poules, phases finales, paiements, billetterie, votes, licences, Paramètres) → **86/86**.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
-2. À obtenir de l’utilisateur : lien marchand Wave, nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines), photo du fondateur.
+2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines), photo du fondateur.
 3. Pages légales (confidentialité, mentions) ; licences payantes si besoin (la table a déjà `est_gratuit`).

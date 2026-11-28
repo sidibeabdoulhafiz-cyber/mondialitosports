@@ -10,6 +10,9 @@
     if ($t?->statut?->value === 'ouvert') {
         $onglets[] = ['Inscription', route('tournois.inscription', $t), 'tournois.inscription'];
     }
+    if ($t && $aBillets) $onglets[] = ['Billetterie', route('tournois.billets', $t), 'tournois.billets'];
+    if ($t && $aVotes) $onglets[] = ['Votes', route('tournois.votes', $t), 'tournois.votes'];
+    if ($t && $aLicences) $onglets[] = ['Licences', route('tournois.licences', $t), 'tournois.licences'];
 @endphp
 <div>
     {{-- Bandeau de marque --}}
@@ -28,8 +31,9 @@
             @else
                 <span class="flex-1"></span>
             @endif
-            <a href="{{ route('tournois') }}" wire:navigate class="ms-focus hidden shrink-0 rounded-full px-3 py-1.5 text-sm text-white/80 ring-1 ring-white/25 hover:bg-white/10 hover:text-white sm:inline-flex">
-                Tous les tournois
+            <a href="{{ route('accueil') }}" wire:navigate class="ms-focus inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-white/85 ring-1 ring-white/25 hover:bg-white/10 hover:text-white" aria-label="Retour au site Mondialito Sports">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                <span class="hidden sm:inline">Retour au site</span><span class="sm:hidden">Site</span>
             </a>
         </div>
     </header>

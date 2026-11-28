@@ -1,3 +1,10 @@
+@if ($tournoi && $tournoi->photo_couverture)
+    {{-- Image de couverture du tournoi (réglée dans l'administration) --}}
+    <div class="relative h-44 overflow-hidden bg-ms-navy sm:h-64">
+        <img src="{{ asset('storage/'.$tournoi->photo_couverture) }}" alt="" class="size-full object-cover" fetchpriority="high" decoding="async">
+        <div class="absolute inset-0 bg-gradient-to-t from-ms-navy/70 to-transparent" aria-hidden="true"></div>
+    </div>
+@endif
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     @if (! $tournoi)
         <div class="ms-carte px-6 py-16 text-center">
@@ -34,7 +41,7 @@
                 <section aria-labelledby="titre-prochains">
                     <div class="mb-3 flex items-baseline justify-between gap-4">
                         <h2 id="titre-prochains" class="ms-titre text-3xl">À venir</h2>
-                        <a href="{{ route('tournois.matchs', [$tournoi, 'filtre' => 'a_venir']) }}" wire:navigate class="ms-lien text-sm">Tout le calendrier</a>
+                        <a href="{{ route('tournois.matchs', [$tournoi, 'vue' => 'a_venir']) }}" wire:navigate class="ms-lien text-sm">Tout le calendrier</a>
                     </div>
                     @forelse ($prochainsMatchs->reject(fn ($m) => $m->is($vedette)) as $m)
                         <x-ms.carte-match :match="$m" class="mb-3" />
@@ -46,7 +53,7 @@
                 <section aria-labelledby="titre-resultats">
                     <div class="mb-3 flex items-baseline justify-between gap-4">
                         <h2 id="titre-resultats" class="ms-titre text-3xl">Derniers résultats</h2>
-                        <a href="{{ route('tournois.matchs', [$tournoi, 'filtre' => 'termine']) }}" wire:navigate class="ms-lien text-sm">Tous les résultats</a>
+                        <a href="{{ route('tournois.matchs', [$tournoi, 'vue' => 'resultats']) }}" wire:navigate class="ms-lien text-sm">Tous les résultats</a>
                     </div>
                     @forelse ($derniersResultats->reject(fn ($m) => $m->is($vedette)) as $m)
                         <x-ms.carte-match :match="$m" class="mb-3" />

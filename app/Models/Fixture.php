@@ -8,9 +8,29 @@ use Illuminate\Database\Eloquent\Model;
 
 class Fixture extends Model
 {
+    /**
+     * Le classement de la poule suit toujours les résultats : il est recalculé dès qu'un match de poule
+     * change de statut ou de score (y compris un 0-0 passé à « terminé »), ou est supprimé.
+     */
+    protected static function booted(): void
+    {
+        $recalculer = function (Fixture $f) {
+            if ($f->poule_id && ($poule = Poule::find($f->poule_id))) {
+                (new \App\Services\ClassementService())->recalculer($poule);
+            }
+        };
+        static::saved(function (Fixture $f) use ($recalculer) {
+            if ($f->wasChanged(['statut', 'score_domicile', 'score_exterieur', 'poule_id']) || $f->wasRecentlyCreated) {
+                $recalculer($f);
+            }
+        });
+        static::deleted($recalculer);
+    }
+
     use changerStatut;
     protected $fillable = [
         'tournoi_id',
+        'image',
         'phase_id',
         'poule_id',
         'equipe_domicile_id',
