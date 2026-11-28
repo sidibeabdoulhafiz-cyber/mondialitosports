@@ -23,3 +23,19 @@ test('toutes les pages publiques s’affichent en mode debug, tournoi avec image
         expect($this->get($url)->status())->toBeLessThan(500);
     }
 });
+
+test('cartes de match : la phase et l’heure en tête, la finale proche en or avec compte à rebours', function () {
+    $this->seed();
+    $t = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
+    $finale = $t->fixtures()->whereHas('phase', fn ($q) => $q->where('type', 'finale'))->firstOrFail();
+    [$a, $b] = $t->equipes()->take(2)->pluck('id')->all();
+    $finale->update(['equipe_domicile_id' => $a, 'equipe_exterieur_id' => $b, 'date_planifie' => now()->addDays(2)->setTime(17, 0), 'statut' => 'planifie']);
+
+    expect($finale->fresh()->finaleProche())->toBeTrue()->and($finale->fresh()->compteARebours())->toBe('Dans 2 jours');
+    $this->get("/tournois/{$t->slug}/matchs")->assertOk()
+        ->assertSee('ms-or', false)->assertSee('Dans 2 jours')->assertSee('Finale')->assertSee('17:00');
+
+    // Finale lointaine : toujours bordée d'or, sans le fond doré
+    $finale->update(['date_planifie' => now()->addDays(20)]);
+    expect($finale->fresh()->finaleProche())->toBeFalse();
+});

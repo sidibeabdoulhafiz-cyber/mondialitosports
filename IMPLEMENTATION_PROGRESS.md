@@ -307,6 +307,12 @@ Tests : **107/107**.
 - Erreur 500 « Multiple root elements detected for component: [tournoi.bienvenue] » quand le tournoi a une image de couverture (Livewire ne le signale qu’avec APP_DEBUG=true, donc sur le PC) : la vue a maintenant un seul élément racine.
 - Les tests tournent désormais avec APP_DEBUG=true, et un test parcourt toutes les pages publiques avec un tournoi qui a une couverture et un logo. 109/109.
 
+### 29/11/2026 — Lot 19 : phases mises en valeur, finale dorée
+- Cartes de match : bandeau de tête avec la phase (Poule A · Phase de groupes ; Quarts, Demi-finales en bleu nuit ; 3e place en bronze ; Finale en or avec trophée) et l’heure en gros avec la date, pour tous les matchs (joués ou non). Pied : terrain et statut.
+- Finale : toujours bordée d’or ; dans les 7 jours (ou en cours), toute la carte passe en or avec « Aujourd’hui / Demain / Dans N jours » ; le vainqueur porte l’étiquette « Champion ».
+- Tableau d’affichage (direct, fiche de match) : phase en pastille (dorée pour la finale, cadre or), date et heure aussi sous le score.
+- `Fixture` : `typePhase()`, `niveauPhase()`, `libellesPhase()`, `finaleProche()`, `compteARebours()`. Tests : 110/110.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

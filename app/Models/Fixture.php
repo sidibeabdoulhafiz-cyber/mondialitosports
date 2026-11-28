@@ -97,6 +97,67 @@ class Fixture extends Model
     {
         return $this->belongsTo(Phase::class);
     }
+
+    /** Type de la phase (groupes, quart_finale, demi_finale, finale…). */
+    public function typePhase(): ?string
+    {
+        $t = $this->phase?->type;
+
+        return $t instanceof \BackedEnum ? $t->value : $t;
+    }
+
+    public function estFinale(): bool
+    {
+        return $this->typePhase() === 'finale';
+    }
+
+    /**
+     * Niveau d'affichage de la phase sur les cartes :
+     * « finale » (or), « medaille » (match pour la 3e place), « elimination » (tours à élimination directe), « groupes ».
+     */
+    public function niveauPhase(): string
+    {
+        return match ($this->typePhase()) {
+            'finale' => 'finale',
+            'troisieme_place' => 'medaille',
+            null, 'groupes' => 'groupes',
+            default => 'elimination',
+        };
+    }
+
+    /** Libellé principal (« Finale », « Demi-finales », « Poule A ») et précision éventuelle. */
+    public function libellesPhase(): array
+    {
+        if ($this->poule) {
+            return [$this->poule->nom, $this->phase?->nom ?? 'Phase de groupes'];
+        }
+
+        return [$this->phase?->nom ?? 'Match', null];
+    }
+
+    /** Finale à venir dans les 7 jours (ou en cours) : carte dorée et compte à rebours. */
+    public function finaleProche(): bool
+    {
+        $s = $this->statut?->value ?? $this->statut;
+
+        return $this->estFinale() && ($s === 'encours' || ($s === 'planifie' && $this->date_planifie
+            && $this->date_planifie->between(now()->subHours(3), now()->addDays(7))));
+    }
+
+    /** « Aujourd’hui », « Demain », « Dans 3 jours » pour la finale proche. */
+    public function compteARebours(): ?string
+    {
+        if (! $this->date_planifie) {
+            return null;
+        }
+        $jours = (int) now()->startOfDay()->diffInDays($this->date_planifie->copy()->startOfDay(), false);
+
+        return match (true) {
+            $jours <= 0 => 'Aujourd’hui',
+            $jours === 1 => 'Demain',
+            default => 'Dans '.$jours.' jours',
+        };
+    }
     public function poule()
     {
         return $this->belongsTo(Poule::class);

@@ -101,6 +101,10 @@ select:focus[data-flux-control] {
     .ms-lien:hover { text-decoration: underline; }
     .ms-focus:focus-visible, .ms-carte a:focus-visible { outline: 2px solid var(--color-ms-bleu); outline-offset: 2px; }
     .ms-score { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+    /* Finale : carte dorée */
+    .ms-or { background: linear-gradient(135deg, #FFF6D1 0%, #F6DC7A 45%, #E2B53C 100%); color: var(--color-ms-navy); }
+    .ms-or-fonce { background: linear-gradient(135deg, #E9C55A 0%, #C9971F 100%); color: var(--color-ms-navy); }
+    .ms-bord-or { border-color: #D9AE3A; }
     .ms-defile { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .ms-defile::-webkit-scrollbar { display: none; }
 }
