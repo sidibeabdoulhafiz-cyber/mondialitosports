@@ -44,6 +44,8 @@ class ListeActualites extends Component
             ->distinct()
             ->pluck('categorie');
 
+        \App\Support\Seo::page('Toutes les actualités du football local et des tournois Mondialito Sports : résultats, annonces, coulisses et temps forts.');
+
         return view('livewire.public.liste-actualites', [
             'actualites' => $actualites,
             'categories' => $categories,

@@ -5,9 +5,13 @@
          Hero article
     ══════════════════════ --}}
     <div class="relative overflow-hidden" style="height: clamp(280px, 45vh, 480px);">
+        @if ($actualite->image)
         <img src="{{ asset('storage/' . $actualite->image) }}"
              alt="{{ $actualite->titre }}"
              class="w-full h-full object-cover">
+        @else
+        <div class="w-full h-full" style="background: linear-gradient(135deg, var(--bleu), var(--navy));"></div>
+        @endif
         <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,10,103,0.3) 0%, rgba(0,10,103,0.88) 100%);"></div>
 
         <div class="absolute bottom-0 left-0 right-0 pb-8 pt-16">
@@ -42,6 +46,10 @@
                         {{ $actualite->auteur }}
                     </span>
                     @endif
+                </div>
+
+                <div class="mt-6">
+                    <x-partage theme="sombre" :titre="$actualite->titre" texte="À lire sur Mondialito Sports" />
                 </div>
             </div>
         </div>
@@ -90,17 +98,7 @@
                         </svg>
                         Retour aux actualités
                     </a>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-gray-400">Partager :</span>
-                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(request()->url()) }}"
-                           target="_blank" rel="noopener"
-                           class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110 text-white text-sm"
-                           style="background: #1877F2;" aria-label="Partager sur Facebook">f</a>
-                        <a href="https://twitter.com/intent/tweet?url={{ urlencode(request()->url()) }}&text={{ urlencode($actualite->titre) }}"
-                           target="_blank" rel="noopener"
-                           class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110 text-white text-xs font-bold"
-                           style="background: #000000;" aria-label="Partager sur X">𝕏</a>
-                    </div>
+                    <x-partage :titre="$actualite->titre" texte="À lire sur Mondialito Sports" />
                 </div>
             </article>
 
@@ -114,7 +112,7 @@
 
                     <div class="space-y-4">
                         @foreach($autresActualites as $autre)
-                        <a wire:navigate href="{{ route('actualite', $autre->slug) }}"
+                        <a wire:navigate href="{{ route('actualites.show', $autre->slug) }}"
                            class="group flex gap-3 p-3 rounded-xl border border-gray-100 hover:border-blue-100 hover:bg-blue-50/30 transition-all">
                             <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
                                 <img src="{{ asset('storage/' . $autre->image) }}"
@@ -144,11 +142,11 @@
                             <p class="font-display text-2xl tracking-wide text-white leading-tight mb-2">
                                 Rejoignez le Mondialito
                             </p>
-                            <p class="text-sm text-slate-300 mb-4">Inscriptions ouvertes pour la 9e édition.</p>
-                            <a wire:navigate href="{{ route('tournoi.inscription') }}"
+                            <p class="text-sm text-slate-300 mb-4">Vous souhaitez inscrire votre équipe au prochain tournoi ? Écrivez-nous.</p>
+                            <a wire:navigate href="{{ route('contact') }}"
                                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all hover:scale-105"
                                style="background: var(--jaune); color: var(--navy);">
-                                S'inscrire maintenant
+                                Inscrire mon équipe
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                             </a>
                         </div>

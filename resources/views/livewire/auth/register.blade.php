@@ -30,6 +30,17 @@
                 placeholder="email@example.com"
             />
 
+            <!-- Téléphone (facultatif) -->
+            <flux:input
+                name="telephone"
+                label="Téléphone (facultatif)"
+                :value="old('telephone')"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="07 00 00 00 00"
+            />
+
             <!-- Password -->
             <flux:input
                 name="password"

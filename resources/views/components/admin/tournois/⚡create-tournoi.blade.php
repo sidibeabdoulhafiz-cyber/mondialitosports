@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
 use Livewire\TemporaryUploadedFile;
 use Livewire\Attributes\On;
-use App\services\TypeCroisementService;
-use App\services\TournoiService;
+use App\Services\TypeCroisementService;
+use App\Services\TournoiService;
 
 
 new class extends Component {

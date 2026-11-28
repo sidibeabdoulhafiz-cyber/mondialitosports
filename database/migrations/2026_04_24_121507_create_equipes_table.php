@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('equipes', function (Blueprint $table) {
             $table->id();
              $table->foreignId('tournoi_id')->constrained()->cascadeOnDelete();
-             $table->foreignId('ville_id')->constrained('villes')->cascadeOnDelete();
+             $table->foreignId('ville_id')->nullable()->constrained('villes')->nullOnDelete();
             $table->foreignId('poule_id')->nullable()->constrained('poules')->nullOnDelete();
             // Le président est un utilisateur Laravel
-            $table->foreignId('president_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('president_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('nom');          // Nom de l'équipe
             $table->string('logo')->nullable();
             $table->enum('statut', ['en_attente', 'approuve', 'rejete'])->default('en_attente');

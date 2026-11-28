@@ -17,8 +17,8 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('numero_ticket')->unique();
             $table->decimal('prix', 10, 2);
-            $table->enum('type', ['standard', 'vip'])->default('standard');
-            $table->enum('statut', ['en_attente', 'paye', 'used', 'annule'])->default('en_attente');
+            $table->string('type')->default('tribune');
+            $table->enum('statut', ['reserve', 'paye', 'utilise', 'annule', 'expire'])->default('reserve');
             $table->string('qr_code')->nullable();
             
             $table->timestamps();

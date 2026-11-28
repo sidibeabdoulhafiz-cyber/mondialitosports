@@ -6,7 +6,7 @@ use App\Models\Actualite;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
-#[Layout('components.layouts.public')]
+#[Layout('layouts.public')]
 
 class DetailActualite extends Component
 {
@@ -27,14 +27,21 @@ class DetailActualite extends Component
             ->take(3)
             ->get();
 
+        $a = $this->actualite;
+        \App\Support\Seo::page($a->contenu, $a->image, 'article');
+        \App\Support\Seo::jsonLd([
+            '@type' => 'NewsArticle',
+            'headline' => \Illuminate\Support\Str::limit($a->titre, 110),
+            'image' => [\App\Support\Seo::image()],
+            'datePublished' => $a->published_at?->toAtomString(),
+            'dateModified' => $a->updated_at?->toAtomString(),
+            'publisher' => ['@type' => 'Organization', 'name' => 'Mondialito Sports', 'logo' => ['@type' => 'ImageObject', 'url' => asset('images/logo-noir.png')]],
+            'mainEntityOfPage' => route('actualites.show', $a->slug),
+        ]);
+
         return view('livewire.public.detail-actualite', [
             'autresActualites' => $autresActualites,
-        ]);
+        ])->title($a->titre.' — Mondialito Sports');
     }
 
-    // Titre dynamique — appelé automatiquement par Livewire 3
-    public function getTitle(): string
-    {
-        return $this->actualite->titre . ' — Mondialito Sports';
-    }
 }

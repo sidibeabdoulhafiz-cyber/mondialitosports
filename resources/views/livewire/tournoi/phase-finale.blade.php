@@ -15,6 +15,9 @@
             <h1 class="font-display text-5xl sm:text-6xl leading-none tracking-wide text-white">
                Phase Finale
             </h1>
+            <div class="mt-5">
+                <x-partage theme="sombre" :titre="'Phase finale — '.$tournoi->nom" texte="Le tableau des phases finales" />
+            </div>
         </div>
     </div>
 

@@ -17,6 +17,12 @@ class Poule extends Model
         return $this->hasMany(Classement::class);
     }
 
+    public function tournoi()
+    {
+        return $this->belongsTo(Tournoi::class);
+    }
+
+    /** @deprecated ancien nom (faute de frappe), conservé pour compatibilité */
     public function tounoi()
     {
         return $this->belongsTo(Tournoi::class);

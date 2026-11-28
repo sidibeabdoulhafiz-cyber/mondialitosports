@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('nom',50);
             $table->string('prenom',100);
-            $table->string('photo');
-            $table->string('telephone');
+            $table->string('photo')->nullable();
+            $table->string('telephone')->nullable();
             $table->boolean('est_actif')->default(true);
             $table->timestamps();
         });

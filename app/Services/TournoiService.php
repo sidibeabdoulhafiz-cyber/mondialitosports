@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\StatutFixture;
 use App\Enums\StatutTournoi;
 use App\Models\Tournoi;
 
@@ -73,7 +74,7 @@ class TournoiService
         Tournoi $tournoi
     ): bool {
         $matchJoue = $tournoi->fixtures()
-            ->where('termine', true)
+            ->where('statut', StatutFixture::Terminer->value)
             ->exists();
 
         return !$matchJoue;
@@ -86,11 +87,11 @@ class TournoiService
         Tournoi $tournoi
     ): bool {
         $matchsTermines = $tournoi->fixtures()
-            ->where('termine', true)
+            ->where('statut', StatutFixture::Terminer->value)
             ->exists();
 
         $matchsRestants = $tournoi->fixtures()
-            ->where('termine', false)
+            ->where('statut', '!=', StatutFixture::Terminer->value)
             ->exists();
 
         return
@@ -111,7 +112,7 @@ class TournoiService
 
         // plus aucun match en attente
         return $tournoi->fixtures()
-            ->where('termine', false)
+            ->where('statut', '!=', StatutFixture::Terminer->value)
             ->doesntExist();
     }
 
@@ -122,7 +123,7 @@ class TournoiService
         Tournoi $tournoi,
         StatutTournoi $nouveauStatut
     ): void {
-        if ($tournoi->statut->value === $nouveauStatut) {
+        if ($tournoi->statut === $nouveauStatut) {
             return;
         }
 

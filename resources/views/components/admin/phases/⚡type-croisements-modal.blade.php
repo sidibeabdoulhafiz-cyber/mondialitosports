@@ -61,7 +61,7 @@ new class extends Component {
         }
 
         // Appele du  service CroisementsService
-        $resultat = new CroisementService()->genererCroisements($this->tournoiSelectionne, $this->typeSelectionne);
+        $resultat = (new CroisementService())->genererCroisements($this->tournoiSelectionne, $this->typeSelectionne);
         if (!$resultat['success']) {
             return Flux::toast(heading: $resultat['titre'], text: $resultat['message'], variant: 'danger');
         }

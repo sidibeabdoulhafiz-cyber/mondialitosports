@@ -19,8 +19,10 @@
 
         {{-- photo terrain --}}
 
-        <img src="{{ asset('storage/' . $tournoi?->logo) }}" alt="Ambiance Mondialito"
-            class="absolute inset-0 w-full h-full object-cover opacity-25">
+        @if ($tournoi?->photo_couverture || $tournoi?->logo)
+            <img src="{{ asset('storage/' . ($tournoi->photo_couverture ?: $tournoi->logo)) }}" alt=""
+                class="absolute inset-0 w-full h-full object-cover opacity-25" fetchpriority="high">
+        @endif
         <div class="absolute inset-0"
             style="background: linear-gradient(to bottom, rgba(0, 19, 189, 0.616), var(--navy));"></div>
 
@@ -44,7 +46,7 @@
             {{-- Titre principal --}}
             <h1 class="font-display leading-none text-white mb-6"
                 style="font-size: clamp(2rem, 7vw, 9rem); letter-spacing: 0.02em;">
-                {{ $tournoi->nom }}
+                {{ $tournoi?->nom ?? 'Tournoi Mondialito' }}
             </h1>
 
             {{-- Sous-titre date --}}
@@ -61,8 +63,13 @@
             {{-- Description courte --}}
             <p class="text-lg sm:text-xl max-w-xl mx-auto leading-relaxed mb-12" style="color: rgba(255,255,255,0.5);">
                 Des équipes. Un terrain. Une seule ambition.
-                Bienvenue dans la plus grande compétition sportive organisée a Toumodi.
+                Bienvenue dans la plus grande compétition sportive organisée à Toumodi.
             </p>
+
+            <div class="mb-12 -mt-6 flex justify-center">
+                <x-partage theme="sombre" :url="route('tournoi.accueil')" :titre="$tournoi?->nom ?? 'Tournoi Mondialito'"
+                    texte="Suivez le tournoi en direct : matchs, résultats et classements" libelle="Partager le tournoi" />
+            </div>
 
             {{-- Chiffres rapides --}}
             @if ($tournoi)
@@ -290,8 +297,7 @@
                             style="background: var(--jaune); color: var(--navy);">
                             Voir les matchs
                         </a>
-                        {{-- {{ route('classements') }} --}}
-                        <a wire:navigate href=""
+                        <a wire:navigate href="{{ route('tournoi.classements') }}"
                             class="px-6 py-3 rounded-xl font-semibold text-sm border transition-all hover:bg-white/05"
                             style="border-color: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7);">
                             Classements

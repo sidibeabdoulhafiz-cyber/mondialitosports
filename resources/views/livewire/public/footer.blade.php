@@ -44,8 +44,7 @@
                 <ul class="space-y-2.5">
                     @foreach (['Mondialito', 'KO Mondialito', 'Veteran League'] as $t)
                         <li>
-                            {{-- {{ route('tournoi.accueil') }} --}}
-                            <a wire:navigate href=""
+                            <a wire:navigate href="{{ route('tournoi.accueil') }}"
                                 class="text-sm text-slate-300 hover:text-white transition-colors">
                                 {{ $t }}
                             </a>
@@ -59,10 +58,9 @@
                 <h3 class="text-xs font-semibold tracking-[0.2em] uppercase mb-4" style="color: var(--jaune);">
                     Navigation</h3>
                 <ul class="space-y-2.5">
-                    @foreach ([['Accueil', 'accueil'], ['Actualités', 'actualites'], ['À Propos', 'a-propos']] as [$label, $route])
+                    @foreach ([['Accueil', 'accueil'], ['Actualités', 'actualites'], ['À propos', 'apropos'], ['Contact', 'contact']] as [$label, $route])
                         <li>
-                            {{-- {{ route($route) }} --}}
-                            <a wire:navigate href=""
+                            <a wire:navigate href="{{ route($route) }}"
                                 class="text-sm text-slate-300 hover:text-white transition-colors">
                                 {{ $label }}
                             </a>
@@ -93,8 +91,7 @@
                         <span class="text-sm text-slate-300">mondialitosports@gmail.com</span>
                     </li>
                     <li class="mt-4">
-                        {{-- {{ route('tournoi.inscription') }} --}}
-                        <a wire:navigate href=""
+                        <a wire:navigate href="{{ route('contact') }}"
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:scale-105"
                             style="background: var(--jaune); color: var(--navy);">
                             S'inscrire au tournoi

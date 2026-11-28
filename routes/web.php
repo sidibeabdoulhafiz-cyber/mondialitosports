@@ -21,6 +21,7 @@ use App\Livewire\Public\Apropos;
 use App\Livewire\Public\Contact;
 use App\Livewire\Public\DetailActualite;
 use App\Livewire\Public\ListeActualites;
+use App\Http\Controllers\SeoController;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Tournoi\{Bienvenue, Matchs, Equipes, ClassementsPoule, PhaseFinale};
 
@@ -34,7 +35,7 @@ Route::get('/', Accueil::class)->name('accueil');
 Route::get('/actualites', ListeActualites::class)->name('actualites');
 Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show');
 Route::get('/a-propos', Apropos::class)->name('apropos');
-Route::get('/contact', Contact::class)->name('contact');;
+Route::get('/contact', Contact::class)->name('contact');
 
 //-----------------------------
 //TOURNOI
@@ -48,65 +49,58 @@ Route::prefix('tournoi')->group(function () {
     Route::get('/{tournoi}/phase-finale', PhaseFinale::class)->name('tournois.phase-finale');
 });
 // ══════════════════════════════════════════════════════
-// AUTH (Breeze)
+// SEO & PARTAGE
 // ══════════════════════════════════════════════════════
-// Route::view('/', 'welcome')->name('home');
-
-Route::middleware(['auth', 'verified'])->group(function () {
-Route::view('dashboard', 'dashboard')->name('dashboard');
-});
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
 // ══════════════════════════════════════════════════════
-// ESPACE ADMIN (auth requis)
+// APRÈS CONNEXION
+// Les administrateurs vont au tableau de bord ; les autres comptes reviennent sur le site.
 // ══════════════════════════════════════════════════════
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
+    return auth()->user()->estAdmin()
+        ? view('dashboard')
+        : redirect()->route('accueil');
+})->name('dashboard');
+
+// ══════════════════════════════════════════════════════
+// ESPACE ADMIN — réservé au rôle « admin »
+// (les noms de routes sont inchangés : les menus existants continuent de fonctionner)
+// ══════════════════════════════════════════════════════
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(function () {
 
     // Tournois
-    Route::get('/tournois', ListeTournois::class)
-        ->name('admin.tournois.index');
-    Route::get('/tournois/{tournoi}', DetailTournoi::class)
-        ->name('admin.tournois.detail');
+    Route::get('/tournois', ListeTournois::class)->name('admin.tournois.index');
+    Route::get('/tournois/{tournoi}', DetailTournoi::class)->name('admin.tournois.detail');
 
     // Équipes
-    Route::get('/equipes', ListeEquipes::class)
-        ->name('admin.equipe.index');
-    Route::get('/admin/equipe/{equipe}', DetailEquipe::class)
-        ->name('admin.equipe.detail');
+    Route::get('/equipes', ListeEquipes::class)->name('admin.equipe.index');
+    Route::get('/equipe/{equipe}', DetailEquipe::class)->name('admin.equipe.detail');
 
     // Joueurs
-    Route::get('/joueurs', ListeJoueurs::class)
-        ->name('admin.joueurs.index');
-    Route::get('/admin/joueur/{joueur}', DetailJoueur::class)
-        ->name('admin.joueur.detail');
+    Route::get('/joueurs', ListeJoueurs::class)->name('admin.joueurs.index');
+    Route::get('/joueur/{joueur}', DetailJoueur::class)->name('admin.joueur.detail');
 
     // Matchs
-    Route::get('/matchs', ListeFixtures::class)
-        ->name('admin.matchs.index');
-    Route::get('/admin/match/{id}/feuille-match', FeuilleMatch::class)
-        ->name('admin.match.feuille-match');
-    Route::get('/admin/match/{match}', DetailFixture::class)
-        ->name('admin.match.datail_match');
+    Route::get('/matchs', ListeFixtures::class)->name('admin.matchs.index');
+    Route::get('/match/{id}/feuille-match', FeuilleMatch::class)->name('admin.match.feuille-match');
+    Route::get('/match/{match}', DetailFixture::class)->name('admin.match.datail_match');
 
     // Poules
-    Route::get('/admin/poule', GestionPoules::class)
-        ->name('admin.poule.index');
+    Route::get('/poule', GestionPoules::class)->name('admin.poule.index');
 
-    // Classements admin
-    Route::get('/admin/classements', ListeClassements::class)
-        ->name('admin.classements.index');
+    // Classements
+    Route::get('/classements', ListeClassements::class)->name('admin.classements.index');
 
     // Phases
-    Route::get('/admin/phases', GestionPhases::class)
-        ->name('admin.phases.index');
-    Route::get('/admin/phases/croisements', ArbreCroisements::class)
-        ->name('admin.phases.croisements');
-    Route::get('/admin/croisements/{type}/{tournoi}', CroisementLibre::class)
-        ->name('admin.croisements.libre');
-    // Actualites
-    Route::get('/admin/actualites', GestionActualites::class)
-        ->name('admin.actualites.index');
-    // Carousels
-    Route::get('/admin/carousel', GestionCarousel::class)->name('admin.carousel');
+    Route::get('/phases', GestionPhases::class)->name('admin.phases.index');
+    Route::get('/phases/croisements', ArbreCroisements::class)->name('admin.phases.croisements');
+    Route::get('/croisements/{type}/{tournoi}', CroisementLibre::class)->name('admin.croisements.libre');
+
+    // Contenus
+    Route::get('/actualites', GestionActualites::class)->name('admin.actualites.index');
+    Route::get('/carousel', GestionCarousel::class)->name('admin.carousel');
 });
 
 require __DIR__ . '/settings.php';

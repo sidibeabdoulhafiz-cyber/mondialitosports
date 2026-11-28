@@ -42,6 +42,23 @@ class Tournoi extends Model
 
     // ── Parents ────────────────────────────────────────────────────────
 
+    /**
+     * Le slug (adresse lisible du tournoi) est toujours unique :
+     * deux tournois du même nom deviennent « mondialito-2026 » et « mondialito-2026-2 ».
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Tournoi $t) {
+            $base = \Illuminate\Support\Str::slug($t->slug ?: $t->nom) ?: 'tournoi';
+            $slug = $base;
+            $n = 2;
+            while (static::where('slug', $slug)->when($t->exists, fn ($q) => $q->whereKeyNot($t->getKey()))->exists()) {
+                $slug = $base.'-'.$n++;
+            }
+            $t->slug = $slug;
+        });
+    }
+
     public function typeTournoi(): BelongsTo
     {
         return $this->belongsTo(TypeTournoi::class);
@@ -96,10 +113,6 @@ class Tournoi extends Model
         return $this->hasMany(Croisement::class);
     }
 
-    public function paiements(): HasMany
-    {
-        return $this->hasMany(Paiement::class);
-    }
 
     // ── Accesseurs ─────────────────────────────────────────────────────
 

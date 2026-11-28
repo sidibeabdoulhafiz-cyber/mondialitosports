@@ -35,6 +35,8 @@ class Equipes extends Component
             ->orderBy('nom')
             ->get();
 
+        \App\Support\Seo::page('Les équipes engagées dans le tournoi Mondialito : effectifs, poules et parcours.');
+
         return view('livewire.tournoi.equipes', [
             'tournois' => $tournois,
             'equipes'  => $equipes,

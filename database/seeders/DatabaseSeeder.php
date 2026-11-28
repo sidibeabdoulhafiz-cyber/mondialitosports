@@ -8,17 +8,24 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Données de référence : utiles en local comme en production.
         $this->call([
-            PosteSeeder::class,        // 1. Postes (pas de dépendances)
-            VilleSeeder::class,        // 2. Villes
-            TypeTournoiSeeder::class,  // 3. Types de tournoi
-            ArbitreSeeder::class,      // 4. Arbitres
-            UserSeeder::class,         // 5. Users (admin + présidents)
-            TournoiSeeder::class,      // 6. Tournoi (dépend ville + type)
-            PhaseSeeder::class,        // 7. Phases (dépend tournoi)
-            PouleSeeder::class,        // 8. Poules (dépend phase)
-            EquipeSeeder::class,       // 9. Équipes (dépend tournoi + user)
-            JoueurSeeder::class,       // 10. Joueurs (dépend équipe + poste)
+            PosteSeeder::class,
+            VilleSeeder::class,
+            TypeTournoiSeeder::class,
         ]);
+
+        // Données de démonstration (mots de passe « password ») : JAMAIS en production.
+        if (app()->environment('local', 'testing')) {
+            $this->call([
+                ArbitreSeeder::class,
+                UserSeeder::class,
+                TournoiSeeder::class,
+                PhaseSeeder::class,
+                PouleSeeder::class,
+                EquipeSeeder::class,
+                JoueurSeeder::class,
+            ]);
+        }
     }
 }

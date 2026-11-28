@@ -10,12 +10,13 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // Admin principal
-        User::create([
+        User::forceCreate([
             'name'      => 'Administrateur Mondialito',
             'email'     => 'admin@mondialito.ci',
             'telephone' => '0707000001',
             'password'  => Hash::make('password'),
             'role'      => 'admin',
+            'email_verified_at' => now(),
         ]);
 
         // Présidents d'équipes (IDs 2 à 21)
@@ -43,12 +44,13 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($presidents as $president) {
-            User::create([
+            User::forceCreate([
                 'name'      => $president['name'],
                 'email'     => $president['email'],
                 'telephone' => $president['telephone'],
                 'password'  => Hash::make('password'),
                 'role'      => 'president',
+                'email_verified_at' => now(),
             ]);
         }
     }

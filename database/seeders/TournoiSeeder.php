@@ -19,6 +19,8 @@ class TournoiSeeder extends Seeder
             'date_debut'         => '2026-05-01',
             'date_fin'           => '2026-05-31',
             'max_equipe'         => 8,
+            'max_equipe_poule'   => 4,
+            'nbr_equipe_qualifie_poule' => 2,
             'licences_gratuites'    => 10,
             'montant_inscription'=> 50000,
             'statut'             => 'ouvert',

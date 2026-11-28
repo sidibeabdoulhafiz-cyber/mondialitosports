@@ -9,11 +9,13 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('Mondialito Sports — CI')]
+#[Title('Mondialito Sports — Tournois de football à Toumodi, Côte d’Ivoire')]
 class Accueil extends Component
 {
     public function render()
     {
+        \App\Support\Seo::page('Mondialito Sports, association de promotion du sport à Toumodi (Côte d’Ivoire) : organisation de tournois, calendrier des matchs, résultats, classements et actualités du football local.');
+
         return view('livewire.public.accueil', [
 
             // Slides du carousel hero
@@ -28,7 +30,9 @@ class Accueil extends Component
                             ->get(),
 
             // présentation uniquement
-            'tournois' => Tournoi::whereIn('statut', ['brouillon'])
+            'tournois' => Tournoi::whereIn('statut', ['ouvert', 'en_cours', 'termine'])
+                            ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
+                            ->latest('date_debut')
                             ->withCount('equipes')
                             ->take(3)
                             ->get(),

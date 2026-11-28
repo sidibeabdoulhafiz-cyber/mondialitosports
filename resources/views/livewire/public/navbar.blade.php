@@ -24,7 +24,7 @@
                 </a>
                 <a wire:navigate href="{{ route('actualites') }}"
                     class="px-3 py-2 text-sm font-medium rounded-lg transition-colors
-                          {{ request()->routeIs('actualites') || request()->routeIs('actualite') ? 'text-gray-700 bg-yellow-300' : 'text-white hover:text-yellow-200' }}">
+                          {{ request()->routeIs('actualites') || request()->routeIs('actualites.show') ? 'text-gray-700 bg-yellow-300' : 'text-white hover:text-yellow-200' }}">
                     Actualités
                 </a>
                 <a wire:navigate href="{{ route('apropos') }}"

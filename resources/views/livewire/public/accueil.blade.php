@@ -164,8 +164,7 @@
                     {{-- Articles secondaires --}}
                     <div class="flex flex-col gap-3">
                         @foreach ($actualites->skip(1)->take(4) as $actu)
-                            {{-- {{ route('actualite', $actu->slug) }} --}}
-                            <a wire:navigate href=""
+                            <a wire:navigate href="{{ route('actualites.show', $actu->slug) }}"
                                 class="group flex gap-3 p-3 rounded-xl border border-gray-100 hover:border-blue-100 hover:bg-blue-50/30 transition-colors"
                                 style="box-shadow:0 2px 10px rgba(220, 220, 220, 0.593)">
                                 <div class="w-18 h-16 rounded-lg overflow-hidden flex-shrink-0 w-[72px]">
@@ -296,7 +295,7 @@
 
                             {{-- Actions --}}
                             <div class="flex align-items-center justify-center">
-                                <a href=""
+                                <a wire:navigate href="{{ route('tournoi.accueil') }}"
                                     class="w-60 mb-5 flex align-items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold shadow-sm transition-all hover:scale-105 text-white"
                                     style="background: var(--navy); color: white;">
                                     <span>ℹ</span> En savoir plus
@@ -331,8 +330,7 @@
                         Mondialito Sports est devenue une référence incontournable du football
                         amateur et semi-professionnel dans la région.
                     </p>
-                    {{-- {{ route('a-propos') }} --}}
-                    <a wire:navigate href=""
+                    <a wire:navigate href="{{ route('apropos') }}"
                         class="inline-flex items-center gap-2 text-sm font-semibold transition-all hover:gap-3 "
                         style="color: var(--bleu);">
                         Découvrir notre histoire
@@ -381,8 +379,8 @@
                 Inscriptions ouvertes dès maintenant.
             </p>
             <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                {{-- {{ route('tournoi.inscription') }} --}}
-                <a wire:navigate href="#"
+                {{-- Inscription en ligne : prochaine étape (paiement Wave). En attendant : formulaire de contact. --}}
+                <a wire:navigate href="{{ route('contact') }}"
                     class="px-8 py-3 rounded-xl font-bold text-sm tracking-wide transition-all hover:scale-105"
                     style="background: var(--jaune); color: var(--navy);">
                     S'inscrire maintenant

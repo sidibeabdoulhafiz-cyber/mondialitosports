@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('joueur_id')->constrained()->onDelete('cascade');
             $table->foreignId('tournoi_id')->constrained()->onDelete('cascade');
-            $table->timestamps();
             // empêche les doublons
             $table->unique(['joueur_id', 'tournoi_id']); 
             $table->timestamps();

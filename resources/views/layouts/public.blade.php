@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'Mondialito Sports — Football en Côte d\'Ivoire' }}</title>
+    @include('partials.seo')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 
@@ -19,7 +20,7 @@
             --dark:  #2C3134;
             --white: #FFFFFF;
         }
-        body { font-family: 'TT First Neue', 'TT First', sans-serif; background: var(--white); color: var(--dark); }
+        body { font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; background: var(--white); color: var(--dark); }
         .font-display { font-family: 'Bebas Neue', cursive; }
     </style>
 </head>

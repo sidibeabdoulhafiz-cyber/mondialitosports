@@ -9,7 +9,7 @@ use App\Models\Croisement;
 use App\Models\Phase;
 use App\Models\Qualification;
 use App\Models\Tournoi;
-use App\services\TypeCroisementService;
+use App\Services\TypeCroisementService;
 use Illuminate\Support\Collection;
 
 class CroisementService
@@ -67,7 +67,7 @@ class CroisementService
                 'type' => $phase,
                 'nom' => $nomPhase,
                 'ordre' => $ordre,
-                'type_croisement' => $this->nomCroisement($typeCroisement),
+                'type_croisement' => $typeCroisement->value,
             ]);
         }
 
@@ -128,12 +128,7 @@ class CroisementService
     }
     private function nomCroisement(TypeCroisementEliminatoire $typeCroisement): string
     {
-        return match ($typeCroisement) {
-            TypeCroisementEliminatoire::Tirage     => 'Tirage au sort',
-            TypeCroisementEliminatoire::Classement => 'Classement',
-            TypeCroisementEliminatoire::Poule      => 'Par poules',
-            TypeCroisementEliminatoire::Libre      => 'Libre',
-        };
+        return $typeCroisement->label();
     }
 
     private function TrouveNomPhase(TypePhase $typePhase): string

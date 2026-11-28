@@ -39,6 +39,8 @@ class Contact extends Component
 
     public function render()
     {
+        \App\Support\Seo::page('Contactez Mondialito Sports pour organiser un tournoi, inscrire une équipe, devenir partenaire ou nous poser une question.');
+
         return view('livewire.public.contact');
     }
 }

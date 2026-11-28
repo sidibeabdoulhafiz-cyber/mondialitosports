@@ -43,7 +43,7 @@ class GestionPhases extends Component
         }
 
 
-        if ($this->tournoiSelectionne->phases->first()?->statut === StatutPhase::Terminer) {
+        if ($this->tournoiSelectionne?->phases->first()?->statut === StatutPhase::Terminer) {
             if ($this->tournoi_id) {
                 $this->tournoiSelectionne = Tournoi::with('equipes', 'poules.classements.equipe', 'phases')
                     ->find($this->tournoi_id);

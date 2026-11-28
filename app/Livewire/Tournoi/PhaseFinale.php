@@ -36,6 +36,12 @@ class PhaseFinale extends Component
 
     public function render()
     {
+        \App\Support\Seo::page(
+            'Tableau des phases finales du tournoi '.$this->tournoi->nom.' : huitièmes, quarts, demi-finales et finale.',
+            $this->tournoi->photo_couverture ?: $this->tournoi->logo,
+        );
+        \App\Support\Seo::jsonLd(\App\Support\SeoTournoi::evenement($this->tournoi));
+
         $prete = $this->phaseFinalePrete();
 
         if (!$prete) {
@@ -43,7 +49,7 @@ class PhaseFinale extends Component
                 'prete'       => false,
                 'phases'      => collect(),
                 'croisements' => collect(),
-            ]);
+            ])->title('Phase finale — '.$this->tournoi->nom);
         }
 
         $phases = $this->tournoi->phases()
@@ -67,6 +73,6 @@ class PhaseFinale extends Component
             'prete'       => $prete,
             'phases'      => $phases,
             'croisements' => $croisements,
-        ]);
+        ])->title('Phase finale — '.$this->tournoi->nom);
     }
 }

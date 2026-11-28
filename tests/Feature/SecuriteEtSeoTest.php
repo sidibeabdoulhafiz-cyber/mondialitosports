@@ -1,0 +1,98 @@
+<?php
+
+use App\Enums\RoleUser;
+use App\Models\Actualite;
+use App\Models\Tournoi;
+use App\Models\User;
+
+function compte(RoleUser $role, bool $verifie = true): User
+{
+    $u = User::factory()->create(['email_verified_at' => $verifie ? now() : null]);
+    $u->forceFill(['role' => $role])->save();
+
+    return $u;
+}
+
+$pagesAdmin = [
+    '/admin/tournois', '/admin/equipes', '/admin/joueurs', '/admin/matchs', '/admin/poule',
+    '/admin/classements', '/admin/phases', '/admin/phases/croisements', '/admin/actualites', '/admin/carousel',
+];
+
+test('un visiteur est renvoyé vers la connexion depuis l’admin', function () use ($pagesAdmin) {
+    foreach ($pagesAdmin as $url) {
+        $this->get($url)->assertRedirect(route('login'));
+    }
+});
+
+test('un compte spectateur ou président ne voit jamais l’admin', function () use ($pagesAdmin) {
+    foreach ([RoleUser::Spectateur, RoleUser::President] as $role) {
+        $this->actingAs(compte($role));
+        foreach ($pagesAdmin as $url) {
+            $this->get($url)->assertForbidden();
+        }
+        $this->get('/dashboard')->assertRedirect(route('accueil'));
+    }
+});
+
+test('un compte non vérifié doit d’abord confirmer son e-mail', function () {
+    $this->actingAs(compte(RoleUser::Admin, verifie: false))
+        ->get('/admin/tournois')
+        ->assertRedirect(route('verification.notice'));
+});
+
+test('l’administrateur accède à toutes les pages de gestion', function () use ($pagesAdmin) {
+    $this->seed();
+    $this->actingAs(compte(RoleUser::Admin));
+    foreach ($pagesAdmin as $url) {
+        $this->get($url)->assertOk();
+    }
+    $this->get('/dashboard')->assertOk();
+    $t = Tournoi::first();
+    $this->get(route('admin.tournois.detail', $t))->assertOk();
+});
+
+test('l’inscription crée un spectateur, même si on tente d’envoyer un rôle', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Awa Koné',
+        'email' => 'Awa@Exemple.com',
+        'telephone' => '07 00 00 00 01',
+        'password' => 'motdepasse-solide-2026',
+        'password_confirmation' => 'motdepasse-solide-2026',
+        'role' => 'admin',
+    ])->assertRedirect();
+
+    $u = User::where('email', 'awa@exemple.com')->firstOrFail();
+    expect($u->role)->toBe(RoleUser::Spectateur)
+        ->and($u->telephone)->toBe('07 00 00 00 01')
+        ->and($u->hasVerifiedEmail())->toBeFalse();
+});
+
+test('les pages publiques s’affichent, en français, avec aperçu de partage', function () {
+    $this->seed();
+    $t = Tournoi::first();
+    $t->update(['statut' => 'en_cours']);
+    $a = Actualite::forceCreate([
+        'user_id' => User::first()->id, 'titre' => 'Finale à Toumodi', 'slug' => 'finale-a-toumodi',
+        'contenu' => '<p>Une finale <strong>historique</strong> devant 3 000 supporters.</p>', 'est_publie' => true, 'published_at' => now(),
+    ]);
+
+    foreach (['/', '/actualites', '/a-propos', '/contact', '/tournoi/bienvenue', '/tournoi/matchs', '/tournoi/equipes', '/tournoi/classements', "/tournoi/{$t->id}/phase-finale"] as $url) {
+        $this->get($url)->assertOk()->assertSee('og:image', false)->assertSee('<meta name="description"', false);
+    }
+
+    $this->get(route('actualites.show', $a->slug))
+        ->assertOk()
+        ->assertSee('<title>Finale à Toumodi — Mondialito Sports</title>', false)
+        ->assertSee('Une finale historique devant 3 000 supporters.', false)
+        ->assertSee('NewsArticle', false)
+        ->assertSee('wa.me/?text=', false);
+
+    $this->get('/tournoi/bienvenue')->assertSee('SportsEvent', false)->assertSee('Partager le tournoi');
+    $this->get('/login')->assertOk()->assertSee('Se connecter');
+});
+
+test('sitemap et robots', function () {
+    $this->seed();
+    $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->assertSee('/tournoi/matchs');
+    $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /');
+});

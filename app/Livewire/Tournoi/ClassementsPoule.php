@@ -40,6 +40,8 @@ class ClassementsPoule extends Component
               ])->find($this->tournoiId)
             : null;
 
+        \App\Support\Seo::page('Classements des poules du tournoi Mondialito, mis à jour après chaque match : points, buts marqués, différence de buts.');
+
         return view('livewire.tournoi.classements-poule', compact('tournois', 'tournoi'));
     }
 }

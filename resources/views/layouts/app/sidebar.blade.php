@@ -33,6 +33,7 @@
         <flux:sidebar.nav>
 
             {{-- Principal --}}
+            @if (auth()->user()?->estAdmin())
             <flux:sidebar.group heading="Principal">
                 <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
                     wire:navigate>
@@ -117,6 +118,7 @@
                     Utilisateurs
                 </flux:sidebar.item>
             </flux:sidebar.group>
+            @endif
 
         </flux:sidebar.nav>
 
