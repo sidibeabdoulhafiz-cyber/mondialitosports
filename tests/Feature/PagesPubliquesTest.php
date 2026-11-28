@@ -50,7 +50,7 @@ test('seules les équipes validées sont publiques', function () {
 
 test('l’accueil relie au tournoi en direct et le menu signale le match en cours', function () {
     $this->get('/')->assertOk()
-        ->assertSee('Suivre le tournoi en cours')
+        ->assertSee('Le tournoi en ce moment')->assertSee('Lire les actualités')
         ->assertSee('(match en direct)', false);
 });
 

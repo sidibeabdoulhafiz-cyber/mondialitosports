@@ -186,6 +186,14 @@ Demandes : fenêtre sur le tournoi actif dans la vitrine ; encarts façon « pub
 
 **Tests** → **55/55** (parcours complet, fraudes : montant, transaction/capture déjà vues ; accès interdits ; refus puis renvoi ; liste des tournois, tournoi actif, isolation des données).
 
+### 29/11/2026 — Lot 5 : recentrage « promotion du sport »
+Retour utilisateur : Mondialito organise seulement 3 tournois ; le site ne doit pas passer pour une plateforme de tournois. Page Facebook : https://www.facebook.com/MondialitoToumodi.
+- Accueil réordonné : 1) message promotion du sport + article « À la une », 2) actualités, 3) fenêtre « Le tournoi en ce moment » (plus dans l’ouverture), 4) « Ce que fait Mondialito Sports », 5) nos tournois, annonces.
+- Titre/description de l’accueil et description par défaut : « Promotion du sport en Côte d’Ivoire » (plus « tournois de football »). JSON-LD de l’organisation : description + `sameAs` (Facebook).
+- Page Tournois : une seule liste triée (en cours, inscriptions ouvertes, terminés) ; les étiquettes de statut suffisent (les blocs par statut faisaient doublon). La ligne « Organisé par X — accompagné par Mondialito Sports » distingue les tournois des partenaires.
+- Facebook ajouté par défaut (`MONDIALITO_FACEBOOK`), affiché au pied de page et sur la page contact.
+- Tests : 55/55.
+
 ## 5. Prochain objectif précis
 1. Étape 6 — Billetterie (types de billets, quotas, commande payée via PaiementService, billet avec QR, contrôle à l’entrée), votes/distinctions (campagnes, candidats, gratuits ou payants), licences — chacun avec `<x-partage>`.
 2. À obtenir de l’utilisateur : lien marchand Wave (`WAVE_LINK` dans le .env), nom exact du challenge de KOG, adresses des réseaux sociaux.

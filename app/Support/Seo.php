@@ -15,8 +15,8 @@ class Seo
 {
     public const SITE = 'Mondialito Sports';
 
-    public const DESCRIPTION = 'Mondialito Sports : promotion du sport, organisation et suivi de tournois de football en Côte d’Ivoire. '
-        .'Calendrier des matchs, résultats, classements, phases finales et actualités.';
+    public const DESCRIPTION = 'Mondialito Sports : promotion du sport en Côte d’Ivoire. Actualités sportives, mise en valeur des talents, '
+        .'accompagnement de projets sportifs et organisation de tournois.';
 
     protected static ?string $description = null;
 
@@ -75,8 +75,9 @@ class Seo
             'name' => static::SITE,
             'url' => url('/'),
             'logo' => asset('images/logo-noir.png'),
-            'sport' => 'Football',
+            'description' => 'Structure de promotion du sport en Côte d’Ivoire : actualités, valorisation des talents, accompagnement de projets sportifs et organisation de tournois.',
             'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressCountry' => 'CI'],
+            'sameAs' => array_values(array_filter(config('mondialito.reseaux', []))),
         ], ...static::$jsonLd];
     }
 

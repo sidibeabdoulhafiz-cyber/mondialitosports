@@ -11,7 +11,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Layout('layouts.public')]
-#[Title('Mondialito Sports — Tournois de football à Toumodi, Côte d’Ivoire')]
+#[Title('Mondialito Sports — Promotion du sport en Côte d’Ivoire')]
 class Accueil extends Component
 {
     public function render()
@@ -26,11 +26,11 @@ class Accueil extends Component
 
         $enCours = $tournois->firstWhere('statut.value', 'en_cours');
 
-        Seo::page('Mondialito Sports, association de promotion du sport à Toumodi (Côte d’Ivoire) : organisation de tournois, calendrier des matchs, résultats, classements et actualités du football local.');
+        Seo::page('Mondialito Sports, structure de promotion du sport en Côte d’Ivoire basée à Toumodi : actualités sportives, mise en valeur des talents, accompagnement de projets sportifs et organisation de tournois.');
 
         return view('livewire.public.accueil', [
             'carousels' => Carousel::where('est_actif', true)->orderBy('ordre')->get(),
-            'actualites' => Actualite::where('est_publie', true)->latest('published_at')->take(5)->get(),
+            'actualites' => Actualite::publiees()->latest('published_at')->take(5)->get(),
             'tournois' => $tournois,
             'enCours' => $enCours,
         ]);

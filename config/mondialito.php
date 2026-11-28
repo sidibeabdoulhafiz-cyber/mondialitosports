@@ -14,7 +14,7 @@ return [
     'wave_link' => env('WAVE_LINK', ''),
 
     'reseaux' => [
-        'Facebook' => env('MONDIALITO_FACEBOOK'),
+        'Facebook' => env('MONDIALITO_FACEBOOK', 'https://www.facebook.com/MondialitoToumodi'),
         'Instagram' => env('MONDIALITO_INSTAGRAM'),
         'TikTok' => env('MONDIALITO_TIKTOK'),
     ],

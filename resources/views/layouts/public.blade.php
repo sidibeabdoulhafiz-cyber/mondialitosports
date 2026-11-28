@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ $title ?? 'Mondialito Sports — Football en Côte d\'Ivoire' }}</title>
+    <title>{{ $title ?? 'Mondialito Sports — Promotion du sport en Côte d\'Ivoire' }}</title>
     @include('partials.seo')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
