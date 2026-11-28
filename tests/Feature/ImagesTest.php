@@ -78,7 +78,7 @@ test('vote, offre de billets et licence : image modifiable dans le back-office e
     $img = fn ($n) => UploadedFile::fake()->image($n, 1200, 700);
 
     $vote = \App\Models\Vote::create(['titre' => 'Meilleur joueur', 'slug' => 'meilleur-joueur', 'tournoi_id' => $t->id, 'est_publie' => true]);
-    Livewire::test(\App\Filament\Resources\Votes\Pages\EditVote::class, ['record' => $vote->id])
+    Livewire::test(\App\Filament\Resources\Votes\Pages\EditVote::class, ['record' => $vote->slug])
         ->set('data.image', [$img('vote.jpg')])->fillForm(['titre' => 'Meilleur joueur du tournoi'])
         ->call('save')->assertHasNoFormErrors();
     $vote->refresh();

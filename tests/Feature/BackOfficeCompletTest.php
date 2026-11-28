@@ -52,8 +52,8 @@ test('toutes les pages du back-office s’ouvrent sans erreur', function () {
             expect($classe)->not->toBeNull("Modèle inconnu pour $nom");
             $rec = $classe::query()->first();
             $params['record'] = $rec->getKey();
-            if ($classe === \App\Models\Paiement::class) {
-                $params['record'] = $rec->reference;
+            if (in_array($classe, [\App\Models\Paiement::class, \App\Models\Vote::class], true)) {
+                $params['record'] = $rec->getRouteKey();   // référence du paiement, adresse (slug) du vote
             }
         }
         $reponse = $this->get(route($nom, $params));
@@ -64,6 +64,17 @@ test('toutes les pages du back-office s’ouvrent sans erreur', function () {
         $vues++;
     }
     expect($vues)->toBeGreaterThan(30);
+
+    // Les liens réellement produits par Filament (boutons « Modifier », « Voir ») mènent bien à la page
+    foreach (\Filament\Facades\Filament::getPanel('admin')->getResources() as $ressource) {
+        $rec = $ressource::getModel()::query()->first();
+        foreach (['view', 'edit'] as $page) {
+            if ($rec && $ressource::hasPage($page)) {
+                $url = $ressource::getUrl($page, ['record' => $rec]);
+                expect($this->get($url)->status())->toBe(200, $url);
+            }
+        }
+    }
 
     // Pages avec paramètres utiles
     foreach (["/admin/notifications/create?abonnement={$abonnement->id}", '/admin/tournois?tab=tous', '/admin/equipes?tab=a_valider',

@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 class EquipesRelationManager extends RelationManager
 {
+    /** Affiché tout de suite (le chargement différé restait bloqué sur « Chargement… »). */
+    protected static bool $isLazy = false;
+
     protected static string $relationship = 'equipes';
 
     protected static ?string $title = 'Équipes';

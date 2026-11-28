@@ -41,6 +41,7 @@ class Tournoi extends Model
         'choix_derniere_equipe',
         'montant_inscription',
         'licences_gratuites',
+        'prix_licence',
         'statut',
     ];
 

@@ -18,6 +18,9 @@ use Filament\Tables\Table;
 
 class CandidatsRelationManager extends RelationManager
 {
+    /** Affiché tout de suite (le chargement différé restait bloqué sur « Chargement… »). */
+    protected static bool $isLazy = false;
+
     protected static string $relationship = 'candidats';
 
     protected static ?string $title = 'Candidats et résultats';

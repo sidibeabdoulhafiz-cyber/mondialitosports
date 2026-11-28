@@ -156,7 +156,7 @@ test('admin : création d’un vote, candidats, publication', function () {
     expect($v->est_publie)->toBeFalse();
 
     // Publier sans candidats : refusé
-    Livewire::test(EditVote::class, ['record' => $v->id])->callAction('publier');
+    Livewire::test(EditVote::class, ['record' => $v->slug])->callAction('publier');
     expect($v->fresh()->est_publie)->toBeFalse();
 
     foreach (['Koffi Yao', 'Ibrahim Traoré'] as $nom) {
@@ -165,7 +165,7 @@ test('admin : création d’un vote, candidats, publication', function () {
     }
     expect($v->candidats()->count())->toBe(2);
 
-    Livewire::test(EditVote::class, ['record' => $v->id])->callAction('publier');
+    Livewire::test(EditVote::class, ['record' => $v->slug])->callAction('publier');
     expect($v->fresh()->est_publie)->toBeTrue();
     $this->get(route('votes'))->assertSee('Meilleur buteur 2026');
 });
@@ -209,7 +209,7 @@ test('admin : partager un vote publié (lien, réseaux) et prévenir les abonné
     \Illuminate\Support\Facades\Bus::fake();
     $v = Vote::create(['titre' => 'Plus beau but', 'slug' => 'plus-beau-but', 'est_publie' => true, 'image' => 'votes/affiche.jpg']);
     $this->actingAs($this->admin);
-    Livewire::test(EditVote::class, ['record' => $v->id])
+    Livewire::test(EditVote::class, ['record' => $v->slug])
         ->mountAction('partager')
         ->assertActionDataSet(['lien' => route('votes.show', $v)])
         ->assertMountedActionModalSeeHtml('https://wa.me/?text=')

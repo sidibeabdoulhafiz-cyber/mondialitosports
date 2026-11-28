@@ -16,11 +16,16 @@ class ListLicences extends ListRecords
 {
     protected static string $resource = LicenceResource::class;
 
+    public function getSubheading(): ?string
+    {
+        return 'Licences offertes à la création, puis payantes : le président paie depuis l’onglet Licences du tournoi, et le paiement se valide dans Paiements.';
+    }
+
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('generer')->label('Créer les licences')->icon(Heroicon::OutlinedSparkles)
-                ->modalDescription('Crée la licence de chaque joueur actif des équipes inscrites qui n’en a pas encore. Les licences existantes ne changent pas.')
+            Action::make('generer')->label('Créer les licences offertes')->icon(Heroicon::OutlinedSparkles)
+                ->modalDescription('Chaque équipe inscrite reçoit ses licences offertes (nombre réglé dans le tournoi), pour ses joueurs actifs sans licence. Les joueurs au-delà restent à payer par le président, depuis l’onglet Licences du tournoi.')
                 ->schema([Select::make('tournoi')->label('Tournoi')->required()->native(false)
                     ->options(fn () => Tournoi::orderByDesc('date_debut')->pluck('nom', 'id'))
                     ->default(fn () => TournoiCourant::id())])

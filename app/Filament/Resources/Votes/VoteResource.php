@@ -48,7 +48,7 @@ class VoteResource extends Resource
 
     protected static ?string $modelLabel = 'vote';
 
-    protected static ?string $recordRouteKeyName = 'id';
+
 
     public static function form(Schema $schema): Schema
     {

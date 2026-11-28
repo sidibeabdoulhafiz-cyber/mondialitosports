@@ -81,7 +81,8 @@ Le back-office est sur **https://mondialitosports.com/admin** (connexion par la 
 | Vendre des billets | Billetterie → Nouvelle offre ; elle apparaît dans l’onglet Billetterie du tournoi |
 | Donner l’accès au contrôle à l’entrée | Billetterie → Agents de contrôle (la personne crée d’abord son compte) ; ou Réglages → Utilisateurs → Changer le rôle |
 | Lancer un vote | Votes → Nouveau vote, ajouter au moins deux candidats, Publier |
-| Créer les licences des joueurs | Licences → Créer les licences |
+| Licences offertes et prix des licences | Tournois → Modifier → Inscriptions (« Licences offertes par équipe », « Prix d’une licence supplémentaire ») |
+| Créer les licences offertes | Licences → Créer les licences offertes ; les présidents paient les autres depuis l’onglet Licences du tournoi, et vous validez dans Paiements |
 | Publier une actualité | Site public → Actualités ; cocher « À la une » pour qu’elle passe dans le carrousel de l’accueil |
 | Ajouter une ville ou un village | Réglages → Villes et villages |
 | Envoyer une notification | Notifications → Envois et historique → Nouvelle notification (tous, un sujet, un compte ou un navigateur) |

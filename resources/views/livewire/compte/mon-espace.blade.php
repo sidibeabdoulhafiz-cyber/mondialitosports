@@ -49,7 +49,13 @@
                     <div class="min-w-0 flex-1">
                         <p class="font-bold">{{ $e->nom }}</p>
                         <p class="text-sm text-ms-gris">{{ $e->tournoi?->nom }} — {{ $e->statut_label }}</p>
+                        @if ($e->statut?->value === 'approuve')
+                            <p class="mt-1 text-sm"><strong>{{ $e->licences_count }}</strong> joueur{{ $e->licences_count > 1 ? 's' : '' }} licencié{{ $e->licences_count > 1 ? 's' : '' }} sur {{ $e->joueurs_count }}</p>
+                        @endif
                     </div>
+                    @if ($e->statut?->value === 'approuve' && $e->tournoi)
+                        <a href="{{ route('tournois.licences', $e->tournoi) }}" wire:navigate class="ms-focus rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">Licences de mes joueurs</a>
+                    @endif
                     @if ($p && $p->statut->value !== 'valide')
                         <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-focus rounded-full bg-ms-bleu px-4 py-2 text-sm font-semibold text-white hover:bg-ms-navy">
                             {{ $p->peutRecevoirJustificatif() ? 'Payer l’inscription' : 'Suivre le paiement' }}

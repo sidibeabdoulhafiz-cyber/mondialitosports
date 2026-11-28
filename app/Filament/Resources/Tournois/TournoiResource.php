@@ -105,7 +105,10 @@ class TournoiResource extends Resource
                     Grid::make(2)->schema([
                         TextInput::make('montant_inscription')->label('Frais d’inscription')->numeric()->minValue(0)->suffix('F CFA')->default(0)
                             ->helperText('Payés avec Wave au moment de l’inscription en ligne. 0 = gratuit.'),
-                        TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->numeric()->minValue(0)->default(10),
+                        TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->numeric()->minValue(0)->default(10)
+                            ->helperText('Données gratuitement à chaque équipe inscrite.'),
+                        TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)
+                            ->helperText('Au-delà des licences offertes, le président paie avec Wave depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
                     ]),
                 ]),
             ]),

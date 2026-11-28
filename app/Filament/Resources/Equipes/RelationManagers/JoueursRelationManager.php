@@ -12,6 +12,9 @@ use Filament\Tables\Table;
 
 class JoueursRelationManager extends RelationManager
 {
+    /** Affiché tout de suite (le chargement différé restait bloqué sur « Chargement… »). */
+    protected static bool $isLazy = false;
+
     protected static string $relationship = 'joueurs';
 
     protected static ?string $title = 'Joueurs';

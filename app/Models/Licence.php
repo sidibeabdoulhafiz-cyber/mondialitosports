@@ -41,34 +41,57 @@ class Licence extends Model
     }
 
     /**
-     * Crée les licences manquantes des joueurs actifs des équipes approuvées d'un tournoi.
+     * Licences offertes : chaque équipe approuvée reçoit jusqu'à « licences_gratuites » licences gratuites
+     * (joueurs actifs, dans l'ordre d'inscription). Les joueurs au-delà doivent être payés par le président.
      * Retourne le nombre de licences créées.
      */
     public static function genererPourTournoi(Tournoi $tournoi): int
     {
-        $deja = static::where('tournoi_id', $tournoi->id)->pluck('joueur_id')->flip();
-        $joueurs = Joueur::whereHas('equipe', fn ($q) => $q->where('tournoi_id', $tournoi->id)->where('statut', 'approuve'))
-            ->where(fn ($q) => $q->where('est_actif', true)->orWhereNull('est_actif'))
-            ->get(['id', 'equipe_id']);
-
         $crees = 0;
+        foreach (Equipe::where('tournoi_id', $tournoi->id)->where('statut', 'approuve')->get() as $equipe) {
+            $crees += static::offrirAEquipe($equipe, $tournoi);
+        }
+
+        return $crees;
+    }
+
+    /** Licences gratuites encore disponibles pour une équipe (null = sans limite). */
+    public static function gratuitesRestantes(Equipe $equipe, Tournoi $tournoi): ?int
+    {
+        if ($tournoi->licences_gratuites === null) {
+            return null;
+        }
+        $utilisees = static::where('tournoi_id', $tournoi->id)->where('equipe_id', $equipe->id)->where('est_gratuit', true)->count();
+
+        return max(0, (int) $tournoi->licences_gratuites - $utilisees);
+    }
+
+    /** Donne les licences gratuites restantes aux joueurs sans licence (limités à $joueurIds si fourni). */
+    public static function offrirAEquipe(Equipe $equipe, Tournoi $tournoi, ?array $joueurIds = null): int
+    {
+        $restantes = static::gratuitesRestantes($equipe, $tournoi);
+        $deja = static::where('tournoi_id', $tournoi->id)->pluck('joueur_id')->all();
+        $joueurs = Joueur::where('equipe_id', $equipe->id)
+            ->where(fn ($q) => $q->where('est_actif', true)->orWhereNull('est_actif'))
+            ->whereNotIn('id', $deja)
+            ->when($joueurIds !== null, fn ($q) => $q->whereIn('id', $joueurIds))
+            ->orderBy('id')
+            ->when($restantes !== null, fn ($q) => $q->limit($restantes))
+            ->get(['id']);
+
         foreach ($joueurs as $j) {
-            if ($deja->has($j->id)) {
-                continue;
-            }
             static::create([
                 'joueur_id' => $j->id,
-                'equipe_id' => $j->equipe_id,
+                'equipe_id' => $equipe->id,
                 'tournoi_id' => $tournoi->id,
                 'est_gratuit' => true,
                 'statut' => StatutLicence::Active,
                 'numero_licence' => static::nouveauNumero($tournoi->date_debut?->year),
                 'expire_at' => $tournoi->date_fin?->endOfDay(),
             ]);
-            $crees++;
         }
 
-        return $crees;
+        return $joueurs->count();
     }
 
     /** Photo affichée sur la licence : la sienne, sinon celle du joueur. */

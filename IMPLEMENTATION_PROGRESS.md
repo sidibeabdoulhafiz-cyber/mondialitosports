@@ -327,6 +327,16 @@ Tests : **107/107**.
 - **Licences** : page de modification (photo propre à la licence, sinon celle du joueur ; statut ; date de fin ; gratuite), clic sur une ligne pour l’ouvrir, bouton « Voir ».
 - Tests : 114/114 (édition avec image et affichage public, partage et notification, toutes les pages du back-office dont la modification des licences).
 
+### 29/11/2026 — Lot 22 : vente de licences, votes réparés
+**Vente de licences** :
+- Chaque équipe reçoit « Licences offertes par équipe » (réglage du tournoi) ; au-delà, chaque licence coûte « Prix d’une licence supplémentaire » (nouveau champ `tournois.prix_licence`, 0 = pas de vente).
+- `Licence::genererPourTournoi` respecte ce quota ; `gratuitesRestantes()`, `offrirAEquipe()`.
+- `CommandeLicence` (Payable, objet « licence ») : licences créées seulement quand l’administration valide le paiement Wave.
+- Onglet Licences du tournoi : le **président** voit SES joueurs (licencié offert/payé, paiement en cours, sans licence), coche un joueur ou toute l’équipe, voit le total (offertes d’abord, puis N × prix) et paie avec Wave ; le **public** ne voit plus les listes des équipes, seulement la vérification par numéro ; l’**administration** voit tout. Onglet visible dès qu’une licence existe ou qu’un prix est fixé. « Mon espace » : nombre de licenciés et lien « Licences de mes joueurs ».
+- Back-office : prix dans le tournoi, colonne et filtre Offerte/Payée, action « Créer les licences offertes » ; les paiements de licences se valident dans Paiements.
+**Votes** : impossible d’ouvrir « Modifier » (404) et d’ajouter des candidats : les liens utilisaient l’adresse du vote (slug) mais la page cherchait son numéro → corrigé ; la liste des candidats (et celles des équipes, matchs, joueurs, commandes sur les autres fiches) restait bloquée sur « Chargement… » → affichée directement.
+- Le test du back-office suit maintenant les liens réellement produits par Filament. Anciens composants d’administration inutilisés supprimés. Tests : 120/120.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

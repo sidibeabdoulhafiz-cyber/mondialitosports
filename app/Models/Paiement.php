@@ -19,7 +19,7 @@ class Paiement extends Model
         'verifie_at' => 'datetime',
     ];
 
-    public const OBJETS = ['inscription' => 'Inscription', 'ticket' => 'Billetterie', 'vote' => 'Vote'];
+    public const OBJETS = ['inscription' => 'Inscription', 'ticket' => 'Billetterie', 'vote' => 'Vote', 'licence' => 'Licences'];
 
     public static function nouvelleReference(): string
     {

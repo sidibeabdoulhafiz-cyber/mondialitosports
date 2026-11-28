@@ -109,7 +109,7 @@ test('espace tournoi : retour au site, onglets billetterie / votes / licences se
     $this->get('/tournois/'.$t->slug)->assertSee(route('tournois.billets', $t), false)
         ->assertSee(route('tournois.votes', $t), false)->assertSee(route('tournois.licences', $t), false);
     $this->get(route('tournois.billets', $t))->assertOk()->assertSee('Tribune');
-    $this->get(route('tournois.licences', $t))->assertOk()->assertSee('Valide');
+    $this->get(route('tournois.licences', $t))->assertOk()->assertSee('Vérifier une licence');
 });
 
 test('les réseaux sociaux et le lien Wave se règlent dans l’administration (Paramètres)', function () {

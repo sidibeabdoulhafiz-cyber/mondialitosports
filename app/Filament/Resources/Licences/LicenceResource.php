@@ -90,12 +90,15 @@ class LicenceResource extends Resource
                     ->state(fn (Licence $l) => trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')) ?: '—')
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('joueur', fn ($j) => $j->where("nom", "like", "%$search%")->orWhere("prenom", "like", "%$search%"))),
                 TextColumn::make('equipe.nom')->label('Équipe')->searchable(),
+                TextColumn::make('est_gratuit')->label('Type')->badge()
+                    ->formatStateUsing(fn ($state) => $state ? 'Offerte' : 'Payée')->color(fn ($state) => $state ? 'gray' : 'success'),
                 TextColumn::make('expire_at')->label('Expire le')->date('d/m/Y')->placeholder('—'),
                 TextColumn::make('statut')->badge(),
             ])
             ->filters([
                 FiltreTournoi::make(),
                 SelectFilter::make('statut')->options(StatutLicence::class),
+                \Filament\Tables\Filters\TernaryFilter::make('est_gratuit')->label('Type')->trueLabel('Offertes')->falseLabel('Payées'),
             ])
             ->recordActions([
                 EditAction::make()->label('Modifier')->button()->color('gray'),
