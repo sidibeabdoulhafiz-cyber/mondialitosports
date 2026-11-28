@@ -58,8 +58,12 @@ class JoueurResource extends Resource
                 TextInput::make('prenom')->label('Prénom')->required()->maxLength(80),
                 TextInput::make('nom')->required()->maxLength(80),
                 $avecEquipe ? Select::make('equipe_id')->label('Équipe')
-                    ->relationship('equipe', 'nom', fn (Builder $query) => $query->when(TournoiCourant::id(), fn ($q, $id) => $q->where('tournoi_id', $id))->orderBy('nom'))
-                    ->required()->searchable()->preload() : null,
+                    // Toutes les équipes, celles du tournoi en cours de gestion d'abord ; le tournoi est indiqué pour lever les doublons de noms
+                    ->relationship('equipe', 'nom', fn (Builder $query) => $query->with('tournoi:id,nom')
+                        ->when(TournoiCourant::id(), fn ($q, $id) => $q->orderByRaw('tournoi_id = ? desc', [$id]))->orderBy('nom'))
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->nom.($record->tournoi ? ' — '.$record->tournoi->nom : ''))
+                    ->default(fn () => request()->integer('equipe') ?: null)
+                    ->required()->searchable(['nom'])->preload() : null,
                 Select::make('poste_id')->label('Poste')->relationship('poste', 'nom')->preload(),
                 TextInput::make('dorsard')->label('Numéro de maillot')->numeric()->minValue(0)->maxValue(99),
                 DatePicker::make('date_naissance')->label('Date de naissance')->native(false)->displayFormat('d/m/Y')->maxDate(now()),

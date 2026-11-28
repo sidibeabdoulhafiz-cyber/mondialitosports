@@ -313,6 +313,13 @@ Tests : **107/107**.
 - Tableau d’affichage (direct, fiche de match) : phase en pastille (dorée pour la finale, cadre or), date et heure aussi sous le score.
 - `Fixture` : `typePhase()`, `niveauPhase()`, `libellesPhase()`, `finaleProche()`, `compteARebours()`. Tests : 110/110.
 
+### 29/11/2026 — Lot 20 : révision complète du back-office Filament
+- **Erreur 500 sur Équipes → Modifier / Créer** (« qualifyColumn() on null ») : Filament fournit la requête aux fonctions par le nom `$query` ; une fonction nommée `$q` recevait une requête vide. Corrigé (liste des poules de l’équipe, recherche des matchs) et vérifié partout.
+- **Joueurs → Créer** : la liste des équipes se limitait au tournoi en cours de gestion (équipe d’un autre tournoi refusée) ; toutes les équipes sont proposées, celles du tournoi en cours d’abord, avec le nom du tournoi.
+- **Carrousel** : créer un visuel sans image provoquait une erreur SQL ; l’image est désormais obligatoire dans le formulaire.
+- **Textes non traduits** dans le back-office (« filament-forms::components.toggle_buttons.required_description »…) : 150 traductions françaises ajoutées (`lang/vendor/filament-*/fr`).
+- Nouveau test `BackOfficeCompletTest` : ouvre TOUTES les pages Filament (listes, créations, modifications, fiches, outils) avec de vrais enregistrements en mode debug, refuse tout texte non traduit, et enregistre les formulaires principaux (tournoi avec couverture, équipe avec logo, joueur avec photo, match avec image affichée ensuite sur la carte du site, ville, visuel, annonce). Parcours réel dans Chromium : aucune erreur JavaScript. Tests : 112/112.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

@@ -45,7 +45,7 @@ class CarrouselResource extends Resource
             TextInput::make('sous_titre')->label('Sous-titre')->maxLength(255)->columnSpanFull(),
             TextInput::make('chemin')->label('Lien du bouton')->maxLength(255)->placeholder('/tournois ou https://…'),
             Toggle::make('est_actif')->label('Affiché')->default(true)->inline(false),
-            ChampImage::paysage('image', 'carousels')->columnSpanFull(),
+            ChampImage::paysage('image', 'carousels')->required()->columnSpanFull(),
         ]);
     }
 

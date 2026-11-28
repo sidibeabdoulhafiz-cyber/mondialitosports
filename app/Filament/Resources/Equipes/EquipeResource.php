@@ -63,7 +63,7 @@ class EquipeResource extends Resource
                 Select::make('ville_id')->label('Ville ou village')->relationship('ville', 'nom')->required()->preload()->searchable(),
                 Select::make('president_id')->label('Président (compte)')->relationship('userPresident', 'name')->searchable()->preload()
                     ->helperText('Le compte qui gère l’équipe sur le site (facultatif).'),
-                Select::make('poule_id')->label('Poule')->relationship('poule', 'nom', fn (Builder $q, $get) => $q->where('tournoi_id', $get('tournoi_id')))
+                Select::make('poule_id')->label('Poule')->relationship('poule', 'nom', fn (Builder $query, $get) => $query->where('tournoi_id', $get('tournoi_id')))
                     ->helperText('Se règle aussi depuis « Poules et tirage ».'),
                 Select::make('statut')->options(StatutEquipe::class)->default(StatutEquipe::Approuve->value)->required()->native(false),
                 ChampImage::carre('logo', 'logos/equipes'),

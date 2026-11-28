@@ -105,8 +105,8 @@ class FixtureResource extends Resource
                     return ($f->equipeDomicile?->nom ?? 'À définir').$score.($f->equipeExterieur?->nom ?? 'À définir');
                 })
                 ->description(fn (Fixture $f) => trim(($f->poule?->nom ?? $f->phase?->nom ?? '').($f->terrain ? ' · '.$f->terrain : ''), ' ·'))
-                ->searchable(query: fn (Builder $q, string $s) => $q->where(fn ($q) => $q->whereHas('equipeDomicile', fn ($e) => $e->where('nom', 'like', "%$s%"))
-                    ->orWhereHas('equipeExterieur', fn ($e) => $e->where('nom', 'like', "%$s%")))),
+                ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q->whereHas('equipeDomicile', fn ($e) => $e->where('nom', 'like', "%$search%"))
+                    ->orWhereHas('equipeExterieur', fn ($e) => $e->where('nom', 'like', "%$search%")))),
             $avecTournoi ? TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(isToggledHiddenByDefault: true) : null,
             TextColumn::make('statut')->badge(),
         ]));
