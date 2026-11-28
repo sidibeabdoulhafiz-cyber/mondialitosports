@@ -1,86 +1,96 @@
 <div>
-    {{-- ═══ 1. OUVERTURE ═══
-         Avec des visuels du carrousel (gérés dans l'admin) : diaporama. Sinon : bandeau de marque.
-         Le message porte sur la promotion du sport ; à côté, l'article à la une. --}}
-    @if ($carousels->isNotEmpty())
-        <section x-data="{ i: 0, n: {{ $carousels->count() }}, t: null,
-                start() { if (this.n > 1 && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.t = setInterval(() => this.i = (this.i + 1) % this.n, 6000) },
-                stop() { clearInterval(this.t) } }"
-            x-init="start()" x-on:mouseenter="stop()" x-on:mouseleave="start()"
-            class="relative h-[min(72svh,620px)] min-h-[420px] overflow-hidden bg-ms-navy" aria-roledescription="carrousel" aria-label="À la une">
-            @foreach ($carousels as $k => $slide)
+    {{-- ═══ 1. À LA UNE : carrousel d'actualités ═══
+         Les dernières actualités (tout le sport : Côte d'Ivoire, Ligue des champions, basket…),
+         précédées des visuels du carrousel gérés dans l'admin. Glisser au doigt sur mobile. --}}
+    @php
+        $slides = collect();
+        foreach ($carousels as $c) {
+            $slides->push(['image' => $c->image ? asset('storage/'.$c->image) : null, 'etiquette' => null, 'titre' => $c->titre, 'texte' => $c->sous_titre, 'lien' => $c->chemin, 'bouton' => 'En savoir plus']);
+        }
+        foreach ($actualites->take(5) as $a) {
+            $slides->push(['image' => $a->image ? asset('storage/'.$a->image) : null, 'etiquette' => $a->categorie ?: 'Actualité', 'titre' => $a->titre, 'texte' => $a->extrait, 'lien' => route('actualites.show', $a->slug), 'bouton' => 'Lire l’article']);
+        }
+    @endphp
+    @if ($slides->isNotEmpty())
+        <section x-data="{ i: 0, n: {{ $slides->count() }}, t: null, x0: null,
+                start() { if (this.n > 1 && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.stop(); this.t = setInterval(() => this.suivant(), 6500) } },
+                stop() { clearInterval(this.t) },
+                suivant() { this.i = (this.i + 1) % this.n }, precedent() { this.i = (this.i - 1 + this.n) % this.n } }"
+            x-init="start()" x-on:mouseenter="stop()" x-on:mouseleave="start()" x-on:focusin="stop()"
+            x-on:touchstart.passive="x0 = $event.touches[0].clientX; stop()"
+            x-on:touchend="if (x0 !== null) { const d = $event.changedTouches[0].clientX - x0; if (Math.abs(d) > 40) { d < 0 ? suivant() : precedent() } x0 = null }"
+            class="relative h-[min(74svh,600px)] min-h-[440px] overflow-hidden bg-ms-navy text-white" aria-roledescription="carrousel" aria-label="À la une">
+            @foreach ($slides as $k => $sl)
                 <div x-show="i === {{ $k }}" @if ($k > 0) x-cloak @endif
                     x-transition:enter="transition-opacity duration-700" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                    class="absolute inset-0" role="group" aria-roledescription="diapositive" aria-label="{{ $k + 1 }} sur {{ $carousels->count() }}">
-                    <img src="{{ asset('storage/'.$slide->image) }}" alt="" class="size-full object-cover" @if ($k === 0) fetchpriority="high" @else loading="lazy" @endif>
-                    <div class="absolute inset-0 bg-gradient-to-t from-ms-navy via-ms-navy/55 to-ms-navy/10 sm:bg-gradient-to-r sm:from-ms-navy/90 sm:via-ms-navy/45 sm:to-transparent"></div>
-                    <div class="absolute inset-0 flex items-end sm:items-center">
-                        <div class="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6 sm:pb-0">
-                            <div class="max-w-xl text-white">
-                                @if ($slide->titre)<h1 class="ms-titre text-5xl sm:text-7xl">{{ $slide->titre }}</h1>@endif
-                                @if ($slide->sous_titre)<p class="mt-3 text-lg text-white/85">{{ $slide->sous_titre }}</p>@endif
-                                @if ($slide->chemin)
-                                    <a href="{{ $slide->chemin }}" class="ms-focus mt-6 inline-flex rounded-full bg-ms-jaune px-6 py-3 font-bold text-ms-navy hover:brightness-95">En savoir plus</a>
+                    class="absolute inset-0" role="group" aria-roledescription="diapositive" aria-label="{{ $k + 1 }} sur {{ $slides->count() }}">
+                    @if ($sl['image'])
+                        <img src="{{ $sl['image'] }}" alt="" class="size-full object-cover" @if ($k === 0) fetchpriority="high" @else loading="lazy" @endif>
+                    @else
+                        <div class="absolute inset-0 bg-gradient-to-br from-ms-bleu to-ms-navy" aria-hidden="true">
+                            <img src="{{ asset('images/logo-blanc.png') }}" alt="" class="absolute right-[-6%] top-1/2 w-[70%] max-w-[620px] -translate-y-1/2 opacity-10">
+                        </div>
+                    @endif
+                    <div class="absolute inset-0 bg-gradient-to-t from-ms-navy via-ms-navy/60 to-ms-navy/0"></div>
+                    <div class="absolute inset-x-0 bottom-0">
+                        <div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20">
+                            <div class="max-w-2xl">
+                                @if ($sl['etiquette'])<span class="inline-block rounded-full bg-ms-jaune px-3 py-1 text-xs font-bold text-ms-navy">{{ $sl['etiquette'] }}</span>@endif
+                                @if ($sl['titre'])
+                                    <h2 class="ms-titre mt-3 text-[clamp(2.4rem,7vw,4.6rem)]">
+                                        @if ($sl['lien'])<a href="{{ $sl['lien'] }}" @if (str_starts_with($sl['lien'], url('/'))) wire:navigate @endif class="ms-focus hover:underline decoration-ms-jaune decoration-4 underline-offset-8">{{ $sl['titre'] }}</a>@else{{ $sl['titre'] }}@endif
+                                    </h2>
                                 @endif
+                                @if ($sl['texte'])<p class="mt-3 line-clamp-2 max-w-xl text-white/85 sm:text-lg">{{ $sl['texte'] }}</p>@endif
                             </div>
                         </div>
                     </div>
                 </div>
             @endforeach
-            @if ($carousels->count() > 1)
-                <div class="absolute inset-x-0 bottom-5 flex justify-center gap-2">
-                    @foreach ($carousels as $k => $_)
-                        <button type="button" x-on:click="i = {{ $k }}; stop()" class="h-1.5 rounded-full transition-all" :class="i === {{ $k }} ? 'w-8 bg-ms-jaune' : 'w-3 bg-white/50'" aria-label="Diapositive {{ $k + 1 }}"></button>
-                    @endforeach
+
+            @if ($slides->count() > 1)
+                <div class="absolute inset-x-0 bottom-6">
+                    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+                        <div class="flex gap-2">
+                            @foreach ($slides as $k => $_)
+                                <button type="button" x-on:click="i = {{ $k }}; start()" class="h-1.5 rounded-full transition-all" :class="i === {{ $k }} ? 'w-8 bg-ms-jaune' : 'w-3 bg-white/45 hover:bg-white/70'" aria-label="Actualité {{ $k + 1 }}"></button>
+                            @endforeach
+                        </div>
+                        <div class="hidden gap-2 sm:flex">
+                            <button type="button" x-on:click="precedent(); start()" class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-white/35 hover:bg-white/10" aria-label="Actualité précédente">
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                            </button>
+                            <button type="button" x-on:click="suivant(); start()" class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-white/35 hover:bg-white/10" aria-label="Actualité suivante">
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             @endif
         </section>
     @endif
 
-    @if ($carousels->isEmpty())
-        @php $une = $actualites->first(); @endphp
-        <section class="relative overflow-hidden bg-ms-navy text-white">
-            <img src="{{ asset('images/logo-blanc.png') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -right-24 -bottom-10 w-[520px] max-w-none opacity-[0.06] sm:-right-10">
-            <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_420px]">
-                <div>
-                    <h1 class="ms-titre text-[clamp(2.9rem,9vw,5.6rem)]">L’excellence au cœur de vos événements sportifs</h1>
-                    <p class="mt-4 max-w-xl text-lg text-white/80">
-                        Mondialito Sports fait la promotion du sport en Côte d’Ivoire : actualités, mise en valeur des talents,
-                        accompagnement des projets sportifs et organisation de compétitions.
-                    </p>
-                    <div class="mt-7 flex flex-wrap gap-3">
-                        <a href="{{ route('actualites') }}" wire:navigate class="ms-focus inline-flex rounded-full bg-ms-jaune px-6 py-3 font-bold text-ms-navy hover:brightness-95">Lire les actualités</a>
-                        <a href="#services" class="ms-focus inline-flex rounded-full px-6 py-3 font-semibold text-white ring-1 ring-white/35 hover:bg-white/10">Nos services</a>
-                    </div>
-                </div>
-
-                @if ($une)
-                    <a href="{{ route('actualites.show', $une->slug) }}" wire:navigate class="ms-focus group block overflow-hidden rounded-3xl bg-white text-ms-navy shadow-[0_20px_60px_-25px_rgba(0,0,0,.6)]">
-                        <div class="aspect-[16/10] overflow-hidden bg-ms-ciel">
-                            @if ($une->image)
-                                <img src="{{ asset('storage/'.$une->image) }}" alt="" class="size-full object-cover transition duration-500 group-hover:scale-[1.03]" fetchpriority="high">
-                            @else
-                                <div class="grid size-full place-items-center"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-40 opacity-20"></div>
-                            @endif
-                        </div>
-                        <div class="p-5">
-                            <p class="text-xs font-semibold text-ms-bleu">À la une{{ $une->categorie ? ' — '.$une->categorie : '' }}</p>
-                            <h2 class="mt-1 text-xl font-bold leading-snug group-hover:underline">{{ $une->titre }}</h2>
-                            <p class="mt-2 line-clamp-2 text-sm text-ms-gris">{{ $une->extrait }}</p>
-                        </div>
-                    </a>
-                @endif
+    {{-- Mondialito Sports en une phrase : ce que fait la structure --}}
+    <section class="border-b border-ms-ligne bg-white">
+        <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h1 class="ms-titre text-3xl sm:text-4xl">Mondialito Sports — l’excellence au cœur de vos événements sportifs</h1>
+                <p class="mt-1 max-w-2xl text-ms-gris">Promotion du sport en Côte d’Ivoire, valorisation des talents, organisation et gestion de tournois.</p>
             </div>
-        </section>
-    @endif
+            <div class="flex shrink-0 gap-3">
+                <a href="#services" class="ms-focus inline-flex rounded-full bg-ms-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-ms-bleu">Nos services</a>
+                <a href="{{ route('apropos') }}" wire:navigate class="ms-focus inline-flex rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">Qui sommes-nous</a>
+            </div>
+        </div>
+    </section>
 
     {{-- ═══ 2. ACTUALITÉS ═══ --}}
-    @php $suite = $carousels->isEmpty() ? $actualites->skip(1) : $actualites; @endphp
+    @php $suite = $actualites->slice(5); @endphp
     @if ($suite->isNotEmpty())
         <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-actus">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-actus" class="ms-titre text-4xl sm:text-5xl">Actualités</h2>
+                    <h2 id="titre-actus" class="ms-titre text-4xl sm:text-5xl">Plus d’actualités</h2>
                     <a href="{{ route('actualites') }}" wire:navigate class="ms-lien text-sm">Toutes les actualités</a>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -104,7 +114,7 @@
     @endif
 
     {{-- ═══ 3. FENÊTRE « TOURNOI ACTIF » ═══ (une activité parmi d'autres, pas le cœur du site) --}}
-    @if ($enCours ?? $tournois->firstWhere('statut.value', 'ouvert'))
+    @if ($enCours)
         <section class="bg-ms-fond py-14 sm:py-16" aria-label="Le tournoi en ce moment">
             <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_440px]">
                 <div>

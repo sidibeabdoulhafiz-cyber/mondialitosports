@@ -58,6 +58,7 @@
                                     <div>
                                         <p class="font-semibold text-sm text-zinc-800 dark:text-white">
                                             {{ $tournoi->nom }}
+                                            @if ($tournoi->mis_en_avant)<flux:badge color="yellow" size="sm" class="ml-1">Tournoi actif du site</flux:badge>@endif
                                         </p>
                                         <p class="text-xs text-zinc-400">
                                             {{ $tournoi->date_debut?->format('d/m/Y') }}
@@ -70,7 +71,7 @@
 
                             {{-- TYPE --}}
                             <td class="py-3 px-2 text-sm text-zinc-600 dark:text-zinc-300">
-                               {{ $tournoi->frais_inscription ? $tournoi->frais_inscription . ' FCFA' : '—' }}
+                               {{ (int) $tournoi->montant_inscription ? number_format((int) $tournoi->montant_inscription, 0, ',', ' ') . ' F CFA' : '—' }}
                             </td>
 
                             {{-- ÉQUIPES --}}
@@ -115,6 +116,12 @@
                                     <flux:dropdown>
                                         <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" />
                                         <flux:menu>
+
+                                            <flux:menu.item icon="star"
+                                                wire:click="mettreEnAvant({{ $tournoi->id }})">
+                                                Mettre en avant (tournoi actif du site)
+                                            </flux:menu.item>
+                                            <flux:menu.separator />
 
                                             <flux:menu.item icon="lock-open"
                                                 wire:click="changerStatut({{ $tournoi->id }}, 'ouvert')">

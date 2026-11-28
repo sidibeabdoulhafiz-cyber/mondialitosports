@@ -19,11 +19,8 @@ class FenetreTournoi extends Component
 
     public function render()
     {
-        $tournoi = Tournoi::whereIn('statut', ['en_cours', 'ouvert'])
-            ->orderByRaw("case statut when 'en_cours' then 0 else 1 end")
-            ->latest('date_debut')
-            ->withCount('equipes')
-            ->first();
+        $tournoi = Tournoi::actif();
+        $tournoi?->loadCount('equipes');
 
         if (! $tournoi) {
             return view('livewire.public.fenetre-tournoi', ['tournoi' => null]);

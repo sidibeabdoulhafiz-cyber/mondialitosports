@@ -3,8 +3,7 @@
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
             <h1 class="ms-titre text-5xl sm:text-6xl">Tournois</h1>
             <p class="mt-3 max-w-2xl text-white/80">
-                L’organisation de tournois est l’une des activités de Mondialito Sports. Retrouvez ici nos compétitions et celles que nous organisons pour d’autres :
-                calendrier, résultats, classements et inscriptions.
+                Les tournois gérés par Mondialito Sports : ceux qui lui appartiennent et ceux qu’elle gère pour d’autres organisateurs.
             </p>
             <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-6 inline-flex rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-white/35 hover:bg-white/10">Confier votre tournoi à Mondialito Sports</a>
         </div>

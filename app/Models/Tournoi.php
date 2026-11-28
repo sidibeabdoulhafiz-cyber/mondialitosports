@@ -21,6 +21,7 @@ class Tournoi extends Model
         'est_mondialito',
         'organisateur',
         'parrain',
+        'mis_en_avant',
         'logo',
         'photo1',
         'photo2',
@@ -40,6 +41,7 @@ class Tournoi extends Model
         'statut'      => StatutTournoi::class,
         'choix_derniere_equipe'      => ChoixDerniereEquipe::class,
         'est_mondialito' => 'boolean',
+        'mis_en_avant' => 'boolean',
         'date_debut'  => 'datetime',
         'date_fin'    => 'datetime',
     ];
@@ -160,11 +162,16 @@ class Tournoi extends Model
     }
 
     /**
-     * Le « tournoi actif » : celui en cours (le plus récent), sinon le prochain ouvert aux inscriptions,
-     * sinon le dernier terminé. C'est la porte d'entrée du bouton « Tournoi actif ».
+     * Le « tournoi actif » (bouton du site) : celui choisi dans l'administration (« Mettre en avant »).
+     * À défaut : celui en cours, sinon le prochain, sinon le dernier terminé.
      */
     public static function actif(): ?self
     {
+        $choisi = static::where('mis_en_avant', true)->where('statut', '!=', 'brouillon')->first();
+        if ($choisi) {
+            return $choisi;
+        }
+
         return static::whereIn('statut', ['en_cours', 'ouvert', 'termine'])
             ->orderByRaw("case statut when 'en_cours' then 0 when 'ouvert' then 1 else 2 end")
             ->latest('date_debut')

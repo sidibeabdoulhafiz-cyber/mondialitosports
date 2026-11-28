@@ -8,7 +8,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/** Tous les tournois publics : ceux de Mondialito Sports et ceux qu'elle accompagne pour d'autres organisateurs. */
+/** Présentation des tournois gérés par Mondialito Sports (qu'ils lui appartiennent ou non). */
 #[Layout('layouts.public')]
 #[Title('Tournois — Mondialito Sports')]
 class Tournois extends Component
@@ -22,7 +22,7 @@ class Tournois extends Component
             ->latest('date_debut')
             ->get();
 
-        Seo::page('Les tournois organisés et accompagnés par Mondialito Sports en Côte d’Ivoire : Mondialito Toumodi, KO Mondialito, Veteran League, challenges partenaires. Calendrier, résultats, classements et inscriptions.');
+        Seo::page('Les tournois gérés par Mondialito Sports en Côte d’Ivoire : présentation, organisateur, parrain, calendrier, résultats et classements.');
 
         return view('livewire.public.tournois', [
             'tournois' => $tous,

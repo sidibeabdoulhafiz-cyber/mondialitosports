@@ -31,8 +31,7 @@ class Dashboard extends Component
 
     public function render()
     {
-        $tournoi = Tournoi::whereIn('statut', ['en_cours', 'ouvert'])
-            ->orderByRaw("case statut when 'en_cours' then 0 else 1 end")->latest('date_debut')->first();
+        $tournoi = Tournoi::actif();
 
         $matchs = fn () => Fixture::with(['equipeDomicile', 'equipeExterieur', 'poule', 'phase'])
             ->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id));

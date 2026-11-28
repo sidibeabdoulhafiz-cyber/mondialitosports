@@ -194,6 +194,16 @@ Retour utilisateur : Mondialito organise seulement 3 tournois ; le site ne doit 
 - Facebook ajouté par défaut (`MONDIALITO_FACEBOOK`), affiché au pied de page et sur la page contact.
 - Tests : 55/55.
 
+### 29/11/2026 — Lot 6 : vitrine d'actualités, présentation des tournois, tournoi actif unique, page Matchs
+Retours utilisateur (à respecter) :
+- **Onglet Tournois** = présentation des tournois gérés par Mondialito. Chaque carte porte une **signature** « Géré par Mondialito Sports — Appartient à Mondialito Sports / à X ». Le statut n'est qu'une mention discrète (En cours / À venir / Terminé).
+- **Accueil (vitrine)** = actualités de tout le sport (Côte d'Ivoire, Ligue des champions, basket…) : **carrousel d'actualités en ouverture** (5 dernières + visuels du carrousel admin), glissement au doigt, pause au survol ; bandeau « Mondialito Sports — l'excellence… » ; plus d'actualités ; fenêtre « Le tournoi en ce moment » ; services ; tournois ; annonces.
+- **Tournoi actif = un seul**, choisi dans l'admin (Tournois → menu ⋯ → « Mettre en avant ») : colonne `tournois.mis_en_avant`, `Tournoi::actif()` la privilégie (brouillon refusé).
+- **Page Matchs** : trois boîtes séparées avec en-tête de couleur — En direct (jaune), À venir (bleu, par jour, du plus proche), Résultats (navy, du plus récent) ; raccourcis en haut avec compteurs ; filtre par poule/phase conservé.
+- À propos et Contact : plus tard (contact déjà relié à l'e-mail LWS via `MAIL_*` + `MONDIALITO_EMAIL`).
+- Corrigé : la colonne « frais » de la liste admin des tournois lisait un champ inexistant.
+- Tests : 56/56.
+
 ## 5. Prochain objectif précis
 1. Étape 6 — Billetterie (types de billets, quotas, commande payée via PaiementService, billet avec QR, contrôle à l’entrée), votes/distinctions (campagnes, candidats, gratuits ou payants), licences — chacun avec `<x-partage>`.
 2. À obtenir de l’utilisateur : lien marchand Wave (`WAVE_LINK` dans le .env), nom exact du challenge de KOG, adresses des réseaux sociaux.

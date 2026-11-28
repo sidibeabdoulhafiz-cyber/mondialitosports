@@ -59,25 +59,25 @@ class Matchs extends Component
         $type = $this->groupe[0] ?? null;
         $id = (int) substr($this->groupe, 1);
 
-        $matchs = Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])
+        $base = fn () => Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])
             ->where('tournoi_id', $this->tournoiId)
             ->when($type === 'p', fn ($q) => $q->where('phase_id', $id))
-            ->when($type === 'g', fn ($q) => $q->where('poule_id', $id))
-            ->when($this->filtre === 'a_venir', fn ($q) => $q->whereIn('statut', ['planifie', 'encours', 'reporte']))
-            ->when($this->filtre === 'termine', fn ($q) => $q->where('statut', 'termine'))
-            ->orderByRaw('date_planifie is null')
-            ->orderBy('date_planifie', $this->filtre === 'termine' ? 'desc' : 'asc')
-            ->orderBy('id')
-            ->get();
+            ->when($type === 'g', fn ($q) => $q->where('poule_id', $id));
 
-        // Regroupement par jour : « Samedi 14 décembre »
-        $parJour = $matchs->groupBy(fn ($m) => $m->date_planifie?->toDateString() ?? 'sans-date');
+        // Trois parties bien séparées : en direct, à venir (du plus proche au plus lointain), résultats (du plus récent)
+        $direct = $base()->where('statut', 'encours')->orderBy('date_planifie')->get();
+        $aVenir = $base()->whereIn('statut', ['planifie', 'reporte'])
+            ->orderByRaw('date_planifie is null')->orderBy('date_planifie')->orderBy('id')->get()
+            ->groupBy(fn ($m) => $m->date_planifie?->toDateString() ?? 'sans-date');
+        $resultats = $base()->where('statut', 'termine')
+            ->orderByDesc('date_planifie')->orderByDesc('id')->get()
+            ->groupBy(fn ($m) => $m->date_planifie?->toDateString() ?? 'sans-date');
 
         Seo::page('Calendrier et résultats des matchs du tournoi Mondialito : scores, horaires, terrains et matchs à venir.');
 
         $tournoi = Tournoi::find($this->tournoiId);
 
-        return view('livewire.tournoi.matchs', compact('phases', 'parJour', 'tournoi'))
+        return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi'))
             ->title('Matchs et résultats — '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

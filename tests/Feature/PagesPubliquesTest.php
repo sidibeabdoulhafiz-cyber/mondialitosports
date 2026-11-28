@@ -21,16 +21,18 @@ test('le module tournoi affiche le match du moment, les buteurs et les classemen
         ->assertSee('Les 2 premiers de chaque poule sont qualifiés.');
 });
 
-test('la page Matchs filtre par résultat, par poule et garde le filtre dans l’adresse', function () {
-    $c = Livewire::test(Matchs::class, ['tournoi' => \App\Models\Tournoi::first()])->call('filtrer', 'termine');
-    $termines = Fixture::where('statut', 'termine')->count();
-    expect(substr_count($c->html(), '<article'))->toBe($termines);
+test('la page Matchs sépare direct, à venir et résultats, et filtre par poule', function () {
+    $t = \App\Models\Tournoi::first();
+    $html = $this->get("/tournois/{$t->slug}/matchs")->assertOk()->getContent();
+    // Ordre : En direct, puis À venir, puis Résultats
+    expect(strpos($html, 'id="t-direct"'))->toBeLessThan(strpos($html, 'id="t-avenir"'))
+        ->and(strpos($html, 'id="t-avenir"'))->toBeLessThan(strpos($html, 'id="t-resultats"'))
+        ->and(substr_count($html, '<article'))->toBe(Fixture::where('tournoi_id', $t->id)->whereIn('statut', ['encours', 'planifie', 'reporte', 'termine'])->count());
+    $this->get("/tournois/{$t->slug}/matchs")->assertSee('Reporté');
 
     $poule = \App\Models\Poule::orderBy('nom')->first();
-    $c->call('choisirGroupe', 'g'.$poule->id)->call('filtrer', 'tous');
+    $c = Livewire::test(Matchs::class, ['tournoi' => $t])->call('choisirGroupe', 'g'.$poule->id);
     expect(substr_count($c->html(), '<article'))->toBe(Fixture::where('poule_id', $poule->id)->count());
-
-    $this->get('/tournois/mondialito-toumodi-2026/matchs?filtre=a_venir')->assertOk()->assertSee('Reporté');
     $c->call('choisirGroupe', 'x; drop')->assertSet('groupe', '');
 });
 
@@ -49,8 +51,9 @@ test('seules les équipes validées sont publiques', function () {
 });
 
 test('l’accueil relie au tournoi en direct et le menu signale le match en cours', function () {
+    \App\Models\Actualite::create(['titre' => 'Mbappé décisif en Ligue des champions', 'categorie' => 'Football', 'contenu' => 'Texte', 'est_publie' => true]);
     $this->get('/')->assertOk()
-        ->assertSee('Le tournoi en ce moment')->assertSee('Lire les actualités')
+        ->assertSee('Le tournoi en ce moment')->assertSee('aria-roledescription="carrousel"', false)->assertSee('Nos services')->assertSee('Mbappé décisif en Ligue des champions')
         ->assertSee('(match en direct)', false);
 });
 
@@ -135,8 +138,8 @@ test('la liste des tournois distingue les tournois Mondialito et ceux des parten
     \App\Models\Tournoi::create(['nom' => 'Tournoi brouillon', 'description' => 'x', 'date_debut' => now(), 'date_fin' => now()->addDay(), 'max_equipe_poule' => 4]);
 
     $this->get('/tournois')->assertOk()
-        ->assertSee('Mondialito Toumodi 2026')->assertSee('Un tournoi Mondialito Sports')
-        ->assertSee('Challenge KOG')->assertSee('Organisé par KOG')->assertSee('Parrain : M. le Maire')
+        ->assertSee('Mondialito Toumodi 2026')->assertSee('Géré par Mondialito Sports')->assertSee('Appartient à Mondialito Sports')
+        ->assertSee('Challenge KOG')->assertSee('Appartient à KOG')->assertSee('M. le Maire')
         ->assertDontSee('Tournoi brouillon');
     $this->get('/tournois/tournoi-brouillon')->assertNotFound();
 
@@ -146,4 +149,20 @@ test('la liste des tournois distingue les tournois Mondialito et ceux des parten
 
     // L'espace d'un tournoi n'affiche que ses propres données
     $this->get('/tournois/challenge-kog')->assertOk()->assertSee('Challenge KOG')->assertDontSee('FC Yopougon');
+});
+
+test('le tournoi actif est celui choisi dans l’administration', function () {
+    $kog = \App\Models\Tournoi::create(['nom' => 'Challenge KOG', 'description' => 'x', 'date_debut' => now()->addDays(10), 'date_fin' => now()->addDays(12),
+        'max_equipe_poule' => 4, 'statut' => 'ouvert', 'est_mondialito' => false, 'organisateur' => 'KOG']);
+    $this->get('/tournoi-actif')->assertRedirect('/tournois/mondialito-toumodi-2026');
+
+    $admin = \App\Models\User::where('role', 'admin')->first();
+    Livewire::actingAs($admin)->test(\App\Livewire\Admin\Tournois\ListeTournois::class)->call('mettreEnAvant', $kog->id);
+    expect(\App\Models\Tournoi::where('mis_en_avant', true)->count())->toBe(1);
+    $this->get('/tournoi-actif')->assertRedirect('/tournois/challenge-kog');
+
+    // Un brouillon ne peut pas devenir le tournoi actif
+    $brouillon = \App\Models\Tournoi::create(['nom' => 'Brouillon', 'description' => 'x', 'date_debut' => now(), 'date_fin' => now()->addDay(), 'max_equipe_poule' => 4]);
+    Livewire::actingAs($admin)->test(\App\Livewire\Admin\Tournois\ListeTournois::class)->call('mettreEnAvant', $brouillon->id);
+    expect($brouillon->fresh()->mis_en_avant)->toBeFalse();
 });

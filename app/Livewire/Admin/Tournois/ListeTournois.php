@@ -132,6 +132,22 @@ class ListeTournois extends Component
         $this->resetPage();
     }
 
+    /** Un seul « tournoi actif » à la fois sur le site. */
+    public function mettreEnAvant(int $id): void
+    {
+        $t = Tournoi::findOrFail($id);
+        if ($t->statut?->value === 'brouillon') {
+            \Flux\Flux::toast(variant: 'danger', text: 'Ouvrez d’abord ce tournoi : un brouillon n’est pas visible sur le site.');
+
+            return;
+        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($t) {
+            Tournoi::where('mis_en_avant', true)->update(['mis_en_avant' => false]);
+            $t->update(['mis_en_avant' => true]);
+        });
+        \Flux\Flux::toast(variant: 'success', text: $t->nom.' est maintenant le tournoi actif du site.');
+    }
+
     public function supprimer(Tournoi $tournoi)
     {
         $tournoi->delete();
