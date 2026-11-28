@@ -83,37 +83,91 @@
         </div>
     </section>
 
-    {{-- ═══ 2. TOURNOI DU MOMENT ═══ (seulement s'il y a un tournoi en cours ou aux inscriptions ouvertes) --}}
+    {{-- ═══ 2. ACTUALITÉS ═══ Le cœur du média : toujours affichée, juste après la présentation. --}}
+    @php
+        $une = $actualites->first();
+        $aCote = $actualites->slice(1, 3);
+        $suite = $actualites->slice(4, 4);
+    @endphp
+    <section class="bg-white py-12 sm:py-16" aria-labelledby="titre-actus">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="mb-6 flex items-baseline justify-between gap-4">
+                <h2 id="titre-actus" class="ms-titre text-2xl sm:text-3xl">L’actualité</h2>
+                @if ($une)<a href="{{ route('actualites') }}" wire:navigate class="ms-lien text-sm">Toutes les actualités</a>@endif
+            </div>
+
+            @if ($une)
+                <div class="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+                    {{-- Article principal --}}
+                    <a href="{{ route('actualites.show', $une->slug) }}" wire:navigate class="ms-focus group block">
+                        <div class="aspect-[16/9] overflow-hidden rounded-2xl bg-ms-ciel">
+                            @if ($une->image)
+                                <img src="{{ asset('storage/'.$une->image) }}" alt="" decoding="async" width="800" height="450" class="size-full object-cover transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none">
+                            @else
+                                <div class="grid size-full place-items-center"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-1/4 opacity-20"></div>
+                            @endif
+                        </div>
+                        <p class="mt-4 text-sm text-ms-gris">
+                            @if ($une->categorie)<span class="font-semibold text-ms-bleu">{{ $une->categorie }}</span> · @endif
+                            <time datetime="{{ $une->published_at?->toDateString() }}">{{ $une->published_at?->translatedFormat('j F Y') }}</time>
+                        </p>
+                        <h3 class="ms-titre mt-1 text-2xl group-hover:underline sm:text-3xl">{{ $une->titre }}</h3>
+                        <p class="mt-2 line-clamp-3 text-ms-navy/80">{{ $une->extrait }}</p>
+                    </a>
+
+                    {{-- Trois suivants, en liste --}}
+                    @if ($aCote->isNotEmpty())
+                        <ul class="divide-y divide-ms-ligne">
+                            @foreach ($aCote as $a)
+                                <li class="py-4 first:pt-0">
+                                    <a href="{{ route('actualites.show', $a->slug) }}" wire:navigate class="ms-focus group flex gap-4">
+                                        <div class="aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-ms-ciel">
+                                            @if ($a->image)
+                                                <img src="{{ asset('storage/'.$a->image) }}" alt="" loading="lazy" decoding="async" width="224" height="168" class="size-full object-cover">
+                                            @else
+                                                <div class="grid size-full place-items-center"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-1/2 opacity-20"></div>
+                                            @endif
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="text-xs text-ms-gris">@if ($a->categorie)<span class="font-semibold text-ms-bleu">{{ $a->categorie }}</span> · @endif{{ $a->published_at?->translatedFormat('j M Y') }}</p>
+                                            <h3 class="mt-1 line-clamp-3 font-semibold leading-snug group-hover:underline">{{ $a->titre }}</h3>
+                                        </div>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                {{-- Plus d'articles --}}
+                @if ($suite->isNotEmpty())
+                    <div class="mt-10 grid gap-6 border-t border-ms-ligne pt-8 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach ($suite as $a)
+                            <a href="{{ route('actualites.show', $a->slug) }}" wire:navigate class="ms-focus group block">
+                                <p class="text-xs text-ms-gris">@if ($a->categorie)<span class="font-semibold text-ms-bleu">{{ $a->categorie }}</span> · @endif{{ $a->published_at?->translatedFormat('j M Y') }}</p>
+                                <h3 class="mt-1 line-clamp-3 font-semibold leading-snug group-hover:underline">{{ $a->titre }}</h3>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            @else
+                {{-- Aucun article publié pour l'instant --}}
+                <div class="rounded-2xl bg-ms-fond px-6 py-10 text-center">
+                    <p class="text-lg font-semibold">Les premières actualités arrivent bientôt.</p>
+                    <p class="mt-1 text-ms-gris">En attendant, suivez Mondialito Sports sur nos réseaux.</p>
+                    @auth
+                        @if (auth()->user()->estAdmin())
+                            <a href="{{ url('/admin/actualites/create') }}" class="ms-focus mt-5 inline-flex rounded-full bg-ms-bleu px-5 py-2.5 text-sm font-semibold text-white hover:bg-ms-navy">Publier un article</a>
+                        @endif
+                    @endauth
+                </div>
+            @endif
+        </div>
+    </section>
+
+    {{-- ═══ 3. TOURNOI DU MOMENT ═══ (seulement s'il y a un tournoi en cours ou aux inscriptions ouvertes) --}}
     @if ($actif)
         @include('livewire.public.partials.promo-tournoi', ['t' => $actif])
-    @endif
-
-    {{-- ═══ 3. ACTUALITÉS ═══ --}}
-    @if ($actualites->isNotEmpty())
-        <section class="bg-white py-14 sm:py-20" aria-labelledby="titre-actus">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6">
-                <div class="mb-6 flex items-baseline justify-between gap-4">
-                    <h2 id="titre-actus" class="ms-titre text-3xl sm:text-4xl">Dernières actualités</h2>
-                    <a href="{{ route('actualites') }}" wire:navigate class="ms-lien text-sm">Toutes les actualités</a>
-                </div>
-                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                    @foreach ($actualites as $a)
-                        <a href="{{ route('actualites.show', $a->slug) }}" wire:navigate class="ms-focus group block">
-                            <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-ms-ciel">
-                                @if ($a->image)
-                                    <img src="{{ asset('storage/'.$a->image) }}" alt="" loading="lazy" decoding="async" width="400" height="300" class="size-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none">
-                                @else
-                                    <div class="grid size-full place-items-center"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-1/3 opacity-20"></div>
-                                @endif
-                            </div>
-                            @if ($a->categorie)<p class="mt-3 text-xs font-semibold text-ms-bleu">{{ $a->categorie }}</p>@endif
-                            <h3 class="mt-1 line-clamp-2 font-semibold leading-snug group-hover:underline">{{ $a->titre }}</h3>
-                            <p class="mt-1 text-xs text-ms-gris">{{ $a->published_at?->translatedFormat('j F Y') }}</p>
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-        </section>
     @endif
 
     {{-- ═══ 4. L'ÉCOSYSTÈME ═══ --}}

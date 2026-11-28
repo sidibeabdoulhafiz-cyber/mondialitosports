@@ -277,6 +277,11 @@ Tests : anciens tests admin réécrits pour Filament (feuille de match, CSC, sta
 - **À propos** réécrit : une colonne, titres courts, texte simple (qui sommes-nous, ce que nous faisons, valeurs, sports couverts, compétitions, contact). **Partie fondateur retirée** (page, données structurées, Paramètres, configuration).
 - Tests : 86/86.
 
+### 29/11/2026 — Lot 14 : section Actualité sur l’accueil
+- Section « L’actualité » placée juste après la présentation du média, avant le tournoi : article principal (grande image, rubrique, date, résumé), trois suivants en liste, quatre autres en titres ; lien « Toutes les actualités ».
+- Toujours affichée : sans article publié, message « Les premières actualités arrivent bientôt » (et bouton « Publier un article » pour un administrateur connecté).
+- Tests : 87/87.
+
 ## 5. Prochain objectif précis
 1. Étape 7 — recette sur le serveur LWS : `.env` (MAIL_*, WAVE_LINK, APP_URL https://mondialitosports.com), `php artisan migrate --force`, `php artisan storage:link`, `php artisan mondialito:admin`, test d’un paiement Wave réel de faible montant, test d’un scan de billet sur téléphone.
 2. À obtenir de l’utilisateur : lien marchand Wave (à coller dans Admin → Paramètres), nom exact du challenge de KOG, liste confirmée des 3 tournois Mondialito, adresses Instagram/TikTok, confirmation des chiffres (8+ éditions, 40+ équipes, 350+ joueurs, 6 disciplines).

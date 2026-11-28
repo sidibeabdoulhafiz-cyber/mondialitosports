@@ -259,3 +259,18 @@ test('le pied de page montre les réseaux sociaux en icônes, avec un nom lisibl
         ->assertSee('aria-label="Mondialito Sports sur Instagram"', false)
         ->assertDontSee('Mondialito Sports sur TikTok', false);
 });
+
+test('l’accueil affiche toujours la section Actualité : article principal, ou message d’attente', function () {
+    \App\Models\Actualite::query()->delete();
+    $this->get('/')->assertOk()->assertSee('L’actualité')->assertSee('Les premières actualités arrivent bientôt');
+
+    $admin = \App\Models\User::where('role', 'admin')->first();
+    foreach (['Finale à Toumodi', 'Portrait du meilleur buteur', 'Le calendrier des vétérans'] as $i => $titre) {
+        \App\Models\Actualite::create(['user_id' => $admin->id, 'titre' => $titre, 'contenu' => 'Texte de l’article.', 'est_publie' => true, 'published_at' => now()->subDays($i)]);
+    }
+    \App\Models\Actualite::create(['user_id' => $admin->id, 'titre' => 'Brouillon caché', 'contenu' => 'x', 'est_publie' => false]);
+
+    $this->get('/')->assertOk()
+        ->assertSeeInOrder(['L’actualité', 'Finale à Toumodi', 'Portrait du meilleur buteur', 'Le calendrier des vétérans'])
+        ->assertDontSee('Brouillon caché')->assertDontSee('Les premières actualités arrivent bientôt');
+});
