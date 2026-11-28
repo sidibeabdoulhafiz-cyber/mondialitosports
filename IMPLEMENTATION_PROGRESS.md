@@ -1,0 +1,150 @@
+# MONDIALITO SPORTS — Suivi de mission
+
+> Fichier de reprise. À lire en premier après toute interruption.
+> Dernière mise à jour : 29/11/2026 — **Lot 1 livré : sécurité, authentification, e-mails LWS, correctifs, SEO & partage.**
+
+## 0. Contexte technique (constaté)
+
+| Élément | Valeur |
+|---|---|
+| Framework | Laravel 13, PHP ^8.3 |
+| UI | Livewire 4 (composants classiques + composants « ⚡ » mono-fichier), Flux 2 (version gratuite), Tailwind 4 via Vite |
+| Auth | Fortify (login, inscription, 2FA, reset) |
+| Tests | Pest 4 (seulement les tests du kit de démarrage) |
+| BD locale | SQLite (`database/database.sqlite`) ; MySQL prévu en production. **Aucune donnée réelle (confirmé 29/11)** → migrations corrigées sur place. |
+| Dossier PC | `C:\Users\Admin\Desktop\Mondialito\MondialitoSports` — **pas de dépôt Git** |
+| GitHub | `sidibeabdoulhafiz-cyber/mondialitosports` — **dépôt vide** |
+| Identité | Jaune `#FEF503`, bleu `#0C00FF`, navy `#000A67` / `#000d7d`, gris `#2C3134`, blanc. Titres Bebas Neue, texte DM Sans. Logo « bonhomme + MONDIALITO SPORTS » (SVG fourni). |
+
+### Modules existants
+- **Site vitrine public** (`layouts.public`) : Accueil (carrousel, actualités, tournois), Actualités (liste + détail), À propos, Contact.
+- **Module tournoi public** (`layouts.tournoi`, thème sombre) : Bienvenue, Matchs, Équipes, Classements par poule, Phase finale (`/tournoi/{tournoi}/phase-finale`).
+- **Back-office** (sidebar Flux) : Dashboard, Tournois, Équipes, Joueurs, Matchs (+ feuille de match : buts, cartons), Poules (tirage), Classements, Phases & croisements (tirage / classement / poules / libre), Arbre des croisements, Actualités, Carrousel.
+- **Services métier** : ClassementService, CroisementService, GenerateurMatchsService, MatchCroisementService, QualificationService, TiragePouleService, TournoiService, TypeCroisementService.
+- **Tables prévues mais non utilisées** : `paiements` (polymorphe), `tickets`, `licences`, `galeries`, `joueur_tournois`.
+
+## 1. Diagnostic (audit)
+
+### ✅ Ce qui fonctionne / est solide
+- Le cœur sportif : poules, génération des matchs, feuille de match (buts, cartons), calcul des classements, qualifications, croisements de phases finales (4 modes). C'est la partie la plus aboutie et elle doit être **préservée**.
+- Le découpage en services est une bonne base.
+- Les enums PHP pour les statuts.
+- L'identité visuelle est déjà posée dans les layouts publics (variables CSS jaune / bleu / navy).
+
+### 🔴 Critique — sécurité
+1. **Le back-office n'est protégé que par `auth` + `verified`.** Aucun contrôle de rôle. L'inscription Fortify est ouverte, et `User` n'implémente pas `MustVerifyEmail`, donc `verified` laisse tout passer. **N'importe qui peut créer un compte et gérer tous les tournois.** → À corriger en tout premier (middleware `admin` + routes préfixées `/admin`).
+2. Les URL admin et publiques se chevauchent : `/tournois`, `/equipes`, `/joueurs` et `/matchs` sont des pages admin sans préfixe.
+
+### 🟠 À corriger — bogues et incohérences BD ↔ code
+3. **`phases.type_croisement`** : la migration accepte `tirage|poules|classement|libre`, mais l'enum PHP (et `CroisementService::nomCroisement`) écrit `Tirage au sort|Par poules|Classement|Libre`. En MySQL strict, l'enregistrement échoue.
+4. **`tickets`** : la migration a `type standard|vip` et `statut en_attente|paye|used|annule`, alors que les enums ont `tribune|pelouse|famille` et `reserve|paye|utilise|annule|expire`. Incompatible.
+5. **`licences.statut`** : la migration a `suspendu`, l'enum a `suspendus`.
+6. **`tournois`** : le modèle déclare `photo1`, `photo2` et `photo_couverture`, mais ces colonnes n'existent pas en base.
+7. **`TournoiService`** filtre sur une colonne `fixtures.termine` qui n'existe pas (la colonne s'appelle `statut`), et sa comparaison enum ↔ chaîne ne fonctionne jamais.
+8. **`use App\services\TournoiService`** (minuscule) dans `⚡create-tournoi` : cela marche sous Windows mais **plante sur un hébergeur Linux**.
+9. **Public Matchs / Bienvenue** filtrent par `poule.phase`, donc les matchs de phase finale (`poule_id` nul) n'apparaissent jamais. Ils filtrent aussi sur un statut `reporte` qui n'existe pas, et `where('statut', ['planifie'])` est mal formé.
+10. **Accueil** n'affiche que les tournois au statut `brouillon`.
+11. **`Tournoi::paiements()`** est un `hasMany`, alors que `paiements` est polymorphe (`payable`).
+12. `User` a `image` dans ses fillable mais la colonne s'appelle `photo`. `Poule::tounoi()` (faute de frappe). `JoueurTournoi` a des relations incohérentes.
+13. `equipes.president_id` est obligatoire et en cascade : supprimer un compte supprime l'équipe et ses joueurs.
+14. Police `TT First Neue` déclarée sur l'accueil mais jamais chargée (repli sur une police système).
+
+### 🟡 À moderniser
+- **Mobile** : aucune gestion du débordement horizontal sur les brackets, les classements et les matchs ; les tableaux sont larges.
+- **Brackets** : affichage linéaire par phase ; pas de navigation par tour sur mobile.
+- **Dashboard** : 4 chiffres + équipes en attente + actualités. Pas de matchs à venir ni de résultats récents. « Paiements » affiche 0 en permanence (aucun paiement n'est jamais créé).
+- **Navigation admin** : menus à plat ; certains libellés et routes sont incohérents (`datail_match`, etc.).
+- **Tests** : aucun test métier ; le calcul des classements et les croisements ne sont pas couverts.
+
+### ➕ À ajouter
+- Paiement Wave réutilisable (inscriptions, tickets, votes payants).
+- Billetterie : types de tickets, quotas, QR, contrôle à l'entrée.
+- Votes / distinctions (gratuits ou payants).
+- Inscription des équipes en ligne par les présidents (le rôle `president` existe déjà).
+
+### ⚠️ Risques techniques
+- **Pas de sauvegarde Git** : une erreur ne peut pas être annulée. → Script `mondialito-sauvegarde.bat` fourni (étape 0).
+- La correction des enums touche des colonnes existantes. Il faut vérifier les données réelles avant de migrer (prévoir une migration de conversion, jamais de `migrate:fresh` sur des données réelles).
+- Les composants « ⚡ » et Flux v2/Livewire 4 sont récents : chaque changement doit être testé en local.
+
+## 2. Analyse du paiement Wave de CotaTrans (référence)
+
+Ce n'est **pas une API Wave**. Le mécanisme réel est le suivant :
+1. Un **lien marchand Wave** (`https://pay.wave.com/m/…`) est configuré dans les réglages ou le `.env`. `Wave::avecMontant()` y ajoute `?amount=<montant exact>` (après avoir retiré l'ancien montant avec `Wave::nettoyer()`).
+2. Le client paie dans l'app Wave (bouton sur mobile, QR code sur ordinateur, renvoi du lien par WhatsApp ou copie).
+3. Le client soumet un **justificatif** : identifiant de transaction, montant lu sur le reçu et capture d'écran.
+4. `SubmitPaymentProof` applique ces contrôles :
+   - limite de 10 envois par minute par utilisateur ;
+   - verrou `lockForUpdate` sur la commande ;
+   - la commande doit être au statut « à payer » ;
+   - **l'identifiant de transaction doit être unique** ;
+   - **le hash SHA-256 de la capture doit être unique** (sauf si le paiement précédent a été refusé) ;
+   - **le montant déclaré doit être égal au montant attendu**.
+5. La capture est stockée sur le disque `local` (privé) et n'est accessible que via un contrôleur réservé à l'admin.
+6. Le paiement passe à `en_verification`. L'admin **valide ou refuse** (avec un motif). On enregistre `verifie_par` et `verifie_at`. Le billet n'est émis qu'après la validation.
+7. Statuts : la commande passe de *à payer* → *en vérification* → *confirmée* (ou *refusée*, avec possibilité de renvoyer un justificatif).
+
+**Ce qu'on reprend pour Mondialito** : `Wave` (le lien avec montant), le flux justificatif et les contrôles anti-doublon. On l'adapte à la table `paiements` existante (polymorphe `payable`), ce qui permet un seul service pour les inscriptions, les tickets et les votes.
+
+## 3. Plan d'action (priorité et dépendances)
+
+| # | Tâche | Dépend de | Risque |
+|---|---|---|---|
+| 0 | ✅ Sauvegarde Git + push GitHub (intégrée au .bat du lot 1) | — | nul |
+| 1 | ✅ Sécurité : middleware `admin`, préfixe `/admin`, inscription limitée aux spectateurs/présidents, accès refusé aux non-admins | 0 | faible (URL admin changées) |
+| 2 | ✅ Correctifs bloquants : casse `App\Services`, TournoiService, filtres Matchs/Bienvenue/Accueil, relations | 0 | faible |
+| 3 | ✅ Mise en cohérence des enums (`type_croisement`, `tickets`, `licences`) (aucune donnée : corrigé directement dans les migrations) + colonnes photos de `tournois` | 0 | fait |
+| 4 | Composants publics mobile-first : carte match, ligne résultat, tableau de classement compact, **bracket** (desktop en arbre, mobile par tour avec onglets) | 2 | faible |
+| 5 | Back-office : navigation regroupée, dashboard réel (matchs à venir, résultats récents, inscriptions en attente, paiements à vérifier) | 1 | faible |
+| 6 | Paiement Wave : `App\Support\Wave` + `PaiementService` + justificatif privé + écran admin « Paiements à vérifier » | 3 | moyen |
+| 7 | Inscriptions d'équipes payantes (président) | 6 | moyen |
+| 8 | Billetterie (types, quotas, QR, scan) | 6 | moyen |
+| 9 | Votes / distinctions (campagnes, candidats, gratuits ou payants) | 6 | moyen |
+| 10 | Tests Pest métier + recette mobile | tout | — |
+
+## 4. Journal
+
+### 29/11/2026 — Étape 1 : audit
+- Analyse : routes, 24 modèles, 27 migrations, 8 services, ~40 composants Livewire, layouts, CSS.
+- Comparaison avec le code CotaTrans (Wave et justificatifs).
+- Aucun fichier du projet modifié.
+- Livré : ce fichier + `mondialito-sauvegarde.bat`.
+
+### 29/11/2026 — Lot 1 : sécurité, authentification, correctifs, SEO
+Décisions utilisateur : pas de données à préserver ; e-mails via la boîte LWS ; SEO soigné ; partage WhatsApp/Facebook de tout élément public.
+
+**Sécurité / authentification**
+- Middleware `admin` (`app/Http/Middleware/EstAdmin.php`) + toutes les pages de gestion sous `/admin/…` (noms de routes inchangés).
+- `User implements MustVerifyEmail` : e-mail à confirmer avant tout accès.
+- Inscription → toujours « spectateur » (le rôle n'est plus « fillable ») ; téléphone facultatif ; e-mail en minuscules.
+- `/dashboard` : admin → tableau de bord ; autres comptes → retour au site. Menu admin masqué aux non-admins.
+- Commande `php artisan mondialito:admin` (compte admin avec mot de passe solide).
+- Seeders : données de démo (mot de passe « password ») uniquement en local/test.
+- Pages de connexion/inscription aux couleurs Mondialito, en français, toujours en mode clair, `noindex`.
+
+**E-mails (LWS)**
+- `.env.production.example` : SMTP LWS (smtps, port 465). Thème `mondialito` (logo blanc sur navy, liseré jaune, bouton bleu). Textes FR (`lang/fr.json`, `lang/fr/*`). Locale forcée `fr`, fuseau `Africa/Abidjan`.
+
+**Base de données (aucune donnée → corrigé sur place)**
+- Ordre des migrations (villes, type_tournois avant tournois ; `champion_id` ajouté après `equipes`) → `migrate:fresh` fonctionne en SQLite **et MySQL**.
+- `joueur_tournois` (timestamps en double), `tournois` (photos, slug unique, description texte), `equipes` (président/ville facultatifs, sans suppression en cascade), `arbitres` (photo/tél facultatifs), `tickets` & `licences` alignés sur les enums, `phases.type_croisement` aligné (`TypeCroisementEliminatoire` : valeurs courtes + `label()`).
+- Slug de tournoi toujours unique (`Tournoi::booted`).
+
+**Correctifs**
+- `App\services` → `App\Services` (plantage sur Linux). `new X()->` → `(new X())->`.
+- TournoiService (colonne `termine` inexistante). Pages publiques Matchs/Bienvenue filtrées par `tournoi_id` (les matchs de phase finale apparaissent). Accueil : tournois ouverts/en cours/terminés.
+- Page actualité : layout inexistant + route `actualite` inexistante (plantait toujours). Liens morts (`href=""`) reliés. GestionPhases sans tournoi. Image vide du tournoi.
+
+**SEO & partage**
+- `App\Support\Seo` + `partials/seo` : description, canonical, Open Graph, Twitter, JSON-LD (SportsOrganization, SportsEvent, NewsArticle), `noindex` hors production et sur l'admin.
+- `/sitemap.xml` et `/robots.txt` dynamiques (public/robots.txt supprimé). Image de partage par défaut `public/images/partage-defaut.jpg` (1200×630).
+- Composant `<x-partage>` : menu natif du téléphone, sinon WhatsApp, Facebook, X, Telegram, copier le lien (panneau en bas d'écran sur mobile). Placé sur : actualité, tournoi, phase finale. **À réutiliser pour votes, licences, tickets.**
+
+**Tests** : `tests/Feature/SecuriteEtSeoTest.php` + tests du kit traduits → **40/40**. RefreshDatabase activé dans Pest.
+
+**Déploiement** : `public/build` désormais versionné (LWS ne compile pas le CSS).
+
+## 5. Prochain objectif précis
+1. Étape 3 — Interface publique mobile-first : carte de match, résultats, classements compacts, **brackets** (arbre sur ordinateur, navigation par tour sur mobile), animations discrètes.
+2. Puis back-office (navigation, dashboard réel) et paiement Wave.
+3. À demander : nom de domaine définitif (APP_URL, adresse e-mail LWS, sitemap).

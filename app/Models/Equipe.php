@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Models;
+
+use App\Concerns\changerStatut;
+use App\Enums\StatutEquipe;
+use Illuminate\Database\Eloquent\Model;
+
+class Equipe extends Model
+{
+    protected $fillable = [
+        'tournoi_id',
+        'ville_id',
+        'poule_id',
+        'president_id',
+        'nom',
+        'logo',
+        'statut',
+    ];
+
+    use changerStatut;
+
+    protected $casts = [
+        'statut' => StatutEquipe::class,
+    ];
+
+    public function getStatutLabelAttribute(): string
+    {
+        return match ($this->statut) {
+            StatutEquipe::EnAttente => 'En attente',
+            StatutEquipe::Approuve    => 'Equipe approuvée',
+            StatutEquipe::Rejete   => 'Equipe rejetée',
+        };
+    }
+
+    public function validerStatut($statut): void
+    {
+        if (! in_array($statut, array_column(StatutEquipe::cases(), 'value'))) {
+            throw new \Exception("Statut invalide");
+        }
+    }
+
+    //relations
+    public function tournoi()
+    {
+        return $this->belongsTo(Tournoi::class);
+    }
+
+    public function joueurs()
+    {
+        return $this->hasMany(Joueur::class);
+    }
+
+    public function userPresident()
+    {
+        return $this->belongsTo(User::class, 'president_id');
+    }
+
+    // Matchs où l'équipe joue à domicile
+    public function fixturesDomicile()
+    {
+        return $this->hasMany(Fixture::class, 'equipe_domicile_id');
+    }
+
+    // Matchs où l'équipe joue à l'extérieur
+    public function fixturesExterieur()
+    {
+        return $this->hasMany(Fixture::class, 'equipe_exterieur_id');
+    }
+
+
+    public function qualifications()
+    {
+        return $this->hasMany(Qualification::class);
+    }
+    public function ville()
+    {
+        return $this->belongsTo(Ville::class);
+    }
+
+    public function poule()
+    {
+        return $this->belongsTo(Poule::class);
+    }
+
+    public function buts()
+    {
+        return $this->hasMany(But::class);
+    }
+    //
+    public function cartons()
+    {
+        return $this->hasMany(Carton::class);
+    }
+    //
+    public function classements()
+    {
+        return $this->hasMany(Classement::class);
+    }
+
+    // Une équipe peut être equipe1 dans plusieurs croisements
+    public function croisementsEquipe1()
+    {
+        return $this->hasMany(Croisement::class, 'equipe1_id');
+    }
+
+    // Une équipe peut être equipe2 dans plusieurs croisements
+    public function croisementsEquipe2()
+    {
+        return $this->hasMany(Croisement::class, 'equipe2_id');
+    }
+
+    // Une équipe peut être champion dans plusieurs croisements
+    public function croisementsGagnes()
+    {
+        return $this->hasMany(Croisement::class, 'gagnant_id');
+    }
+
+
+    // Le classement de l'équipe dans une poule précise
+    public function classementDansPoule(int $pouleId): ?Classement
+    {
+        return $this->classements()
+            ->where('poule_id', $pouleId)
+            ->first();  // retourne null si pas trouvé
+    }
+
+
+    public function licences()
+    {
+        return $this->hasMany(Licence::class);
+    }
+}

@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\StatutTournoi;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Concerns\changerStatut;
+use App\Enums\ChoixDerniereEquipe;
+
+class Tournoi extends Model
+{
+    protected $fillable = [
+        'type_tournoi_id',
+        'ville_id',
+        'champion_id',
+        'nom',
+        'slug',
+        'description',
+        'logo',
+        'photo1',
+        'photo2',
+        'photo_couverture',
+        'date_debut',
+        'date_fin',
+        'max_equipe',
+        'max_equipe_poule',
+        'nbr_equipe_qualifie_poule',
+        'choix_derniere_equipe',
+        'montant_inscription',
+        'licences_gratuites',
+        'statut',
+    ];
+
+    protected $casts = [
+        'statut'      => StatutTournoi::class,
+        'choix_derniere_equipe'      => ChoixDerniereEquipe::class,
+        'date_debut'  => 'datetime',
+        'date_fin'    => 'datetime',
+    ];
+
+    // ── Parents ────────────────────────────────────────────────────────
+
+    public function typeTournoi(): BelongsTo
+    {
+        return $this->belongsTo(TypeTournoi::class);
+    }
+
+    public function ville(): BelongsTo
+    {
+        return $this->belongsTo(Ville::class);
+    }
+
+    // Champion du tournoi — FK ambiguë car modèle = Equipe pas Champion
+    public function champion(): BelongsTo
+    {
+        return $this->belongsTo(Equipe::class, 'champion_id');
+    }
+
+
+    // ── Enfants ────────────────────────────────────────────────────────
+
+    public function phases(): HasMany
+    {
+        return $this->hasMany(Phase::class);
+    }
+
+    public function qualifications(): HasMany
+    {
+        return $this->hasMany(Qualification::class);
+    }
+
+    public function poules(): HasMany
+    {
+        return $this->hasMany(Poule::class);
+    }
+
+    public function equipes(): HasMany
+    {
+        return $this->hasMany(Equipe::class);
+    }
+
+    public function fixtures(): HasMany
+    {
+        return $this->hasMany(Fixture::class);
+    }
+
+    public function classements(): HasMany
+    {
+        return $this->hasMany(Classement::class);
+    }
+
+    public function croisements(): HasMany
+    {
+        return $this->hasMany(Croisement::class);
+    }
+
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class);
+    }
+
+    // ── Accesseurs ─────────────────────────────────────────────────────
+
+    public function getStatutLabelAttribute(): string
+    {
+        return match ($this->statut) {
+            StatutTournoi::Brouillon => 'Brouillon',
+            StatutTournoi::Ouvert    => 'Inscriptions ouvertes',
+            StatutTournoi::EnCours   => 'En cours',
+            StatutTournoi::Termine   => 'Terminé',
+        };
+    }
+    public function getTypesTournoiProperty()
+    {
+        return TypeTournoi::all();
+    }
+
+    public function getEstTermineAttribute(): bool
+    {
+        return $this->statut === StatutTournoi::Termine;
+    }
+    //Changement des statuts factorisé
+    use changerStatut;
+    public function validerStatut($statut): void
+    {
+        if (! in_array($statut, array_column(StatutTournoi::cases(), 'value'))) {
+            throw new \Exception("Statut invalide");
+        }
+    }
+}
