@@ -23,7 +23,7 @@
                     @if ($t->mis_en_avant)<flux:badge size="sm" color="yellow" icon="star">Tournoi actif du site</flux:badge>@endif
                     <span>{{ $t->date_debut?->translatedFormat('j M') }} → {{ $t->date_fin?->translatedFormat('j M Y') }} · {{ $t->ville?->nom }}</span>
                 </div>
-                <p class="mt-1 text-sm text-zinc-500">Géré par Mondialito Sports-{{ $t->est_mondialito ? 'appartient à Mondialito Sports' : 'appartient à '.($t->organisateur ?: '—') }}@if ($t->parrain) · parrain : {{ $t->parrain }}@endif</p>
+                <p class="mt-1 text-sm text-zinc-500">Géré par Mondialito Sports — {{ $t->est_mondialito ? 'appartient à Mondialito Sports' : 'appartient à '.($t->organisateur ?: '—') }}@if ($t->parrain) · parrain : {{ $t->parrain }}@endif</p>
             </div>
         </div>
         <div class="flex shrink-0 flex-wrap gap-2">
