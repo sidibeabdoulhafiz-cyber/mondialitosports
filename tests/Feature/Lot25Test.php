@@ -65,19 +65,21 @@ test('capture lue : les champs trouvés sont grisés et ce sont eux qui sont enr
         ->set('lu', ['transaction_id' => 'T_TRICHE'])->assertStatus(500);
 })->throws(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
 
-test('saisie à la main signalée à l’admin ; date hors période et image trop petite refusées', function () {
+test('saisie à la main, date éloignée et petite image : envoi accepté mais signalé à l’admin ; seul le montant bloque', function () {
     $p = paiementInscription($this);
     $base = fn () => Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
         ->set('transaction_id', 'T_MANUEL0001')->set('montant_declare', '25000')->set('telephone', '0707070707');
 
-    $base()->set('paye_at', now()->subDays(3)->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('a.png', 400, 800))
-        ->call('envoyer')->assertHasErrors('paye_at');
-    $base()->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('b.png', 60, 60))
-        ->call('envoyer')->assertHasErrors('capture');
-    $base()->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('c.png', 400, 800))
+    // Montant différent : seul refus
+    $base()->set('montant_declare', '50')->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('a.png', 400, 800))
+        ->call('envoyer')->assertHasErrors('montant_declare');
+    // Date éloignée et petite image : accepté
+    $base()->set('paye_at', now()->addHours(9)->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('b.png', 60, 60))
         ->call('envoyer')->assertHasNoErrors();
 
-    expect($p->fresh()->lecture_auto['manuels'])->toBe(['transaction_id', 'paye_at', 'telephone', 'montant']);
+    $l = $p->fresh()->lecture_auto;
+    expect($l['manuels'])->toBe(['transaction_id', 'paye_at', 'telephone', 'montant'])
+        ->and(implode(' ', $l['alertes']))->toContain('Date du reçu')->toContain('Capture très petite');
     $admin = User::where('role', 'admin')->firstOrFail();
     $this->actingAs($admin)->get(\App\Filament\Resources\Paiements\PaiementResource::getUrl('view', ['record' => $p->reference]))
         ->assertOk()->assertSee('Saisi à la main par le client');
