@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
     <h1 class="ms-titre text-4xl">Votes et distinctions</h1>
     <p class="mt-2 max-w-2xl text-ms-gris">Votre voix compte pour récompenser les talents du tournoi.</p>
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @forelse ($votes as $v)
             @php $etat = $v->etat(); @endphp
             <a href="{{ route('votes.show', $v) }}" wire:navigate wire:key="v-{{ $v->id }}" class="ms-carte ms-focus flex flex-col overflow-hidden p-5 hover:ring-ms-bleu/40">

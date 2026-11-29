@@ -41,7 +41,7 @@
             <p class="text-sm text-ms-gris">{{ number_format($somme, 0, ',', ' ') }} voix comptées{{ $vote->estGratuit() ? '' : ' (les voix payées sont comptées après vérification du paiement)' }}.</p>
         @endif
 
-        <ul class="grid gap-3 sm:grid-cols-2">
+        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             @forelse ($candidats as $c)
                 @php
                     $total = $totaux[$c->id] ?? 0;

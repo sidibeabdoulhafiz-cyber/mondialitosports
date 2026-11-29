@@ -14,7 +14,7 @@
             <section aria-labelledby="t-competitions">
                 <h2 id="t-competitions" class="ms-titre text-3xl sm:text-4xl">Nos compétitions</h2>
                 <p class="mt-2 max-w-2xl text-ms-gris">Les compétitions créées et portées par Mondialito Sports, d’une édition à l’autre.</p>
-                <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($competitions as $t)
                         <x-ms.carte-tournoi :t="$t" wire:key="c-{{ $t->id }}" />
                     @endforeach
@@ -26,7 +26,7 @@
             <section aria-labelledby="t-organises">
                 <h2 id="t-organises" class="ms-titre text-3xl sm:text-4xl">Tournois organisés par Mondialito Sports</h2>
                 <p class="mt-2 max-w-2xl text-ms-gris">Éditions, tournois et challenges organisés ou gérés par Mondialito Sports, y compris pour des partenaires.</p>
-                <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($organises as $t)
                         <x-ms.carte-tournoi :t="$t" wire:key="t-{{ $t->id }}" />
                     @endforeach

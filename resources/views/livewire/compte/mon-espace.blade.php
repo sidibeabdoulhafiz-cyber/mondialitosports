@@ -36,7 +36,7 @@
     @if ($u->estAdmin())
         <section class="rounded-3xl bg-ms-navy p-5 text-white" aria-labelledby="t-admin">
             <h2 id="t-admin" class="ms-titre text-xl">À traiter dans l’administration</h2>
-            <div class="mt-3 grid gap-2 sm:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 @foreach ($aTraiter as [$libelle, $n, $lien])
                     <a href="{{ $lien }}" class="ms-focus flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 hover:bg-white/15">
                         <span class="text-sm">{{ $libelle }}</span>

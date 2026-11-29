@@ -1,7 +1,7 @@
 <div>
     <x-espace.equipe :equipe="$equipe" actif="regles" />
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section class="rounded-3xl bg-white p-5 ring-1 ring-ms-ligne" aria-labelledby="t-essentiel">
             <h2 id="t-essentiel" class="ms-titre text-xl">L’essentiel du règlement</h2>
             <ul class="mt-3 space-y-2 text-sm">

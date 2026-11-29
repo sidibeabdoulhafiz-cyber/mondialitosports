@@ -117,7 +117,7 @@
                             class="{{ $this->estVerrouille('paye_at') ? $grise : $libre }} min-h-12 appearance-none">
                         @error('paye_at')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                     </label>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <label class="block">
                             <span class="text-sm font-semibold">Montant (F CFA)</span>@if ($this->estVerrouille('montant')){!! $badge !!}@endif
                             <input type="number" wire:model="montant_declare" inputmode="numeric" min="1" @readonly($this->estVerrouille('montant'))

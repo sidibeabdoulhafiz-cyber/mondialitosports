@@ -8,7 +8,7 @@
             <a href="{{ route('actualites') }}" wire:navigate class="ms-lien mt-4 inline-block">Voir les actualités</a>
         </div>
     @else
-        <div class="grid gap-6 lg:grid-cols-[1fr_340px] lg:gap-8">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:gap-8">
             {{-- Colonne principale --}}
             <div class="min-w-0 space-y-8">
                 @if ($vedette)

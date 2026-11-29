@@ -16,7 +16,7 @@
     </header>
 
     <div class="relative mx-auto -mt-16 max-w-6xl px-4 pb-16 sm:-mt-20 sm:px-6">
-        <div class="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
 
             {{-- Moyens de contact directs --}}
             <aside class="space-y-3 lg:sticky lg:top-24" aria-label="Nous joindre directement">
@@ -115,7 +115,7 @@
                             </div>
                         </fieldset>
 
-                        <div class="grid gap-5 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                             <label class="block">
                                 <span class="text-sm font-semibold">Nom et prénom</span>
                                 <input type="text" wire:model="nom" autocomplete="name" maxlength="80"

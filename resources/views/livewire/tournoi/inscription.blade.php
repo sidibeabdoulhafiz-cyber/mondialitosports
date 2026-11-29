@@ -57,7 +57,7 @@
                 <input type="text" wire:model="nom" maxlength="60" required class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3" placeholder="Ex. : Lions de Kokumbo">
                 @error('nom')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
             </label>
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <label class="block">
                     <span class="text-sm font-semibold">Ville ou quartier</span>
                     <select wire:model="ville_id" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3">

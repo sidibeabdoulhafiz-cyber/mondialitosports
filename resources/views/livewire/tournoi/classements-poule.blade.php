@@ -12,7 +12,7 @@
             <span class="inline-block h-3.5 w-1 rounded bg-ms-jaune ring-1 ring-ms-navy/10" aria-hidden="true"></span>
             {{ $q > 1 ? "Les $q premiers de chaque poule sont qualifiés." : 'Le premier de chaque poule est qualifié.' }}
         </p>
-        <div class="mt-6 grid gap-5 lg:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
             @foreach ($tournoi->poules as $poule)
                 <x-ms.classement :poule="$poule" :lignes="$poule->classements" :qualifies="$q" wire:key="poule-{{ $poule->id }}" />
             @endforeach

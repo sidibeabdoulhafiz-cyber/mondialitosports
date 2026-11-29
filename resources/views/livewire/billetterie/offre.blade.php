@@ -20,7 +20,7 @@
         </div>
     </header>
 
-    <div class="mx-auto grid max-w-4xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[1fr_1.1fr]">
+    <div class="mx-auto grid grid-cols-1 max-w-4xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[1fr_1.1fr]">
         <section class="space-y-4" aria-label="Informations">
             <div class="ms-carte p-5">
                 <p class="text-sm text-ms-gris">Prix</p>

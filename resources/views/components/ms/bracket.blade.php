@@ -53,7 +53,7 @@
             @endforeach
         </div>
         @foreach ($tours as $tour)
-            <div x-show="tour === {{ $tour->id }}" x-cloak role="tabpanel" class="grid gap-3 sm:grid-cols-2"
+            <div x-show="tour === {{ $tour->id }}" x-cloak role="tabpanel" class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-x-3" x-transition:enter-end="opacity-100 translate-x-0">
                 @foreach ($duels[$tour->id] as $c)
                     @include('components.ms.partials.duel', ['c' => $c])

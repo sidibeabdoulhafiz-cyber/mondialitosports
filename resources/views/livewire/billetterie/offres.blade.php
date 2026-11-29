@@ -12,7 +12,7 @@
         @forelse ($groupes as $tournoi => $offres)
             <section aria-label="{{ $tournoi }}">
                 <h2 class="ms-titre text-2xl sm:text-3xl">{{ $tournoi }}</h2>
-                <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($offres as $o)
                         @include('livewire.billetterie.partials.carte-offre', ['o' => $o])
                     @endforeach

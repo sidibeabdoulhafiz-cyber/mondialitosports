@@ -20,7 +20,7 @@
 
         <section class="mt-12 border-t border-ms-ligne pt-10" aria-labelledby="t-faire">
             <h2 id="t-faire" class="ms-titre text-2xl">Ce que nous faisons</h2>
-            <dl class="mt-5 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            <dl class="mt-5 grid grid-cols-1 gap-x-10 gap-y-5 sm:grid-cols-2">
                 @foreach ([
                     ['Informer', 'Actualités, résultats et annonces.'],
                     ['Analyser', 'Statistiques, décryptages et avis signés.'],

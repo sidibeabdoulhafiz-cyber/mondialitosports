@@ -14,7 +14,7 @@
     $titre = 'text-sm font-bold uppercase tracking-wide text-white';
 @endphp
 <footer {{ $attributes->class('bg-ms-navy text-white/75') }}>
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-8">
+    <div class="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-8">
         {{-- Marque --}}
         <div>
             <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="150" height="68" class="h-14 w-auto" loading="lazy">

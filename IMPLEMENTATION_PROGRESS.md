@@ -514,3 +514,13 @@ Tests : **107/107**.
   y compris en cliquant sur un bouton d'une page restée ouverte. Mon espace affiche « Vous n'êtes plus président d'équipe ».
 - Espace spectateur : la demande de présidence n'est plus un encart en haut ; lien discret replié tout en bas de Mon espace.
 - Tests : 182/182.
+
+## Lot 40 : responsive téléphone corrigé (débordement horizontal)
+- Cause : sur téléphone, une grille sans largeur de colonne s'élargit au texte le plus long (titre tronqué « … », nom d'équipe,
+  mot sans espace comme un nom d'organisateur collé ou une adresse web) ; la page devenait plus large que l'écran.
+- 28 grilles corrigées (grid-cols-1 sur téléphone, mise en page inchangée sur tablette et ordinateur) : accueil et rubriques du tournoi,
+  pied de page, schéma, tableau final, inscription, licences, billetterie, votes, contact, tournois, accueil du site, espace.
+- resources/css/app.css : les mots trop longs passent à la ligne (overflow-wrap: anywhere), images et SVG limités à la largeur de l'écran,
+  et filet de sécurité html/body overflow-x: clip (les en-têtes « sticky » et les zones qui défilent exprès restent intactes).
+- Vérifié dans un navigateur à 320, 360 et 390 px sur toutes les pages publiques, du tournoi et de l'espace (visiteur et président),
+  avec des textes extrêmes. Tests : 182/182.

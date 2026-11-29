@@ -57,7 +57,7 @@
         <form wire:submit="enregistrer" class="mt-5 space-y-4 rounded-3xl bg-white p-5 ring-1 ring-ms-ligne">
             <p class="font-bold">{{ $edition ? 'Corriger le joueur' : 'Nouveau joueur' }}</p>
             @error('nom')<p role="alert" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ $message }}</p>@enderror
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label class="block">
                     <span class="text-sm font-semibold">Prénom</span>
                     <input type="text" wire:model="prenom" maxlength="80" required autocomplete="off" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">

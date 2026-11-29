@@ -97,7 +97,7 @@
             </div>
 
             @if ($une)
-                <div class="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+                <div class="grid grid-cols-1 gap-8 lg:grid-cols-[1.4fr_1fr]">
                     {{-- Article principal --}}
                     <a href="{{ route('actualites.show', $une->slug) }}" wire:navigate class="ms-focus group block">
                         <div class="aspect-[16/9] overflow-hidden rounded-2xl bg-ms-ciel">
@@ -141,7 +141,7 @@
 
                 {{-- Plus d'articles --}}
                 @if ($suite->isNotEmpty())
-                    <div class="mt-10 grid gap-6 border-t border-ms-ligne pt-8 sm:grid-cols-2 lg:grid-cols-4">
+                    <div class="mt-10 grid grid-cols-1 gap-6 border-t border-ms-ligne pt-8 sm:grid-cols-2 lg:grid-cols-4">
                         @foreach ($suite as $a)
                             <a href="{{ route('actualites.show', $a->slug) }}" wire:navigate class="ms-focus group block">
                                 <p class="text-xs text-ms-gris">@if ($a->categorie)<span class="font-semibold text-ms-bleu">{{ $a->categorie }}</span> · @endif{{ $a->published_at?->translatedFormat('j M Y') }}</p>

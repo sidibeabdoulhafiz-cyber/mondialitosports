@@ -31,7 +31,7 @@
         </style>
     </head>
     <body class="ms-page min-h-dvh bg-ms-fond antialiased">
-        <div class="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div class="grid grid-cols-1 min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 
             {{-- Panneau de marque : bandeau en haut sur téléphone, colonne à gauche sur ordinateur --}}
             <aside class="relative isolate overflow-hidden bg-ms-navy px-6 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))] text-white lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">

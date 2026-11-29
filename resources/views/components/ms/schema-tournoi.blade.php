@@ -16,7 +16,7 @@
         {{-- 1. Le parcours en 4 étapes --}}
         <section aria-labelledby="sch-parcours">
             <h2 id="sch-parcours" class="ms-titre text-2xl">Le parcours</h2>
-            <ol class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ol class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ([
                     ['Les poules', count($s['poules']).' poule'.(count($s['poules']) > 1 ? 's' : '').' de '.max(array_column($s['poules'], 'equipes')).' équipes. Chaque équipe affronte une fois les autres équipes de sa poule.'],
                     ['La qualification', 'Les '.$s['parQualifies'].' premier'.($s['parQualifies'] > 1 ? 's' : '').' de chaque poule sont qualifiés'.($s['libres'] ? ', plus '.$s['libres'].' repêché'.($s['libres'] > 1 ? 's' : '').' ('.$systeme->court().')' : '').' : '.$s['places'].' équipes en tout.'],
@@ -36,7 +36,7 @@
         <section aria-labelledby="sch-poules">
             <h2 id="sch-poules" class="ms-titre text-2xl">Les poules</h2>
             <p class="mt-1 text-sm text-ms-gris">Victoire = 3 points, nul = 1 point, défaite = 0. À égalité de points : la différence de buts, puis les buts marqués, puis le moins de cartons jaunes.</p>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($s['poules'] as $p)
                     <div class="rounded-3xl bg-white ring-1 ring-ms-ligne">
                         <p class="border-b border-ms-ligne px-4 py-2.5 font-bold">{{ $p['nom'] }}</p>

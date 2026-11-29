@@ -58,7 +58,7 @@
     {{-- ═══ Administration : toutes les équipes ═══ --}}
     @if ($toutes->isNotEmpty())
         <h2 class="ms-titre mt-10 text-2xl">Toutes les licences <span class="text-base font-normal text-ms-gris">(visible par l’administration seulement)</span></h2>
-        <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             @foreach ($toutes as $nomEquipe => $lignes)
                 <section class="ms-carte overflow-hidden" wire:key="eq-{{ md5($nomEquipe) }}">
                     <h3 class="bg-ms-navy px-5 py-3 font-semibold text-white">{{ $nomEquipe }}</h3>

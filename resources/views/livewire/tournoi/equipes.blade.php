@@ -15,7 +15,7 @@
         </div>
     @else
         <p class="mt-2 text-sm text-ms-gris">{{ $equipes->count() }} équipe{{ $equipes->count() > 1 ? 's' : '' }} engagée{{ $equipes->count() > 1 ? 's' : '' }}</p>
-        <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($equipes as $e)
                 <details class="ms-carte group" wire:key="e-{{ $e->id }}">
                     <summary class="ms-focus flex cursor-pointer list-none items-center gap-3 rounded-[14px] p-4 [&::-webkit-details-marker]:hidden">

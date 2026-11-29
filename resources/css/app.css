@@ -136,3 +136,15 @@ input[type="date"]::-webkit-date-and-time-value, input[type="datetime-local"]::-
 input[readonly] { -webkit-user-select: text; user-select: text; }
 /* Le contenu ne passe jamais sous l'encoche ni la barre d'accueil. */
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
+/*
+ * Téléphone : jamais de page plus large que l'écran.
+ * 1. Un mot très long sans espace (nom d'organisateur, adresse web, nom d'équipe) passe à la ligne au lieu
+ *    d'élargir les colonnes (overflow-wrap: anywhere réduit aussi la largeur minimale des grilles et flex).
+ * 2. Filet de sécurité : aucun défilement horizontal de la page (clip garde les en-têtes « sticky »).
+ *    Les zones qui défilent exprès (onglets, tableau final) gardent leur propre défilement.
+ */
+html, body { overflow-x: clip; max-width: 100%; }
+body { overflow-wrap: anywhere; }
+pre, code, kbd, .ms-score, .tabular-nums { overflow-wrap: normal; }
+img, svg, video, canvas, iframe { max-width: 100%; }
