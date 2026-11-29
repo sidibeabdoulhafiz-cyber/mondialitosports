@@ -1,6 +1,6 @@
 {
   "node_modules/jsqr/dist/jsQR.js": {
-    "file": "assets/jsQR-CYITRPVL.js",
+    "file": "assets/jsQR-BRSNSoqB.js",
     "name": "jsQR",
     "src": "node_modules/jsqr/dist/jsQR.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-DX8T4WPq.js",
+    "file": "assets/browser-BVGz6SWG.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -18,7 +18,7 @@
     ]
   },
   "node_modules/tesseract.js/src/index.js": {
-    "file": "assets/src-Cnw0ZNVt.js",
+    "file": "assets/src-CAzAst-v.js",
     "name": "src",
     "src": "node_modules/tesseract.js/src/index.js",
     "isDynamicEntry": true,
@@ -45,7 +45,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CSKJyoVr.js",
+    "file": "assets/app-CASK0MHK.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -56,7 +56,7 @@
     ]
   },
   "resources/js/recu-wave.js": {
-    "file": "assets/recu-wave-RgaG-OEK.js",
+    "file": "assets/recu-wave-Bmqg5-80.js",
     "name": "recu-wave",
     "src": "resources/js/recu-wave.js",
     "isDynamicEntry": true,

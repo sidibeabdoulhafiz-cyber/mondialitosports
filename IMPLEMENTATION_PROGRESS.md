@@ -374,3 +374,22 @@ Tests : **107/107**.
 ## Lot 27 : envoi du justificatif bloqué seulement par le montant
 - Date du reçu éloignée de la commande et capture très petite : envoi accepté, signalé à l'admin (« À vérifier : … »).
 - Date et numéro facultatifs ; restent bloquants : montant différent, fichier qui n'est pas une image, n° de transaction ou capture déjà utilisés.
+
+## Lot 28 : connexion et inscription, e-mails
+- Inscription : connecté tout de suite (Fortify) et renvoyé vers la page d'origine (InscriptionReussie), sinon Mon espace.
+- Mon espace, paiements, inscription d'équipe, profil : accessibles sans attendre la confirmation de l'e-mail
+  (bandeau « Confirmez votre adresse » + renvoi du lien). Restent exigés : back-office et votes.
+- Mot de passe : 8 caractères, une lettre, un chiffre (avant en production : 12, majuscules, symboles…).
+- Pages de connexion refaites : panneau de marque, bascule Se connecter / Créer un compte, champs larges,
+  œil pour le mot de passe, critères en direct, bouton qui se grise pendant l'envoi (x-auth.champ, x-auth.bouton, x-auth.onglets).
+- E-mails : thème refait (carte unique, en-tête navy + filets jaune/bleu, pied navy avec liens), signature
+  « L'équipe Mondialito Sports » (resources/views/vendor/notifications/email.blade.php), e-mails de bienvenue et de mot de passe en français.
+- Modèle de campagne Brevo : docs/brevo/modele-campagne-mondialito.html (à coller dans Brevo).
+- À faire ensuite : intégration du paiement SasPay (documentation API à fournir).
+
+## Lot 29 : corrections de l'audit
+- Inscriptions limitées à 5 par heure et par adresse IP (CreateNewUser).
+- https forcé en production (URL::forceScheme).
+- Outils de compilation mis à jour (npm audit : 8 alertes → 2 mineures).
+- .env.production.example : journal par jour (14 jours), clés VAPID.
+- Audit complet et étude SasPay rédigés en documents (claude.ai).

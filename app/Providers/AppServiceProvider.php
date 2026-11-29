@@ -61,14 +61,28 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // Règle simple à saisir sur téléphone, la même partout : 8 caractères, au moins une lettre et un chiffre.
+        // E-mails du compte, rédigés pour Mondialito (bienvenue + confirmation, nouveau mot de passe).
+        \Illuminate\Auth\Notifications\VerifyEmail::toMailUsing(fn ($user, string $url) => (new \Illuminate\Notifications\Messages\MailMessage)
+            ->subject('Bienvenue chez Mondialito Sports')
+            ->greeting('Bienvenue, '.\Illuminate\Support\Str::of($user->name)->before(' ')."\u{00A0}!")
+            ->line('Votre compte Mondialito Sports est prêt, et vous êtes déjà connecté.')
+            ->line('Confirmez simplement votre adresse e-mail : c’est là que nous envoyons vos billets à QR code et la confirmation de vos paiements.')
+            ->action('Confirmer mon adresse', $url)
+            ->line('Ce lien est valable 60 minutes. Vous n’êtes pas à l’origine de cette inscription ? Ignorez ce message.'));
+
+        \Illuminate\Auth\Notifications\ResetPassword::toMailUsing(fn ($user, string $token) => (new \Illuminate\Notifications\Messages\MailMessage)
+            ->subject('Votre nouveau mot de passe Mondialito Sports')
+            ->greeting('Nouveau mot de passe')
+            ->line('Vous avez demandé à changer le mot de passe de votre compte Mondialito Sports.')
+            ->action('Choisir un mot de passe', url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)))
+            ->line('Ce lien est valable '.config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60).' minutes. Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.'));
+
+        // En production, toutes les adresses générées sont en https (liens des e-mails, QR codes, retour de paiement).
+        if (app()->isProduction()) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
+        Password::defaults(fn (): Password => Password::min(8)->letters()->numbers());
     }
 }
