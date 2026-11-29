@@ -12,8 +12,8 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/** Inscription d'une équipe en ligne par son président (compte vérifié), avec paiement Wave si le tournoi est payant. */
-#[Layout('layouts.tournoi')]
+/** Inscription d'une équipe par son président, dans son espace (back-office), avec paiement Wave si le tournoi est payant. */
+#[Layout('layouts.espace')]
 class Inscription extends Component
 {
     use WithFileUploads;
@@ -82,7 +82,7 @@ class Inscription extends Component
 
         session()->flash('succes', 'Inscription envoyée : l’organisation va la valider.');
 
-        return $this->redirectRoute('compte', navigate: true);
+        return $this->redirectRoute('compte.equipes', navigate: true);
     }
 
     private function monEquipe(): ?Equipe
@@ -97,6 +97,6 @@ class Inscription extends Component
             'villes' => Ville::options(),
             'places' => $this->placesRestantes(),
             'montant' => (int) round((float) $this->tournoi->montant_inscription),
-        ])->title('Inscrire une équipe | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
+        ])->title('Inscrire une équipe | '.$this->tournoi->nom);
     }
 }

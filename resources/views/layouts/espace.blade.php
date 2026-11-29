@@ -21,7 +21,7 @@
     // Barre du bas (téléphone) adaptée au rôle : le contrôleur a son scanner, le président son équipe
     $bas = [['compte', 'Accueil'], ...($u?->peutControler() && ! $u?->estAdmin() ? [['billets.controle.index', 'Contrôle']] : []), ['compte.billets', 'Billets'], ['compte.paiements', 'Paiements'], ...($u?->peutGererEquipe() ? [['compte.equipes', 'Équipe']] : []), ['profile.edit', 'Profil']];
     $icones = collect($menu)->mapWithKeys(fn ($m) => [$m[0] => $m[2]])->put('billets.controle.index', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8');
-    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'compte.equipes' && request()->routeIs('compte.effectif')) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
+    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'compte.equipes' && request()->routeIs('compte.effectif', 'compte.licences', 'compte.regles', 'compte.inscription')) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
     $initiales = collect(explode(' ', (string) $u?->name))->filter()->take(2)->map(fn ($m) => mb_strtoupper(mb_substr($m, 0, 1)))->implode('');
 @endphp
 <body class="min-h-dvh bg-[#F3F5FC] font-[family-name:var(--font-corps)] text-ms-navy antialiased">

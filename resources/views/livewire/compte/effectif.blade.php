@@ -1,6 +1,5 @@
 <div>
-    <x-ms.retour :secours="route('compte.equipes')" libelle="Mon équipe et licences" class="mb-4" />
-    <x-espace.entete :titre="'Effectif · '.$equipe->nom" :sous-titre="$tournoi?->nom" />
+    <x-espace.equipe :equipe="$equipe" actif="joueurs" />
 
     @if (session('succes'))
         <p role="status" class="mb-5 rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">{{ session('succes') }}</p>
@@ -49,7 +48,7 @@
             <p class="text-sm font-semibold text-ms-gris">L’effectif ne peut plus être modifié.</p>
         @endif
         @if ($tournoi && $equipe->statut?->value === 'approuve')
-            <a href="{{ route('tournois.licences', $tournoi) }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold ring-1 ring-ms-ligne hover:bg-white">Obtenir des licences</a>
+            <a href="{{ route('compte.licences', $equipe) }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold ring-1 ring-ms-ligne hover:bg-white">Obtenir des licences</a>
         @endif
     </div>
 

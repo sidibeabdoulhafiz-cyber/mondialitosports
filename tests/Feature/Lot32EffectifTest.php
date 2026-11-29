@@ -138,11 +138,11 @@ test('licences payantes : plafond par équipe contrôlé à l’achat', function
     $ids = Joueur::where('equipe_id', $this->equipe->id)->actifs()->orderBy('id')->take(3)->pluck('id')->all();
 
     // 3 joueurs : 1 offerte + 2 payantes, mais une seule payante autorisée
-    Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])
+    Livewire::actingAs($this->president)->test(\App\Livewire\Compte\LicencesEquipe::class, ['equipe' => $this->equipe])
         ->set('choix', $ids)->call('obtenir')->assertHasErrors(['choix']);
     expect(Licence::where('equipe_id', $this->equipe->id)->count())->toBe(0);
 
-    Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])
+    Livewire::actingAs($this->president)->test(\App\Livewire\Compte\LicencesEquipe::class, ['equipe' => $this->equipe])
         ->set('choix', array_slice($ids, 0, 2))->call('obtenir')->assertHasNoErrors();
     expect(Licence::payantesRestantes($this->equipe, $this->tournoi))->toBe(0);
 });

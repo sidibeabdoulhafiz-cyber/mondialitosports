@@ -61,8 +61,8 @@
                     @endif
                     <li><a href="{{ route('compte.billets') }}" wire:navigate class="{{ $lien }}">Mes billets</a></li>
                 @else
-                    <li><a href="{{ route('login') }}" class="{{ $lien }}">Se connecter</a></li>
-                    <li><a href="{{ route('register') }}" class="{{ $lien }}">Créer un compte</a></li>
+                    <li><a href="{{ route('connexion') }}" x-data x-bind:href="@js(route('connexion')) + '?retour=' + encodeURIComponent(window.location.href)" class="{{ $lien }}">Se connecter</a></li>
+                    <li><a href="{{ route('connexion', ['creer' => 1]) }}" x-data x-bind:href="@js(route('connexion', ['creer' => 1])) + '&retour=' + encodeURIComponent(window.location.href)" class="{{ $lien }}">Créer un compte</a></li>
                 @endif
                 <li><a href="{{ route('contact') }}" wire:navigate class="{{ $lien }}">Organiser un tournoi avec nous</a></li>
                 @if ($actif)

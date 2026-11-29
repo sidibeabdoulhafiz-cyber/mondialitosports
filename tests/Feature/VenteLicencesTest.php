@@ -4,6 +4,7 @@ use App\Enums\StatutPaiement;
 use App\Filament\Resources\Paiements\Pages\ViewPaiement;
 use App\Livewire\Paiements\Suivi;
 use App\Livewire\Tournoi\Licences;
+use App\Livewire\Compte\LicencesEquipe;
 use App\Models\CommandeLicence;
 use App\Models\Equipe;
 use App\Models\Joueur;
@@ -49,17 +50,19 @@ test('le président voit SES joueurs ; le public ne voit pas les listes des équ
     Livewire::test(Licences::class, ['tournoi' => $this->tournoi])
         ->set('numero', $licenceAutre->numero_licence)->assertSee($joueurAutre->nom)->assertSee('Valide');
 
-    // Président : ses joueurs, pas ceux des autres équipes
+    // Président : sur la page du tournoi, un bouton vers son espace ; dans son espace, ses joueurs seulement
     $this->actingAs($this->president)->get(route('tournois.licences', $this->tournoi))->assertOk()
-        ->assertSee('Mon équipe')->assertSee($this->equipe->nom)
-        ->assertSee(Joueur::where('equipe_id', $this->equipe->id)->first()->nom)
+        ->assertSee($this->equipe->nom)->assertSee(route('compte.licences', $this->equipe), false)->assertDontSee($licenceAutre->numero_licence);
+    $this->actingAs($this->president)->get(route('compte.licences', $this->equipe))->assertOk()
+        ->assertSee('Licences de l’équipe')->assertSee(Joueur::where('equipe_id', $this->equipe->id)->first()->nom)
         ->assertDontSee($licenceAutre->numero_licence);
+    $this->actingAs($this->president)->get(route('compte.licences', $this->autre))->assertForbidden();
 });
 
 test('achat : offertes d’abord, puis paiement Wave, licences créées à la validation', function () {
     $ids = Joueur::where('equipe_id', $this->equipe->id)->orderBy('id')->take(5)->pluck('id')->all();
 
-    $c = Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])
+    $c = Livewire::actingAs($this->president)->test(LicencesEquipe::class, ['equipe' => $this->equipe])
         ->set('choix', $ids)->assertSee('3 offertes')->assertSee('2 × 2 000 F CFA')
         ->call('obtenir');
     $p = Paiement::where('objet', 'licence')->sole();
@@ -71,7 +74,7 @@ test('achat : offertes d’abord, puis paiement Wave, licences créées à la va
     expect($commande->quantite)->toBe(2);
 
     // Les joueurs de la commande apparaissent « paiement en cours » et ne sont plus cochables
-    Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])->assertSee('Paiement en cours');
+    Livewire::actingAs($this->president)->test(LicencesEquipe::class, ['equipe' => $this->equipe])->assertSee('Paiement en cours');
 
     // Justificatif puis validation par l'administration
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
@@ -88,18 +91,18 @@ test('achat : offertes d’abord, puis paiement Wave, licences créées à la va
 
 test('un président ne peut pas acheter pour une autre équipe, ni une licence déjà prise', function () {
     $intrus = Joueur::where('equipe_id', $this->autre->id)->first();
-    Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])
+    Livewire::actingAs($this->president)->test(LicencesEquipe::class, ['equipe' => $this->equipe])
         ->set('choix', [$intrus->id])->call('obtenir')->assertHasErrors('choix');
     expect(Licence::where('joueur_id', $intrus->id)->exists())->toBeFalse();
 
     $client = User::factory()->create();
-    Livewire::actingAs($client)->test(Licences::class, ['tournoi' => $this->tournoi])->call('obtenir')->assertForbidden();
+    Livewire::actingAs($client)->test(LicencesEquipe::class, ['equipe' => $this->equipe])->assertForbidden();
 });
 
 test('sans prix de vente : seules les licences offertes sont activées', function () {
     $this->tournoi->update(['prix_licence' => 0]);
     $ids = Joueur::where('equipe_id', $this->equipe->id)->orderBy('id')->take(5)->pluck('id')->all();
-    Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])->set('choix', $ids)->call('obtenir');
+    Livewire::actingAs($this->president)->test(LicencesEquipe::class, ['equipe' => $this->equipe])->set('choix', $ids)->call('obtenir');
     expect(Licence::where('equipe_id', $this->equipe->id)->count())->toBe(3)->and(Paiement::where('objet', 'licence')->count())->toBe(0);
 });
 

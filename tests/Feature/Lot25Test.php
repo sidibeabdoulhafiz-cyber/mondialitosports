@@ -88,7 +88,7 @@ test('saisie à la main, date éloignée et petite image : envoi accepté mais s
 test('page de paiement : bouton Retour vers la page d’origine et en-têtes de sécurité', function () {
     $p = paiementInscription($this);
     $r = $this->actingAs($this->president)->get(route('paiements.suivi', $p))->assertOk()
-        ->assertSee('Fermer')->assertSee('coupe-de-noel-2026\\/inscription', false);
+        ->assertSee('Fermer')->assertSee('mon-espace\\/equipes', false);
     expect($r->headers->get('X-Frame-Options'))->toBe('SAMEORIGIN')
         ->and($r->headers->get('Cache-Control'))->toContain('no-store')
         ->and($r->headers->get('Permissions-Policy'))->toContain('camera=(self)');
@@ -112,7 +112,7 @@ test('règlement PDF du tournoi téléchargeable depuis l’inscription', functi
     Storage::disk('public')->put('reglements/reglement.pdf', '%PDF-1.4 test');
     $this->tournoi->update(['reglement_pdf' => 'reglements/reglement.pdf']);
 
-    $this->actingAs($this->president)->get(route('tournois.inscription', $this->tournoi))->assertOk()
+    $this->actingAs($this->president)->get(route('compte.inscription', $this->tournoi))->assertOk()
         ->assertSee('Règlement du tournoi')->assertSee('storage/reglements/reglement.pdf', false);
     $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Règlement (PDF)');
 });

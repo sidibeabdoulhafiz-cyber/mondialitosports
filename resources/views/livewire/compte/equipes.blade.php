@@ -22,13 +22,18 @@
                         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F3F5FC]" role="presentation"><div class="h-full rounded-full bg-ms-bleu" style="width: {{ $pct }}%"></div></div>
                     </div>
                 @endif
-                <div class="mt-4 flex flex-wrap gap-2">
-                    @if (in_array($e->statut?->value, ['approuve', 'en_attente'], true))
-                        <a href="{{ route('compte.effectif', $e) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-bleu px-4 text-sm font-bold text-white hover:bg-ms-navy">Gérer mes joueurs ({{ $e->joueurs_count }})</a>
-                    @endif
-                    @if ($e->statut?->value === 'approuve' && $e->tournoi)
-                        <a href="{{ route('tournois.licences', $e->tournoi) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu">Gérer les licences</a>
-                    @endif
+                {{-- Accès direct aux trois onglets de l'équipe --}}
+                @if (in_array($e->statut?->value, ['approuve', 'en_attente'], true) && $e->tournoi)
+                    <div class="mt-4 grid grid-cols-3 gap-2">
+                        @foreach ([['compte.effectif', 'Joueurs', $e->joueurs_count], ['compte.licences', 'Licences', $e->licences_count], ['compte.regles', 'Règles', null]] as [$r, $l, $n])
+                            <a href="{{ route($r, $e) }}" wire:navigate class="ms-focus flex min-h-16 flex-col items-center justify-center rounded-2xl bg-[#F3F5FC] px-2 text-center hover:bg-ms-ciel">
+                                @if ($n !== null)<span class="ms-score text-2xl leading-none">{{ $n }}</span>@endif
+                                <span class="mt-0.5 text-sm font-bold">{{ $l }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+                <div class="mt-3 flex flex-wrap gap-2">
                     @if ($p && in_array($p->statut->value, ['en_attente', 'refuse', 'en_verification'], true))
                         <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-bleu px-4 text-sm font-bold text-white hover:bg-ms-navy">
                             {{ $p->peutRecevoirJustificatif() ? 'Payer l’inscription' : 'Suivre le paiement' }}
@@ -44,7 +49,7 @@
         @endforelse
 
         @foreach ($ouverts as $t)
-            <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-3xl bg-ms-jaune px-5 py-4 font-bold text-ms-navy hover:brightness-95">
+            <a href="{{ route('compte.inscription', $t) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-3xl bg-ms-jaune px-5 py-4 font-bold text-ms-navy hover:brightness-95">
                 Inscrire une équipe : {{ $t->nom }}
                 <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </a>

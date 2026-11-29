@@ -492,3 +492,15 @@ Tests : **107/107**.
 - Pied de page commun x-ms.pied-de-page (site et tournoi), sur le modèle de Tikewa : marque et réseaux, « Mondialito »,
   « Équipes et tournois » (selon le rôle), « Confiance et support » (WhatsApp, e-mail, support, pages légales), ligne © en bas.
 - Tests : 178/178.
+
+## Lot 38 : back-office du président dans son espace, connexion et déconnexion depuis le tournoi
+- Équipe = back-office : en-tête commun x-espace.equipe (retour « Mes équipes », carte de l'équipe, statut, « Page du tournoi »)
+  et 3 onglets : Joueurs (compte.effectif), Licences (compte.licences, Compte\LicencesEquipe : licences offertes puis achat Wave,
+  plafond, paiements de licences de l'équipe), Règles (compte.regles : essentiel, règles de l'effectif, schéma complet, PDF).
+  Mes équipes : accès direct aux 3 onglets depuis chaque carte. Menu de l'espace allumé sur toutes ces pages.
+- Licences publiques du tournoi : vérification par numéro et vue admin seulement ; le président y trouve « Gérer les licences de mon équipe ».
+- Inscription d'une équipe dans l'espace (compte.inscription, layout espace, retour « Mes équipes ») ; /tournois/{slug}/inscription y renvoie.
+- Paiements d'inscription et de licences : « Retour » vers Mes équipes et l'onglet Licences.
+- Connexion depuis le tournoi (/se-connecter?retour=…) : retour à la même page après connexion ; page de connexion « Retour au tournoi ».
+  Déconnexion depuis le menu du tournoi : on reste sur la page (DeconnexionReussie ; jamais vers une page privée ni un autre site).
+- Vérifié dans un vrai navigateur (ordinateur et téléphone). Tests : 181/181.

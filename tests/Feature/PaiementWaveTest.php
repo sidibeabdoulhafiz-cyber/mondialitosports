@@ -132,13 +132,13 @@ test('inscription : tournoi fermé, nom en double, une seule équipe par présid
     $spectateur = User::factory()->create();
     Livewire::actingAs($spectateur)->test(Inscription::class, ['tournoi' => $this->tournoi])
         ->set('nom', 'Les Aigles')->set('telephone', '0700000009')->set('reglement', true)->call('inscrire')->assertForbidden();
-    $this->actingAs($spectateur)->get(route('tournois.inscription', $this->tournoi))->assertOk()->assertSee('Réservé aux présidents d’équipe');
+    $this->actingAs($spectateur)->get(route('compte.inscription', $this->tournoi))->assertOk()->assertSee('Réservé aux présidents d’équipe');
 
     $autre = User::factory()->create(['role' => 'president']);
     Livewire::actingAs($autre)->test(Inscription::class, ['tournoi' => $this->tournoi])
         ->set('nom', 'Lions de Kokumbo')->set('telephone', '0700000002')->set('reglement', true)->call('inscrire')->assertHasErrors(['nom']);
 
     $this->tournoi->update(['statut' => 'en_cours']);
-    $this->actingAs($autre)->get(route('tournois.inscription', $this->tournoi))->assertOk()->assertSee('Les inscriptions ne sont pas ouvertes');
+    $this->actingAs($autre)->get(route('compte.inscription', $this->tournoi))->assertOk()->assertSee('Les inscriptions ne sont pas ouvertes');
     $this->get('/mon-espace')->assertOk();
 });

@@ -1,6 +1,15 @@
-<div class="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
-    <nav class="text-sm text-ms-gris" aria-label="Fil d’Ariane"><a href="{{ route('tournois.show', $tournoi) }}" wire:navigate class="hover:text-ms-navy">{{ $tournoi->nom }}</a> / Inscription</nav>
-    <h1 class="ms-titre mt-1 text-3xl sm:text-4xl">Inscrire une équipe</h1>
+<div class="max-w-2xl">
+    <div class="mb-4 flex items-center justify-between gap-3">
+        <a href="{{ route(auth()->user()->peutGererEquipe() ? 'compte.equipes' : 'compte') }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            {{ auth()->user()->peutGererEquipe() ? 'Mes équipes' : 'Mon espace' }}
+        </a>
+        <a href="{{ route('tournois.show', $tournoi) }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ms-bleu hover:bg-white">
+            Page du tournoi
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
+    </div>
+    <x-espace.entete titre="Inscrire une équipe" :sous-titre="$tournoi->nom" />
 
     @if ($monEquipe)
         @php $p = $monEquipe->paiements->sortByDesc('id')->first(); @endphp
@@ -17,7 +26,7 @@
                     {{ $p->peutRecevoirJustificatif() ? 'Payer l’inscription ('.$p->montantFormate().')' : 'Suivre mon paiement' }}
                 </a>
             @else
-                <a href="{{ route('compte') }}" wire:navigate class="ms-lien mt-5 inline-block">Voir mon espace</a>
+                <a href="{{ route('compte.effectif', $monEquipe) }}" wire:navigate class="ms-focus mt-5 inline-flex rounded-full bg-ms-navy px-5 py-2.5 font-semibold text-white hover:bg-ms-bleu">Gérer mes joueurs</a>
             @endif
         </div>
     @elseif (! auth()->user()->peutGererEquipe())

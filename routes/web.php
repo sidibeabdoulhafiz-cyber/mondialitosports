@@ -23,6 +23,16 @@ Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show'
 Route::get('/a-propos', Apropos::class)->name('apropos');
 Route::get('/contact', Contact::class)->name('contact');
 
+// Connexion ou inscription depuis une page (tournoi…) : on y revient ensuite
+Route::get('/se-connecter', function (\Illuminate\Http\Request $r) {
+    $retour = (string) $r->query('retour', '');
+    if ($retour !== '' && parse_url($retour, PHP_URL_HOST) === $r->getHost()) {
+        session()->put('url.intended', $retour);
+    }
+
+    return redirect()->route($r->boolean('creer') ? 'register' : 'login');
+})->middleware('guest')->name('connexion');
+
 // Pages légales
 Route::get('/confidentialite', \App\Livewire\Public\PageLegale::class)->defaults('page', 'confidentialite')->name('legal.confidentialite');
 Route::get('/conditions-utilisation', \App\Livewire\Public\PageLegale::class)->defaults('page', 'conditions')->name('legal.conditions');
@@ -57,7 +67,8 @@ Route::prefix('tournois/{tournoi:slug}')->group(function () {
     Route::get('/billetterie', \App\Livewire\Tournoi\Billets::class)->name('tournois.billets');
     Route::get('/votes', \App\Livewire\Tournoi\Votes::class)->name('tournois.votes');
     Route::get('/licences', \App\Livewire\Tournoi\Licences::class)->name('tournois.licences');
-    Route::get('/inscription', \App\Livewire\Tournoi\Inscription::class)->middleware('auth')->name('tournois.inscription');
+    // L'inscription d'une équipe se fait dans l'espace du président (son back-office)
+    Route::get('/inscription', fn (\App\Models\Tournoi $tournoi) => redirect()->route('compte.inscription', $tournoi))->middleware('auth')->name('tournois.inscription');
 });
 
 // Billetterie, votes, licences (pages publiques partageables)
@@ -114,6 +125,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/mon-espace/paiements', \App\Livewire\Compte\Paiements::class)->name('compte.paiements');
     Route::get('/mon-espace/equipes', \App\Livewire\Compte\Equipes::class)->name('compte.equipes');
     Route::get('/mon-espace/equipes/{equipe}/effectif', \App\Livewire\Compte\Effectif::class)->whereNumber('equipe')->name('compte.effectif');
+    Route::get('/mon-espace/equipes/{equipe}/licences', \App\Livewire\Compte\LicencesEquipe::class)->whereNumber('equipe')->name('compte.licences');
+    Route::get('/mon-espace/equipes/{equipe}/regles', \App\Livewire\Compte\ReglesEquipe::class)->whereNumber('equipe')->name('compte.regles');
+    Route::get('/mon-espace/inscrire/{tournoi:slug}', \App\Livewire\Tournoi\Inscription::class)->name('compte.inscription');
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
     Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
 

@@ -97,14 +97,18 @@
                             <a href="{{ url('/admin') }}" role="menuitem" class="ms-focus block px-4 py-2.5 font-semibold hover:bg-ms-fond">Administration</a>
                         @endif
                     </nav>
-                    <form method="POST" action="{{ route('logout') }}" class="border-t border-ms-ligne">
+                    <form method="POST" action="{{ route('logout') }}" class="border-t border-ms-ligne" x-data>
                         @csrf
+                        {{-- On reste sur la page du tournoi après la déconnexion --}}
+                        <input type="hidden" name="retour" x-init="$el.value = window.location.href">
                         <button type="submit" role="menuitem" class="ms-focus block w-full px-4 py-3 text-left font-semibold text-ms-direct hover:bg-red-50">Se déconnecter</button>
                     </form>
                 </div>
             </div>
         @else
-            <a href="{{ route('login') }}" class="ms-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/10" aria-label="Se connecter">
+            {{-- Connexion sans quitter le tournoi : on revient sur cette page ensuite --}}
+            <a href="{{ route('connexion') }}" x-data x-bind:href="@js(route('connexion')) + '?retour=' + encodeURIComponent(window.location.href)"
+                class="ms-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/10" aria-label="Se connecter">
                 <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>
                 <span class="hidden sm:inline">Connexion</span>
             </a>

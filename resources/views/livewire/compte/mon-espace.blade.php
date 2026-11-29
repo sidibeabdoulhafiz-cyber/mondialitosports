@@ -131,7 +131,7 @@
     </nav>
 
     @foreach ($u->peutGererEquipe() ? $ouverts : [] as $t)
-        <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-3xl bg-ms-jaune px-5 py-4 font-bold text-ms-navy hover:brightness-95">
+        <a href="{{ route('compte.inscription', $t) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-3xl bg-ms-jaune px-5 py-4 font-bold text-ms-navy hover:brightness-95">
             Inscrire une équipe : {{ $t->nom }}
             <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </a>

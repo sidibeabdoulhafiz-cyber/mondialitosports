@@ -1,3 +1,15 @@
+@php
+    // Venu d'une page (tournoi…) : les boutons de retour y ramènent, au lieu du site officiel
+    $retourUrl = route('accueil');
+    $retourLibelle = 'Retour au site officiel';
+    $retourCourt = 'Site';
+    $intention = (string) session('url.intended', '');
+    if ($intention !== '' && parse_url($intention, PHP_URL_HOST) === request()->getHost() && str_starts_with((string) parse_url($intention, PHP_URL_PATH), '/tournois/')) {
+        $retourUrl = $intention;
+        $retourLibelle = 'Retour au tournoi';
+        $retourCourt = 'Tournoi';
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="fr">
     <head>
@@ -31,9 +43,9 @@
                     <a href="{{ route('accueil') }}" class="ms-focus rounded-md" aria-label="Mondialito Sports · accueil">
                         <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="200" height="91" class="h-11 w-auto lg:h-14">
                     </a>
-                    <a href="{{ route('accueil') }}" class="ms-focus relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-bold text-ms-navy shadow-sm hover:bg-ms-jaune lg:hidden">
+                    <a href="{{ $retourUrl }}" class="ms-focus relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-bold text-ms-navy shadow-sm hover:bg-ms-jaune lg:hidden">
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-                        Site
+                        {{ $retourCourt }}
                     </a>
                 </div>
 
@@ -46,9 +58,9 @@
                     </ul>
                 </div>
 
-                <a href="{{ route('accueil') }}" class="ms-focus hidden w-fit items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-sm font-bold text-ms-navy hover:bg-ms-jaune lg:inline-flex">
+                <a href="{{ $retourUrl }}" class="ms-focus hidden w-fit items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-sm font-bold text-ms-navy hover:bg-ms-jaune lg:inline-flex">
                     <span class="grid size-8 place-items-center rounded-full bg-ms-navy text-ms-jaune" aria-hidden="true"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m14 6-6 6 6 6"/></svg></span>
-                    Retour au site officiel
+                    {{ $retourLibelle }}
                 </a>
             </aside>
 

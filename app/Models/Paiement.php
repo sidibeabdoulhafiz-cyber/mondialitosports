@@ -107,8 +107,8 @@ class Paiement extends Model
 
         return match (true) {
             $p instanceof CommandeBillet && $p->offre => route('billetterie.offre', $p->offre),
-            $p instanceof Equipe && $p->tournoi => route('tournois.inscription', $p->tournoi),
-            $p instanceof CommandeLicence && $p->tournoi => route('tournois.licences', $p->tournoi),
+            $p instanceof Equipe => route('compte.equipes'),
+            $p instanceof CommandeLicence && $p->equipe_id => route('compte.licences', $p->equipe_id),
             $p instanceof VoteParticipation && $p->vote => route('votes.show', $p->vote),
             default => route('compte'),
         };
