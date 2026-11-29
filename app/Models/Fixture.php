@@ -60,12 +60,14 @@ class Fixture extends Model
         'score_exterieur',
         'statut',
         'num_match',
+        'est_barrage',
     ];
     protected $casts = [
 
         'date_planifie' => 'datetime',
         'date_reelle' => 'datetime',
         'statut' => StatutFixture::class,
+        'est_barrage' => 'boolean',
     ];
 
 
@@ -128,6 +130,9 @@ class Fixture extends Model
     /** Libellé principal (« Finale », « Demi-finales », « Poule A ») et précision éventuelle. */
     public function libellesPhase(): array
     {
+        if ($this->est_barrage) {
+            return ['Barrage', 'Place qualificative pour la phase finale'];
+        }
         if ($this->poule) {
             return [$this->poule->nom, $this->phase?->nom ?? 'Phase de groupes'];
         }

@@ -21,7 +21,8 @@
                                     <li class="flex items-center gap-2">
                                         <span class="w-6 tabular-nums text-gray-500">{{ $q->rang }}e</span>
                                         <span class="flex-1 truncate">{{ $q->equipe?->nom }}</span>
-                                        @if ($q->type === 'admin_choix')<x-filament::badge size="sm" color="warning">choisie</x-filament::badge>@endif
+                                        @if ($q->type === 'admin_choix')<x-filament::badge size="sm" color="warning">choisie</x-filament::badge>
+                                        @elseif ($q->type && $q->type !== 'direct')<x-filament::badge size="sm" color="info">{{ \App\Enums\ChoixDerniereEquipe::tryFrom($q->type)?->court() ?? $q->type }}</x-filament::badge>@endif
                                     </li>
                                 @endforeach
                             </ul>
@@ -30,6 +31,21 @@
                 </div>
             @endif
         </x-filament::section>
+
+        {{-- Barrages pour les places libres --}}
+        @if ($barrages->isNotEmpty())
+            <x-filament::section heading="Matchs de barrage" description="Le vainqueur de chaque barrage est qualifié. Quand ils sont joués, cliquez sur « Actualiser les qualifiés ».">
+                <ul class="space-y-2 text-sm">
+                    @foreach ($barrages as $f)
+                        <li class="flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 ring-1 ring-gray-950/5 dark:ring-white/10">
+                            <span class="flex-1 font-semibold">{{ $f->equipeDomicile?->nom }} <span class="text-gray-500">contre</span> {{ $f->equipeExterieur?->nom }}</span>
+                            <span class="tabular-nums">{{ $f->score_domicile ?? '-' }} : {{ $f->score_exterieur ?? '-' }}</span>
+                            <x-filament::link :href="$urlMatch($f)" size="sm">Feuille de match</x-filament::link>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-filament::section>
+        @endif
 
         {{-- 2-4. Tours éliminatoires --}}
         @forelse ($phases as $phase)

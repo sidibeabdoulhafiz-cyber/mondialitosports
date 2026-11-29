@@ -430,3 +430,16 @@ Tests : **107/107**.
 - Migration 2026_12_01_090000 : colonnes ci-dessus, fixtures.est_barrage (pour le lot 33), statut d'équipe et choix_derniere_equipe en texte.
 - Tests : 143/143.
 - À suivre : lot 33 (5 systèmes de qualification), lot 34 (schéma du tournoi et tableau vide expliqués).
+
+## Lot 33 : qualification, 5 systèmes pour les places libres
+- Le tableau final est toujours complété à 2, 4, 8, 16 ou 32 places (App\Support\FormatTournoi::placesPour) ;
+  les places libres vont aux équipes classées juste après la ligne de qualification (rang N+1 de chaque poule, puis N+2 s'il en faut).
+- 5 systèmes (enum ChoixDerniereEquipe, avec explication) : meilleurs suivants (points, différence, buts, cartons), tirage au sort
+  (tiré une seule fois : même résultat à chaque calcul), meilleure attaque, fair-play (jaune = 1, rouge = 3, le moins gagne),
+  barrage (matchs créés meilleur contre moins bon, fixtures.est_barrage ; vainqueur qualifié ; nul = l'admin désigne le vainqueur).
+- Moyennes par match quand les poules n'ont pas la même taille ou le même nombre de matchs joués.
+- Égalité parfaite à la limite : l'admin choisit, une ou plusieurs places (Phases finales : bouton radio ou cases, nombre exact demandé).
+- Admin : réglage avec explication dans la fiche du tournoi, aperçu « tableau de N, X places libres », section « Matchs de barrage »,
+  badges du système sur les qualifiés. Matchs de barrage affichés « Barrage » sur le site.
+- QualificationService réécrit (types enregistrés : direct, système, admin_choix, barrage).
+- Tests : 155/155.

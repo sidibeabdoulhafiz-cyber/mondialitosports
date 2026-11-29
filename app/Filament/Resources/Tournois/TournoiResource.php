@@ -79,24 +79,22 @@ class TournoiResource extends Resource
                             TextInput::make('max_equipe_poule')->label('Équipes par poule')->numeric()->minValue(2)->default(4)->required()->live(onBlur: true),
                             TextInput::make('nbr_equipe_qualifie_poule')->label('Qualifiés par poule')->numeric()->minValue(1)->maxValue(4)->default(2)->required()->live(onBlur: true),
                         ]),
-                        Select::make('choix_derniere_equipe')->label('Si une place reste à attribuer')
-                            ->options([ChoixDerniereEquipe::Best4e->value => 'Meilleur équipe suivante (comparaison des résultats)', ChoixDerniereEquipe::Tirage->value => 'Tirage au sort'])
-                            ->default(ChoixDerniereEquipe::Best4e->value)->required(),
+                        Select::make('choix_derniere_equipe')->label('Places libres du tableau final : comment les attribuer')
+                            ->options(ChoixDerniereEquipe::class)->native(false)->live()
+                            ->default(ChoixDerniereEquipe::Best4e->value)->required()
+                            ->helperText(fn (Get $get) => ($c = $get('choix_derniere_equipe')) ? (ChoixDerniereEquipe::tryFrom($c instanceof ChoixDerniereEquipe ? $c->value : (string) $c)?->explication()) : null),
                         Text::make(function (Get $get) {
                             $max = max(0, (int) $get('max_equipe'));
                             $parPoule = max(1, (int) $get('max_equipe_poule'));
                             $q = max(0, (int) $get('nbr_equipe_qualifie_poule'));
                             $poules = (int) ceil($max / $parPoule);
                             $qualifies = $poules * $q;
-                            $tour = match (true) {
-                                $qualifies <= 2 => 'Finale',
-                                $qualifies <= 4 => 'Demi-finales',
-                                $qualifies <= 8 => 'Quarts de finale',
-                                $qualifies <= 16 => 'Huitièmes de finale',
-                                default => 'Seizièmes de finale',
-                            };
+                            $places = \App\Support\FormatTournoi::placesPour($qualifies);
+                            $tour = \App\Support\FormatTournoi::premierTour($places);
+                            $libres = max(0, $places - $qualifies);
 
-                            return "Aperçu : {$poules} poule(s) de {$parPoule}, {$qualifies} qualifié(s), premier tour éliminatoire : {$tour}.";
+                            return "Aperçu : {$poules} poule(s) de {$parPoule}, {$qualifies} qualifié(s) direct(s), tableau de {$places}, premier tour : {$tour}."
+                                .($libres ? " {$libres} place(s) libre(s) à attribuer selon le système choisi ci-dessus." : '');
                         })->color('gray'),
                     ]),
 

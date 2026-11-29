@@ -13,6 +13,7 @@ use App\Services\PhaseFinaleService;
 use App\Services\QualificationService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -43,7 +44,15 @@ class PhasesFinales extends Page
 
     protected ?string $subheading = '1. Qualifiés  2. Croisements  3. Matchs de chaque tour  4. Vainqueurs et tour suivant, jusqu’au champion.';
 
-    public array $meilleurs4e = [];
+    /** Équipes à égalité que l'administration doit départager, et nombre de places à leur donner. */
+    public array $aDepartager = [];
+
+    public int $placesADepartager = 1;
+
+    public string $motifDepartage = '';
+
+    /** Choix déjà faits (égalités, vainqueurs de barrages nuls), conservés pendant le calcul. */
+    public array $choixQualif = [];
 
     private function service(): PhaseFinaleService
     {
@@ -52,10 +61,12 @@ class PhasesFinales extends Page
 
     private function chargerQualifies(): void
     {
-        $r = (new QualificationService)->determinerQualifies($this->tournoi());
+        $r = (new QualificationService)->determinerQualifies($this->tournoi(), $this->choixQualif);
         if (! $r['success']) {
             if (($r['action'] ?? null) === 'admin_choisis') {
-                $this->meilleurs4e = $r['meilleurs_4e'] ?? [];
+                $this->aDepartager = $r['candidats'] ?? [];
+                $this->placesADepartager = (int) ($r['places'] ?? 1);
+                $this->motifDepartage = (string) $r['message'];
                 $this->mountAction('choisir4e');
             } else {
                 Notification::make()->danger()->title($r['message'])->send();
@@ -63,6 +74,7 @@ class PhasesFinales extends Page
 
             return;
         }
+        $this->choixQualif = [];
         Notification::make()->success()->title($r['message'])->send();
     }
 
@@ -73,9 +85,11 @@ class PhasesFinales extends Page
         return [
             Action::make('qualifies')->label(fn () => Qualification::where('tournoi_id', $this->tournoiId)->exists() ? 'Actualiser les qualifiés' : 'Déterminer les qualifiés')
                 ->icon(Heroicon::OutlinedCheckBadge)->disabled($sans)
-                ->requiresConfirmation()->modalDescription('Les qualifiés sont calculés à partir du classement actuel des poules.')
+                ->requiresConfirmation()
+                ->modalDescription(fn () => 'Les qualifiés sont calculés à partir du classement actuel des poules. Système pour les places libres : '
+                    .($this->tournoi()?->choix_derniere_equipe?->court() ?? 'meilleurs suivants').'.')
                 ->action(function () {
-                    Qualification::where('tournoi_id', $this->tournoiId)->delete();
+                    $this->choixQualif = [];
                     $this->chargerQualifies();
                 }),
             Action::make('croisements')->label('Générer les croisements')->icon(Heroicon::OutlinedSparkles)->color('primary')
@@ -140,23 +154,23 @@ class PhasesFinales extends Page
         return Qualification::where('tournoi_id', $this->tournoiId)->with('equipe')->get()->pluck('equipe.nom', 'equipe_id')->all();
     }
 
+    /** Égalité parfaite (ou barrage nul) : l'administration choisit exactement le nombre d'équipes demandé. */
     public function choisir4eAction(): Action
     {
-        return Action::make('choisir4e')->modalHeading('Départager les meilleurs suivants')
-            ->modalDescription('Plusieurs équipes sont à égalité pour la dernière place qualificative. Choisissez celle qui se qualifie.')
-            ->schema([Radio::make('equipe')->label('Équipe qualifiée')->required()
-                ->options(fn () => collect($this->meilleurs4e)->mapWithKeys(fn ($e) => [$e['equipe_id'] => $e['equipe_nom'].' ('.($e['poule']['nom'] ?? '').', '.($e['points'] ?? 0).' pts)'])->all())])
+        $options = fn () => collect($this->aDepartager)->mapWithKeys(fn ($e) => [$e['equipe_id'] => ($e['equipe_nom'] ?? 'Équipe')
+            .(($e['poule']['nom'] ?? '') !== '' ? ' ('.$e['poule']['nom'].', '.($e['points'] ?? 0).' pts)' : '')])->all();
+
+        return Action::make('choisir4e')->modalHeading('Départager les équipes')
+            ->modalDescription(fn () => $this->motifDepartage)
+            ->schema(fn () => [$this->placesADepartager === 1
+                ? Radio::make('equipes')->label('Équipe qualifiée')->required()->options($options)
+                : CheckboxList::make('equipes')->label('Équipes qualifiées ('.$this->placesADepartager.' à cocher)')->required()->options($options)
+                    ->minItems($this->placesADepartager)->maxItems($this->placesADepartager)])
             ->action(function (array $data) {
-                $choix = collect($this->meilleurs4e)->firstWhere('equipe_id', (int) $data['equipe']);
-                DB::transaction(function () use ($choix) {
-                    Qualification::where('tournoi_id', $this->tournoiId)->delete();
-                    foreach ((new QualificationService)->extraireQualifies($this->tournoi()) as $q) {
-                        Qualification::create(['tournoi_id' => $this->tournoiId, 'equipe_id' => $q['equipe_id'], 'poule_id' => $q['poule']['id'], 'type' => 'tirage', 'rang' => $q['rang'] ?? null]);
-                    }
-                    Qualification::create(['tournoi_id' => $this->tournoiId, 'equipe_id' => $choix['equipe_id'], 'poule_id' => $choix['poule']['id'], 'rang' => 4, 'type' => 'admin_choix']);
-                });
-                $this->meilleurs4e = [];
-                Notification::make()->success()->title($choix['equipe_nom'].' est qualifiée.')->send();
+                $choisies = array_map('intval', (array) $data['equipes']);
+                $this->choixQualif = array_values(array_unique([...$this->choixQualif, ...$choisies]));
+                $this->aDepartager = [];
+                $this->chargerQualifies();
             });
     }
 
@@ -189,7 +203,7 @@ class PhasesFinales extends Page
     protected function getViewData(): array
     {
         if (! $this->tournoiId) {
-            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null];
+            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null, 'barrages' => collect(), 'systeme' => null];
         }
         $t = $this->tournoi();
         foreach (Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->get() as $p) {
@@ -201,6 +215,8 @@ class PhasesFinales extends Page
             'phases' => Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->orderBy('ordre')
                 ->with(['croisements' => fn ($q) => $q->orderBy('position_croisement')->with(['equipe1', 'equipe2', 'gagnant', 'fixture'])])->get(),
             'champion' => $t->champion,
+            'barrages' => (new QualificationService)->matchsBarrage($t),
+            'systeme' => $t->choix_derniere_equipe,
             'urlMatch' => fn ($f) => FixtureResource::getUrl('feuille', ['record' => $f]),
         ];
     }
