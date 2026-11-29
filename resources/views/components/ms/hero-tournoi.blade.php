@@ -9,10 +9,13 @@
     $statut = $t?->statut?->value;
     $pastille = ['ouvert' => ['Inscriptions ouvertes', 'bg-ms-jaune text-ms-navy'], 'en_cours' => ['En cours', 'bg-white text-ms-navy'], 'termine' => ['Terminé', 'bg-white/15 text-white']][$statut] ?? null;
     $dates = $t?->date_debut ? $t->date_debut->translatedFormat('j M').($t->date_fin ? ' – '.$t->date_fin->translatedFormat('j M Y') : '') : null;
+    // Sous le nom du tournoi : dates et ville, en texte simple
+    $repere = collect([$dates, $t?->ville?->nom])->filter()->implode(' · ');
 @endphp
 @if ($t)
 <section class="relative isolate overflow-hidden bg-ms-navy text-white" aria-label="{{ $t->nom }}">
-    @if ($t->photo_couverture)
+    {{-- La photo de couverture n'apparaît que sur l'accueil du tournoi ; les autres rubriques ont un bandeau uni --}}
+    @if ($complet && $t->photo_couverture)
         <img src="{{ asset('storage/'.$t->photo_couverture) }}" alt="" class="absolute inset-0 -z-20 size-full object-cover" @if ($complet) fetchpriority="high" @else loading="lazy" @endif decoding="async">
     @else
         <div class="absolute inset-0 -z-20 bg-[radial-gradient(120%_120%_at_100%_0%,#0C00FF_0%,#000A67_60%)]" aria-hidden="true"></div>
@@ -22,21 +25,16 @@
 
     @if ($complet)
         <div class="mx-auto flex min-h-[19rem] max-w-6xl flex-col justify-end px-4 pb-7 pt-16 sm:min-h-[24rem] sm:px-6 sm:pb-10 lg:min-h-[28rem]">
-            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                @if ($pastille)<span class="rounded-full px-3 py-1 {{ $pastille[1] }}">{{ $pastille[0] }}</span>@endif
-                @if ($dates)<span class="rounded-full bg-white/15 px-3 py-1 backdrop-blur">{{ $dates }}</span>@endif
-                @if ($t->ville)<span class="rounded-full bg-white/15 px-3 py-1 backdrop-blur">{{ $t->ville->nom }}</span>@endif
-            </div>
-            <div class="mt-4 flex items-end gap-4">
-                @if ($t->logo)
-                    <img src="{{ asset('storage/'.$t->logo) }}" alt="" class="size-16 shrink-0 rounded-2xl bg-white object-cover ring-2 ring-white/30 sm:size-20">
-                @endif
-                <h1 class="ms-titre min-w-0 text-[clamp(2.1rem,8vw,4.25rem)] leading-[0.95] text-white [overflow-wrap:anywhere]">{{ $t->nom }}</h1>
-            </div>
+            @if ($pastille)
+                <p><span class="rounded-full px-3 py-1 text-xs font-semibold {{ $pastille[1] }}">{{ $pastille[0] }}</span></p>
+            @endif
+            <h1 class="ms-titre mt-4 min-w-0 text-[clamp(2.1rem,8vw,4.25rem)] leading-[0.95] text-white [overflow-wrap:anywhere]">{{ $t->nom }}</h1>
+            @if ($repere)
+                <p class="mt-2 text-base font-semibold text-ms-jaune sm:text-lg">{{ $repere }}</p>
+            @endif
             @if ($t->description)
                 <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">{{ $t->description }}</p>
             @endif
-            <p class="mt-2 text-xs text-white/60">{{ $t->est_mondialito ? 'Organisé par Mondialito Sports' : 'Géré par Mondialito Sports pour '.$t->organise_par }}</p>
             @if (($statut === 'ouvert' && \App\Support\Acces::voitInscription()) || $t->reglement_pdf)
                 <div class="mt-5 grid gap-2 sm:flex sm:flex-wrap">
                     @if ($statut === 'ouvert' && \App\Support\Acces::voitInscription())

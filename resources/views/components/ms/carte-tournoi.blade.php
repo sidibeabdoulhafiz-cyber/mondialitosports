@@ -1,5 +1,5 @@
 {{--
-    Présentation d'un tournoi géré par Mondialito Sports.
+    Présentation d'un tournoi.
     La « signature » en bas de carte dit qui gère et à qui appartient le tournoi.
     Le statut reste une mention discrète (en cours / à venir / terminé).
 --}}
@@ -43,17 +43,5 @@
         @if ($t->parrain)<p class="mt-3 text-sm text-ms-gris">Parrain : <span class="font-semibold text-ms-navy">{{ $t->parrain }}</span></p>@endif
         @if ($st === 'termine' && $t->champion)<p class="mt-1 text-sm text-ms-gris">Champion : <span class="font-semibold text-ms-navy">{{ $t->champion->nom }}</span></p>@endif
 
-        {{-- Signature Mondialito --}}
-        <div class="mt-auto pt-5">
-            <div class="flex items-center gap-3 border-t border-ms-ligne pt-4">
-                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ms-navy" aria-hidden="true">
-                    <img src="{{ asset('images/logo-blanc.png') }}" alt="" class="h-4 w-auto">
-                </span>
-                <p class="text-xs leading-snug">
-                    <span class="block font-semibold">Géré par Mondialito Sports</span>
-                    <span class="block text-ms-gris">Appartient à {{ $t->est_mondialito || blank($t->organisateur) ? 'Mondialito Sports' : $t->organisateur }}</span>
-                </p>
-            </div>
-        </div>
     </div>
 </article>

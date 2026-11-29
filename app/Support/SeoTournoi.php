@@ -15,7 +15,7 @@ class SeoTournoi
         return array_filter([
             '@type' => 'SportsEvent',
             'name' => $tournoi->nom,
-            'description' => $tournoi->description ?: 'Tournoi de football organisé par Mondialito Sports.',
+            'description' => $tournoi->description ?: 'Tournoi de football : calendrier, résultats, classements et phase finale.',
             'sport' => 'Football',
             'startDate' => $tournoi->date_debut?->toDateString(),
             'endDate' => $tournoi->date_fin?->toDateString(),

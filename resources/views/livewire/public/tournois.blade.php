@@ -13,7 +13,7 @@
         @if ($competitions->isNotEmpty())
             <section aria-labelledby="t-competitions">
                 <h2 id="t-competitions" class="ms-titre text-3xl sm:text-4xl">Nos compétitions</h2>
-                <p class="mt-2 max-w-2xl text-ms-gris">Les compétitions créées et portées par Mondialito Sports, d’une édition à l’autre.</p>
+                <p class="mt-2 max-w-2xl text-ms-gris">Nos rendez-vous, d’une édition à l’autre.</p>
                 <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($competitions as $t)
                         <x-ms.carte-tournoi :t="$t" wire:key="c-{{ $t->id }}" />
@@ -24,8 +24,8 @@
 
         @if ($organises->isNotEmpty())
             <section aria-labelledby="t-organises">
-                <h2 id="t-organises" class="ms-titre text-3xl sm:text-4xl">Tournois organisés par Mondialito Sports</h2>
-                <p class="mt-2 max-w-2xl text-ms-gris">Éditions, tournois et challenges organisés ou gérés par Mondialito Sports, y compris pour des partenaires.</p>
+                <h2 id="t-organises" class="ms-titre text-3xl sm:text-4xl">Tournois et challenges</h2>
+                <p class="mt-2 max-w-2xl text-ms-gris">Toutes les éditions, tournois et challenges à suivre.</p>
                 <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($organises as $t)
                         <x-ms.carte-tournoi :t="$t" wire:key="t-{{ $t->id }}" />

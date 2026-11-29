@@ -91,11 +91,11 @@ test('page Tournois : compétitions épinglées toujours affichées, autres tour
     $ko = \App\Models\Tournoi::where('nom', 'KO Mondialito')->first();
     $ko->update(['statut' => 'annule']);   // même annulée, une compétition épinglée reste présentée
     $this->get('/tournois')->assertOk()->assertSee('Nos compétitions')->assertSee('KO Mondialito')
-        ->assertSee('Tournois organisés par Mondialito Sports')->assertSee('Challenge KOG');
+        ->assertSee('Tournois et challenges')->assertSee('Challenge KOG')->assertDontSee('organisés par Mondialito');
     $this->get('/tournois/'.$ko->slug)->assertNotFound();
 
     \App\Models\Tournoi::where('est_epingle', false)->update(['statut' => 'brouillon']);
-    $this->get('/tournois')->assertDontSee('Tournois organisés par Mondialito Sports');
+    $this->get('/tournois')->assertDontSee('Tournois et challenges');
 });
 
 test('espace tournoi : retour au site, onglets billetterie / votes / licences seulement s’il y en a', function () {
@@ -217,8 +217,8 @@ test('la liste des tournois distingue les tournois Mondialito et ceux des parten
     \App\Models\Tournoi::create(['nom' => 'Tournoi brouillon', 'description' => 'x', 'date_debut' => now(), 'date_fin' => now()->addDay(), 'max_equipe_poule' => 4]);
 
     $this->get('/tournois')->assertOk()
-        ->assertSee('Mondialito Toumodi 2026')->assertSee('Géré par Mondialito Sports')->assertSee('Appartient à Mondialito Sports')
-        ->assertSee('Challenge KOG')->assertSee('Appartient à KOG')->assertSee('M. le Maire')
+        ->assertSee('Mondialito Toumodi 2026')->assertDontSee('Géré par Mondialito Sports')->assertDontSee('Appartient à')
+        ->assertSee('Challenge KOG')->assertSee('M. le Maire')
         ->assertDontSee('Tournoi brouillon');
     $this->get('/tournois/tournoi-brouillon')->assertNotFound();
 

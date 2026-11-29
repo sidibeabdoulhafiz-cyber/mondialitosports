@@ -524,3 +524,15 @@ Tests : **107/107**.
   et filet de sécurité html/body overflow-x: clip (les en-têtes « sticky » et les zones qui défilent exprès restent intactes).
 - Vérifié dans un navigateur à 320, 360 et 390 px sur toutes les pages publiques, du tournoi et de l'espace (visiteur et président),
   avec des textes extrêmes. Tests : 182/182.
+
+## Lot 41 : textes légaux simples et modifiables, pages d'erreur, hero du tournoi épuré
+- Pages légales en langage simple (sans termes techniques ni noms d'outils ou de prestataires), stockées en base (table pages_legales,
+  App\Support\TextesLegaux pour les textes par défaut) et modifiables dans l'admin : Site public > Pages légales
+  (éditeur de texte, aperçu, « Texte par défaut »). Repères {email}, {ville}, {contact}.
+- Pages d'erreur (401, 402, 403, 404, 405, 410, 419, 429, 500, 503 et toutes les 4xx/5xx) autonomes : message clair,
+  boutons Réessayer / Se connecter, Tournoi en cours, Accueil du site, Mon espace, Page précédente, lien Contact.
+- Hero du tournoi : couverture seulement sur l'accueil du tournoi (bandeau uni ailleurs), plus de logo, dates et ville en texte
+  sous le nom (plus de pastilles), plus de mention « Organisé / Géré par Mondialito Sports » ni « Appartient à » (hero, cartes, pied de page, page Tournois).
+- Sécurité : boutons « Mon profil » et « Tournoi en cours » (Profil : « Mon espace » et « Tournoi en cours »), plus la croix.
+- Pied de page : vraies icônes YouTube, X et WhatsApp.
+- Tests : 187/187.

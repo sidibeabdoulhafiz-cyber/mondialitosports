@@ -8,7 +8,7 @@ beforeEach(fn () => $this->seed());
 test('pages légales : confidentialité, conditions, cookies, liées dans le pied de page et le plan du site', function () {
     $this->get(route('legal.confidentialite'))->assertOk()->assertSee('Politique de confidentialité')->assertSee('loi ivoirienne n° 2013-450')->assertSee('ARTCI');
     $this->get(route('legal.conditions'))->assertOk()->assertSee('Conditions générales d’utilisation')->assertSee('président d’équipe');
-    $this->get(route('legal.cookies'))->assertOk()->assertSee('aucun cookie publicitaire')->assertSee(config('session.cookie'));
+    $this->get(route('legal.cookies'))->assertOk()->assertSee('aucun cookie publicitaire')->assertDontSee(config('session.cookie'));
 
     $this->get(route('accueil'))->assertOk()
         ->assertSee('Confiance et support')->assertSee('Équipes et tournois')

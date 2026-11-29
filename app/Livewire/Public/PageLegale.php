@@ -12,8 +12,8 @@ class PageLegale extends Component
 {
     public const PAGES = [
         'confidentialite' => ['Politique de confidentialité', 'Quelles données Mondialito Sports collecte, pourquoi, combien de temps et comment exercer vos droits.'],
-        'conditions' => ['Conditions générales d’utilisation', 'Les règles d’utilisation du site Mondialito Sports : compte, rôles, paiements Wave, billets, licences et votes.'],
-        'cookies' => ['Politique de cookies', 'Les cookies et le stockage utilisés par Mondialito Sports : uniquement ceux nécessaires au fonctionnement du site.'],
+        'conditions' => ['Conditions générales d’utilisation', 'Les règles d’utilisation du site Mondialito Sports : compte, rôles, paiements, billets, licences et votes.'],
+        'cookies' => ['Politique de cookies', 'Les petits fichiers enregistrés par le site dans votre navigateur : uniquement ceux nécessaires à son fonctionnement.'],
     ];
 
     public string $page;
@@ -26,13 +26,14 @@ class PageLegale extends Component
 
     public function render()
     {
-        [$titre, $description] = self::PAGES[$this->page];
+        [, $description] = self::PAGES[$this->page];
         Seo::page($description);
+        $p = \App\Models\PageLegale::trouver($this->page);
 
         return view('livewire.public.page-legale', [
-            'titre' => $titre,
-            'c' => config('mondialito'),
-            'majLe' => '1er décembre 2026',
-        ])->title($titre.' | Mondialito Sports');
+            'titre' => $p->titre,
+            'contenu' => $p->contenuAffiche(),
+            'majLe' => ($p->updated_at ?? now())->translatedFormat('j F Y'),
+        ])->title($p->titre.' | Mondialito Sports');
     }
 }

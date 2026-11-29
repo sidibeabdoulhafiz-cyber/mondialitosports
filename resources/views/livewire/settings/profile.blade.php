@@ -1,12 +1,18 @@
 @php $u = auth()->user(); @endphp
 <div>
-    <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="mb-4 flex flex-wrap items-center gap-2">
         <a href="{{ route('compte') }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
             Mon espace
         </a>
+        @if ($tournoiActif = \App\Models\Tournoi::actif())
+            <a href="{{ route('tournois.show', $tournoiActif) }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ms-jaune px-4 text-sm font-bold text-ms-navy hover:brightness-95">
+                <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
+                Tournoi en cours
+            </a>
+        @endif
         <button type="button" x-data x-on:click="window.msRetour(@js(route('compte')))" aria-label="Fermer cette page" title="Fermer"
-            class="ms-focus grid size-11 place-items-center rounded-full bg-white ring-1 ring-ms-ligne hover:bg-ms-fond">
+            class="ms-focus ml-auto grid size-11 place-items-center rounded-full bg-white ring-1 ring-ms-ligne hover:bg-ms-fond">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
     </div>

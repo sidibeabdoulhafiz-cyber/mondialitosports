@@ -20,7 +20,7 @@
             <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="150" height="68" class="h-14 w-auto" loading="lazy">
             <p class="mt-4 max-w-sm text-sm leading-relaxed">
                 @if ($tournoi)
-                    {{ $tournoi->nom }} : tournoi géré par Mondialito Sports{{ ! $tournoi->est_mondialito && $tournoi->organise_par ? ' pour '.$tournoi->organise_par : '' }}.
+                    {{ $tournoi->nom }}{{ $tournoi->date_debut ? ' · '.$tournoi->date_debut->translatedFormat('j M').($tournoi->date_fin ? ' – '.$tournoi->date_fin->translatedFormat('j M Y') : '') : '' }}{{ $tournoi->ville ? ' · '.$tournoi->ville->nom : '' }}
                 @else
                     Le média qui fait vivre le sport : actualité sportive, tournois, billetterie, votes et licences en Côte d’Ivoire.
                 @endif
