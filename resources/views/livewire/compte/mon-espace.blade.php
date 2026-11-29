@@ -24,8 +24,34 @@
         <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">Un nouveau lien de confirmation vient de partir.</p>
     @endif
 
-    {{-- Rôle : devenir président d'équipe --}}
-    @unless ($u->peutGererEquipe())
+    {{-- Espace administrateur : décisions en attente --}}
+    @if ($u->estAdmin())
+        <section class="rounded-3xl bg-ms-navy p-5 text-white" aria-labelledby="t-admin">
+            <h2 id="t-admin" class="ms-titre text-xl">À traiter dans l’administration</h2>
+            <div class="mt-3 grid gap-2 sm:grid-cols-3">
+                @foreach ($aTraiter as [$libelle, $n, $lien])
+                    <a href="{{ $lien }}" class="ms-focus flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 hover:bg-white/15">
+                        <span class="text-sm">{{ $libelle }}</span>
+                        <span class="ms-score rounded-full px-2.5 text-xl {{ $n ? 'bg-ms-jaune text-ms-navy' : 'text-white/60' }}">{{ $n }}</span>
+                    </a>
+                @endforeach
+            </div>
+            <a href="{{ url('/admin') }}" class="ms-focus mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-ms-navy">Ouvrir l’administration</a>
+        </section>
+    @endif
+
+    {{-- Espace contrôleur : le scanner en premier --}}
+    @if ($u->peutControler() && ! $u->estAdmin())
+        <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus flex items-center gap-4 rounded-3xl bg-ms-navy p-5 text-white">
+            <span class="grid size-12 shrink-0 place-items-center rounded-full bg-ms-jaune text-ms-navy" aria-hidden="true">
+                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>
+            </span>
+            <span><span class="block font-bold">Contrôle à l’entrée</span><span class="block text-sm text-white/80">Scannez le QR code des billets des spectateurs.</span></span>
+        </a>
+    @endif
+
+    {{-- Rôle : devenir président d'équipe (spectateurs seulement) --}}
+    @if ($u->estSpectateur())
         <section class="rounded-3xl bg-white p-5 ring-1 ring-ms-ligne">
             @if ($u->demandePresidenceEnCours())
                 <p class="font-bold">Demande de présidence en cours</p>
@@ -36,7 +62,7 @@
                 <button type="button" wire:click="demanderPresidence" class="ms-focus mt-4 inline-flex min-h-11 items-center rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">Demander à être président d’équipe</button>
             @endif
         </section>
-    @endunless
+    @endif
 
     {{-- À faire : achats non réglés --}}
     @if ($aRegler->isNotEmpty())

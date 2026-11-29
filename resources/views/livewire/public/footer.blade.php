@@ -1,4 +1,4 @@
-@php $ouvert = \App\Models\Tournoi::where('statut', 'ouvert')->latest('date_debut')->first(); $lienInscription = $ouvert ? route('tournois.inscription', $ouvert) : null; @endphp
+@php $ouvert = \App\Models\Tournoi::where('statut', 'ouvert')->latest('date_debut')->first(); $lienInscription = $ouvert && \App\Support\Acces::voitInscription() ? route('tournois.inscription', $ouvert) : null; @endphp
 @php
     $c = config('mondialito');
     $reseaux = collect($c['reseaux'] ?? [])->filter();

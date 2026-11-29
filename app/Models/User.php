@@ -86,9 +86,10 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
         return $this->demandePresidenceEnCours() ? 'Spectateur · demande de présidence en cours' : ($this->role?->label() ?? 'Spectateur');
     }
 
+    /** Spectateur : le rôle par défaut de tout nouveau compte (rôle vide compris). */
     public function estSpectateur(): bool
     {
-        return $this->role === RoleUser::Spectateur;
+        return $this->role === null || $this->role === RoleUser::Spectateur;
     }
 
     // ── Utilitaires ────────────────────────────────────────────────────

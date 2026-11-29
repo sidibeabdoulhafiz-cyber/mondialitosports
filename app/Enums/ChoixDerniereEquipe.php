@@ -12,6 +12,8 @@ enum ChoixDerniereEquipe: string implements \Filament\Support\Contracts\HasLabel
     case Tirage = 'tirage';
     case MeilleureAttaque = 'attaque';
     case FairPlay = 'fair_play';
+    case MeilleureDefense = 'defense';
+    case PlusDeVictoires = 'victoires';
     case Barrage = 'barrage';
 
     public function label(): string
@@ -21,6 +23,8 @@ enum ChoixDerniereEquipe: string implements \Filament\Support\Contracts\HasLabel
             self::Tirage => 'Tirage au sort',
             self::MeilleureAttaque => 'Meilleure attaque',
             self::FairPlay => 'Fair-play (le moins de cartons)',
+            self::MeilleureDefense => 'Meilleure défense (le moins de buts encaissés)',
+            self::PlusDeVictoires => 'Le plus de victoires',
             self::Barrage => 'Match de barrage',
         };
     }
@@ -38,6 +42,8 @@ enum ChoixDerniereEquipe: string implements \Filament\Support\Contracts\HasLabel
             self::Tirage => 'tirage au sort',
             self::MeilleureAttaque => 'meilleure attaque',
             self::FairPlay => 'fair-play',
+            self::MeilleureDefense => 'meilleure défense',
+            self::PlusDeVictoires => 'nombre de victoires',
             self::Barrage => 'barrage',
         };
     }
@@ -50,6 +56,8 @@ enum ChoixDerniereEquipe: string implements \Filament\Support\Contracts\HasLabel
             self::Tirage => 'Les équipes classées juste après les qualifiés de chaque poule sont tirées au sort pour les places libres. Le tirage est fait une seule fois par l’organisation.',
             self::MeilleureAttaque => 'Parmi les équipes classées juste après les qualifiés, celles qui ont marqué le plus de buts prennent les places libres. Égalité : différence de buts, puis points. Récompense le jeu offensif.',
             self::FairPlay => 'Parmi les équipes classées juste après les qualifiés, celles qui ont le moins de points de discipline prennent les places libres (carton jaune = 1 point, carton rouge = 3 points). Égalité : points, puis différence de buts. Récompense le jeu propre.',
+            self::MeilleureDefense => 'Parmi les équipes classées juste après les qualifiés, celles qui ont encaissé le moins de buts prennent les places libres. Égalité : points, puis différence de buts. Calculé automatiquement, sans match supplémentaire.',
+            self::PlusDeVictoires => 'Parmi les équipes classées juste après les qualifiés, celles qui ont gagné le plus de matchs prennent les places libres. Égalité : différence de buts, puis buts marqués. Calculé automatiquement, sans match supplémentaire.',
             self::Barrage => 'Les meilleures équipes classées juste après les qualifiés jouent un match de barrage (la meilleure contre la moins bonne). Le vainqueur est qualifié. Match nul : tirs au but, et l’organisation enregistre le vainqueur.',
         };
     }

@@ -129,6 +129,8 @@ class QualificationService
                     'difference_but' => $div($c->difference_but),
                     'but_marque' => $div($c->but_marque),
                     'discipline' => $div((int) $c->carton_jaune + 3 * (int) $c->carton_rouge),
+                    'but_encaisse' => $div($c->but_encaisse),
+                    'gagne' => $div($c->gagne),
                     'moyenne' => $moyenne,
                 ]);
             }
@@ -144,6 +146,8 @@ class QualificationService
         return match ($s) {
             ChoixDerniereEquipe::MeilleureAttaque => [$c['but_marque'], $c['difference_but'], $c['points']],
             ChoixDerniereEquipe::FairPlay => [-$c['discipline'], $c['points'], $c['difference_but']],
+            ChoixDerniereEquipe::MeilleureDefense => [-$c['but_encaisse'], $c['points'], $c['difference_but']],
+            ChoixDerniereEquipe::PlusDeVictoires => [$c['gagne'], $c['difference_but'], $c['but_marque']],
             default => [$c['points'], $c['difference_but'], $c['but_marque'], -$c['discipline']],
         };
     }

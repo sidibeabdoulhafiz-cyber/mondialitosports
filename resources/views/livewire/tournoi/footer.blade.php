@@ -1,4 +1,4 @@
-@php $lienInscription = $tournoi?->statut?->value === 'ouvert' ? route('tournois.inscription', $tournoi) : route('contact'); @endphp
+@php $lienInscription = ! \App\Support\Acces::voitInscription() ? null : ($tournoi?->statut?->value === 'ouvert' ? route('tournois.inscription', $tournoi) : route('contact')); @endphp
 <footer class="mt-16 bg-ms-navy text-white/80">
     <div class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div class="space-y-4">
@@ -18,7 +18,7 @@
             <a href="{{ route('accueil') }}" wire:navigate class="hover:text-white">Retour au site</a>
             <a href="{{ route('tournois') }}" wire:navigate class="hover:text-white">Tous les tournois</a>
             <a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a>
-            <a href="{{ $lienInscription }}" wire:navigate class="hover:text-white">Inscrire une équipe</a>
+            @if ($lienInscription)<a href="{{ $lienInscription }}" wire:navigate class="hover:text-white">Inscrire une équipe</a>@endif
             <a href="{{ route('contact') }}" wire:navigate class="hover:text-white">Contact</a>
         </nav>
     </div>

@@ -455,3 +455,14 @@ Tests : **107/107**.
 - Mon espace (présidents) : « L'essentiel du règlement » par tournoi en cours (format, repêchage, points, licences, effectif)
   avec liens Gérer mes joueurs, Comment se joue le tournoi, Règlement complet (PDF).
 - Vérifié à l'écran sur ordinateur et téléphone. Tests : 160/160.
+
+## Lot 35 : 2 systèmes simples de plus, un espace par rôle, inscription cachée aux spectateurs
+- Qualification : 7 systèmes. Ajout de « meilleure défense » (le moins de buts encaissés ; égalité : points, différence)
+  et « le plus de victoires » (égalité : différence, buts marqués) : calculés automatiquement, aucune action des joueurs.
+- Liens « Inscrire une équipe » (onglet Inscription du tournoi, en-tête, fenêtre et promo de l'accueil, pieds de page, Mon espace)
+  cachés aux spectateurs connectés (App\Support\Acces::voitInscription) ; visibles des présidents, des admins et des visiteurs non connectés
+  (la page vérifie ensuite le rôle).
+- Mon espace selon le rôle : spectateur (billets, paiements, demande de présidence), président (équipe, essentiel du règlement),
+  contrôleur (« Contrôle à l'entrée » en premier, onglet Contrôle sur téléphone), administrateur (« À traiter » : demandes de présidence,
+  retraits de joueurs, paiements à vérifier, lien vers l'administration). Demande de présidence réservée aux spectateurs.
+- Tests : 166/166.

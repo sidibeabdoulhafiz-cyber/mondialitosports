@@ -37,9 +37,9 @@
                 <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">{{ $t->description }}</p>
             @endif
             <p class="mt-2 text-xs text-white/60">{{ $t->est_mondialito ? 'Organisé par Mondialito Sports' : 'Géré par Mondialito Sports pour '.$t->organise_par }}</p>
-            @if ($statut === 'ouvert' || $t->reglement_pdf)
+            @if (($statut === 'ouvert' && \App\Support\Acces::voitInscription()) || $t->reglement_pdf)
                 <div class="mt-5 grid gap-2 sm:flex sm:flex-wrap">
-                    @if ($statut === 'ouvert')
+                    @if ($statut === 'ouvert' && \App\Support\Acces::voitInscription())
                         <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus inline-flex min-h-12 items-center justify-center rounded-full bg-ms-jaune px-6 font-bold text-ms-navy hover:brightness-95">Inscrire mon équipe</a>
                     @endif
                     @if ($t->reglement_pdf)

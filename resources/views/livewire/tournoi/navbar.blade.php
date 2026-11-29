@@ -7,7 +7,7 @@
         ['Phase finale', route('tournois.phase-finale', $t), 'tournois.phase-finale'],
         ['Équipes', route('tournois.equipes', $t), 'tournois.equipes'],
     ] : [];
-    if ($t?->statut?->value === 'ouvert') {
+    if ($t?->statut?->value === 'ouvert' && \App\Support\Acces::voitInscription()) {
         $onglets[] = ['Inscription', route('tournois.inscription', $t), 'tournois.inscription'];
     }
     if ($t && $aBillets) $onglets[] = ['Billetterie', route('tournois.billets', $t), 'tournois.billets'];

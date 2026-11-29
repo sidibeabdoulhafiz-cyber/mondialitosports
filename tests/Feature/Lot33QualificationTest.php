@@ -172,3 +172,24 @@ test('administration : égalité départagée depuis la page Phases finales, bar
     \Livewire\Livewire::test(\App\Filament\Pages\PhasesFinales::class)->set('tournoiId', $b->id)
         ->callAction('qualifies')->assertSee('Matchs de barrage')->assertSee('3e A');
 });
+
+test('meilleure défense : le moins de buts encaissés, sans match supplémentaire', function () {
+    $t = tournoiQualif('defense', [stats(6) + ['but_encaisse' => 9], stats(3) + ['but_encaisse' => 2], stats(4) + ['but_encaisse' => 4]]);
+    app(QualificationService::class)->determinerQualifies($t);
+    expect(qualifiesNoms($t))->toContain('3e B', '3e C')->not->toContain('3e A')
+        ->and(Fixture::where('tournoi_id', $t->id)->count())->toBe(0);
+});
+
+test('le plus de victoires : départage par le nombre de matchs gagnés', function () {
+    $t = tournoiQualif('victoires', [stats(4) + ['gagne' => 1], stats(3) + ['gagne' => 2], stats(4, 3, 2) + ['gagne' => 1]]);
+    app(QualificationService::class)->determinerQualifies($t);
+    // B a 2 victoires ; A et C 1 victoire chacun, C passe grâce à sa différence de buts
+    expect(qualifiesNoms($t))->toContain('3e B', '3e C')->not->toContain('3e A');
+});
+
+test('les 7 systèmes sont proposés avec leur explication', function () {
+    expect(\App\Enums\ChoixDerniereEquipe::cases())->toHaveCount(7);
+    foreach (\App\Enums\ChoixDerniereEquipe::cases() as $c) {
+        expect($c->explication())->not->toBeEmpty()->and($c->label())->not->toBeEmpty();
+    }
+});

@@ -33,7 +33,7 @@
                 <p class="mt-4 max-w-xl text-white/85">Scores en direct, classements et tableau final : suivez la compétition et partagez-la.</p>
             @endif
             <div class="mt-7 grid gap-3 sm:flex sm:flex-wrap">
-                @if ($ouvert)
+                @if ($ouvert && \App\Support\Acces::voitInscription())
                     <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus inline-flex min-h-12 items-center justify-center rounded-full bg-ms-jaune px-7 font-bold text-ms-navy hover:brightness-95">Inscrire mon équipe</a>
                     <a href="{{ route('tournois.show', $t) }}" wire:navigate class="ms-focus inline-flex min-h-12 items-center justify-center rounded-full px-6 font-semibold ring-1 ring-white/40 hover:bg-white/10">Découvrir le tournoi</a>
                 @else

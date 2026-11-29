@@ -58,7 +58,7 @@
                 </div>
             @endif
 
-            @if ($tournoi->statut?->value === 'ouvert')
+            @if ($tournoi->statut?->value === 'ouvert' && \App\Support\Acces::voitInscription())
                 <a href="{{ route('tournois.inscription', $tournoi) }}" wire:navigate class="ms-focus mx-5 mt-4 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy hover:brightness-95">Inscrire mon équipe</a>
             @endif
             <nav class="mt-4 grid grid-cols-3 border-t border-ms-ligne text-center text-sm font-semibold" aria-label="Raccourcis du tournoi">
