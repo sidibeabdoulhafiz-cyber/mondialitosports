@@ -8,12 +8,14 @@
     </div>
 
     <div class="mt-6">
-        @if (! $prete)
-            <div class="ms-carte px-6 py-12 text-center">
-                <p class="font-semibold">Le tableau sera publié à la fin de la phase de poules.</p>
-                <p class="mt-1 text-sm text-ms-gris">En attendant, suivez la course à la qualification.</p>
-                <a href="{{ route('tournois.classements', $tournoi) }}" wire:navigate class="ms-lien mt-3 inline-block text-sm">Voir les classements</a>
+        @if (! $prete || $phases->isEmpty())
+            <div class="mb-6 rounded-3xl bg-ms-navy p-5 text-white">
+                <p class="font-bold">Le tableau est prêt : il attend ses équipes.</p>
+                <p class="mt-1 text-sm text-white/80">Les noms remplaceront « 1er A », « 2e B »… à la fin des poules. En attendant, suivez la course à la qualification.</p>
+                <a href="{{ route('tournois.classements', $tournoi) }}" wire:navigate class="mt-3 inline-flex min-h-10 items-center rounded-full bg-white px-4 text-sm font-bold text-ms-navy">Voir les classements</a>
             </div>
+            <x-ms.schema-tournoi :tournoi="$tournoi" partie="tableau" />
+            <p class="mt-6 text-sm"><a href="{{ route('tournois.matchs', $tournoi) }}" wire:navigate class="ms-lien">Comment se joue le tournoi, des poules à la finale</a></p>
         @else
             <x-ms.bracket :phases="$phases" :croisements="$croisements" />
         @endif

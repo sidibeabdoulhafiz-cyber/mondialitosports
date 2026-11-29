@@ -48,6 +48,11 @@ class MonEspace extends Component
             'nbBillets' => (clone $billets)->where('statut', 'valide')->count(),
             'nbEquipes' => Equipe::where('president_id', $id)->count(),
             'nbPaiements' => Paiement::where('user_id', $id)->count(),
+            // Espace président : l'essentiel du règlement de chaque tournoi où il a une équipe en lice
+            'mesTournois' => auth()->user()->peutGererEquipe()
+                ? Equipe::with('tournoi')->where('president_id', $id)->whereIn('statut', ['approuve', 'en_attente'])->get()
+                    ->filter(fn ($e) => $e->tournoi && $e->tournoi->statut?->value !== 'termine')
+                : collect(),
             'ouverts' => Tournoi::where('statut', 'ouvert')->latest('date_debut')->get(['id', 'nom', 'slug', 'date_debut']),
         ]);
     }

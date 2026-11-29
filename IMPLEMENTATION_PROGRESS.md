@@ -443,3 +443,15 @@ Tests : **107/107**.
   badges du système sur les qualifiés. Matchs de barrage affichés « Barrage » sur le site.
 - QualificationService réécrit (types enregistrés : direct, système, admin_choix, barrage).
 - Tests : 155/155.
+
+## Lot 34 : schéma du tournoi, tableau vide expliqué, essentiel du règlement
+- App\Support\SchemaTournoi : poules (réelles ou prévues), qualifiés, places libres, tableau numéroté M1…Mn (1 contre n,
+  jamais deux équipes de la même poule au premier tour), tours jusqu'au champion ; essentiel() pour l'espace président.
+- Composant x-ms.schema-tournoi : « Le parcours » en 4 étapes, « Les poules » (Qualifié / Peut être repêché / Éliminé, règles de points),
+  encadré du système des places libres, « Le tableau final » vide et numéroté (« 1er A », « Repêché 1 », « Vainqueur M1 »), champion,
+  « Questions fréquentes » (pourquoi 8 équipes, qui est repêché, pourquoi pas la même poule, match nul, égalité de points, quand les affiches).
+- Page Matchs sans aucun match : schéma complet ; sinon « Comment se joue le tournoi » repliable en haut de la page.
+- Phase finale tant qu'aucun tour n'existe : « Le tableau est prêt : il attend ses équipes. » + tableau vide.
+- Mon espace (présidents) : « L'essentiel du règlement » par tournoi en cours (format, repêchage, points, licences, effectif)
+  avec liens Gérer mes joueurs, Comment se joue le tournoi, Règlement complet (PDF).
+- Vérifié à l'écran sur ordinateur et téléphone. Tests : 160/160.

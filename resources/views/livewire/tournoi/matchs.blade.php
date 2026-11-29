@@ -21,6 +21,7 @@
     @endif
 
     {{-- Deux onglets : à venir / résultats --}}
+    @unless ($aucunMatch)
     <div class="sticky top-[52px] z-20 -mx-4 mt-6 bg-ms-fond/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
         <div class="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-ms-ligne" role="tablist" aria-label="Matchs">
             @foreach (['a_venir' => ['À venir', $nbAVenir], 'resultats' => ['Résultats', $nbResultats]] as $cle => [$libelle, $n])
@@ -53,6 +54,19 @@
             </div>
         @endif
     </div>
+    @endunless
+
+    @if ($aucunMatch)
+        <div class="mt-4 rounded-3xl bg-ms-navy p-5 text-white">
+            <p class="font-bold">Le calendrier n’est pas encore publié.</p>
+            <p class="mt-1 text-sm text-white/80">Voici comment se jouera {{ $tournoi->nom }}, des poules jusqu’à la finale.</p>
+        </div>
+        <x-ms.schema-tournoi :tournoi="$tournoi" class="mt-6" />
+    @else
+    <details class="mt-4 rounded-3xl bg-white ring-1 ring-ms-ligne">
+        <summary class="cursor-pointer px-5 py-4 font-bold">Comment se joue le tournoi</summary>
+        <div class="border-t border-ms-ligne p-4 sm:p-5"><x-ms.schema-tournoi :tournoi="$tournoi" /></div>
+    </details>
 
     <div class="mt-4 space-y-6" role="tabpanel" wire:loading.class="opacity-60" wire:target="choisirGroupe,voir">
         @forelse ($listes[$onglet] as $jour => $matchs)
@@ -63,4 +77,5 @@
             </p>
         @endforelse
     </div>
+    @endif
 </div>

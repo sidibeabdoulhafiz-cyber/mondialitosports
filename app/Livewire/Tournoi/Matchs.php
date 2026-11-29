@@ -79,7 +79,10 @@ class Matchs extends Component
         // Onglet par défaut : « À venir » s'il reste des matchs, sinon « Résultats »
         $onglet = $this->vue ?: ($aVenir->isNotEmpty() ? 'a_venir' : 'resultats');
 
-        return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi', 'onglet'))
+        // Aucun match au calendrier (quel que soit le filtre) : la page montre le schéma complet du tournoi
+        $aucunMatch = ! \App\Models\Fixture::where('tournoi_id', $this->tournoiId)->exists();
+
+        return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi', 'onglet', 'aucunMatch'))
             ->title('Matchs et résultats | '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);
     }
 }

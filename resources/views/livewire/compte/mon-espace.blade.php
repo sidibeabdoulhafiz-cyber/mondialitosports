@@ -69,6 +69,26 @@
         </a>
     @endif
 
+    {{-- Espace président : l'essentiel du règlement --}}
+    @foreach ($mesTournois as $e)
+        <section wire:key="regle-{{ $e->id }}" class="rounded-3xl bg-white p-5 ring-1 ring-ms-ligne" aria-labelledby="t-regle-{{ $e->id }}">
+            <p class="text-xs font-bold uppercase tracking-wide text-ms-bleu">{{ $e->nom }}</p>
+            <h2 id="t-regle-{{ $e->id }}" class="ms-titre mt-0.5 text-xl">L’essentiel du règlement · {{ $e->tournoi->nom }}</h2>
+            <ul class="mt-3 space-y-1.5 text-sm">
+                @foreach (\App\Support\SchemaTournoi::essentiel($e->tournoi) as $point)
+                    <li class="flex gap-2"><span aria-hidden="true" class="mt-1.5 size-1.5 shrink-0 rounded-full bg-ms-bleu"></span><span>{{ $point }}</span></li>
+                @endforeach
+            </ul>
+            <div class="mt-4 flex flex-wrap gap-2 text-sm">
+                <a href="{{ route('compte.effectif', $e) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-navy px-4 font-bold text-white hover:bg-ms-bleu">Gérer mes joueurs</a>
+                <a href="{{ route('tournois.matchs', $e->tournoi) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full px-4 font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">Comment se joue le tournoi</a>
+                @if ($e->tournoi->reglement_pdf)
+                    <a href="{{ asset('storage/'.$e->tournoi->reglement_pdf) }}" target="_blank" rel="noopener" class="ms-focus inline-flex min-h-10 items-center rounded-full px-4 font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">Règlement complet (PDF)</a>
+                @endif
+            </div>
+        </section>
+    @endforeach
+
     {{-- Raccourcis --}}
     <nav class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Rubriques">
         @foreach ([
