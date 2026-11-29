@@ -78,6 +78,11 @@ class AppServiceProvider extends ServiceProvider
             ->action('Choisir un mot de passe', url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)))
             ->line('Ce lien est valable '.config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60).' minutes. Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.'));
 
+        // En production, toutes les adresses générées sont en https (liens des e-mails, QR codes, retour de paiement).
+        if (app()->isProduction()) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Password::defaults(fn (): Password => Password::min(8)->letters()->numbers());
     }
 }

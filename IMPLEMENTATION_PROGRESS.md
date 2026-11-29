@@ -386,3 +386,10 @@ Tests : **107/107**.
   « L'équipe Mondialito Sports » (resources/views/vendor/notifications/email.blade.php), e-mails de bienvenue et de mot de passe en français.
 - Modèle de campagne Brevo : docs/brevo/modele-campagne-mondialito.html (à coller dans Brevo).
 - À faire ensuite : intégration du paiement SasPay (documentation API à fournir).
+
+## Lot 29 : corrections de l'audit
+- Inscriptions limitées à 5 par heure et par adresse IP (CreateNewUser).
+- https forcé en production (URL::forceScheme).
+- Outils de compilation mis à jour (npm audit : 8 alertes → 2 mineures).
+- .env.production.example : journal par jour (14 jours), clés VAPID.
+- Audit complet et étude SasPay rédigés en documents (claude.ai).
