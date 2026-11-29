@@ -107,8 +107,8 @@ class Suivi extends Component
         $this->validate([
             'transaction_id' => ['required', 'string', 'min:6', 'max:64', 'regex:/^[A-Za-z0-9_\-\s]+$/'],
             'montant_declare' => ['required', 'integer', 'min:1'],
-            'telephone' => ['required', 'string', 'regex:/^[0-9 +().-]{8,20}$/'],
-            'paye_at' => ['required', 'date_format:Y-m-d\TH:i'],
+            'telephone' => ['nullable', 'string', 'regex:/^[0-9 +().-]{8,20}$/'],
+            'paye_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'capture' => ['required', 'image', \App\Filament\Support\ChampImage::REGLE, 'max:3072'],
         ], [
             'transaction_id.required' => 'Recopiez le numéro de transaction indiqué dans Wave.',
@@ -126,7 +126,7 @@ class Suivi extends Component
         $manuels = array_values(array_diff(array_keys(Paiement::CHAMPS_RECU), array_keys($this->lu)));
         $this->paiement = $service->soumettreJustificatif(
             $this->paiement, (int) $this->montant_declare, $this->transaction_id, $this->capture, $this->telephone ?: null,
-            Carbon::createFromFormat('Y-m-d\TH:i', $this->paye_at),
+            $this->paye_at ? Carbon::createFromFormat('Y-m-d\TH:i', $this->paye_at) : null,
             ['lus' => array_keys($this->lu), 'manuels' => $manuels, 'texte' => $this->texteLu ?: null],
         );
         $this->reset(['transaction_id', 'montant_declare', 'capture', 'paye_at', 'lu', 'texteLu']);

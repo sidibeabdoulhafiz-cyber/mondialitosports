@@ -113,7 +113,7 @@
                     </label>
                     <label class="block">
                         <span class="text-sm font-semibold">Date et heure du paiement</span>@if ($this->estVerrouille('paye_at')){!! $badge !!}@endif
-                        <input type="datetime-local" wire:model="paye_at" max="{{ now()->addMinutes(10)->format('Y-m-d\TH:i') }}" @readonly($this->estVerrouille('paye_at'))
+                        <input type="datetime-local" wire:model="paye_at" @readonly($this->estVerrouille('paye_at'))
                             class="{{ $this->estVerrouille('paye_at') ? $grise : $libre }} min-h-12 appearance-none">
                         @error('paye_at')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                     </label>

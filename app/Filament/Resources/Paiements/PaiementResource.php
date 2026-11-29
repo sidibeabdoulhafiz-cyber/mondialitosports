@@ -67,11 +67,13 @@ class PaiementResource extends Resource
                         }
                         $noms = fn (array $c) => implode(', ', array_map(fn ($k) => mb_strtolower(Paiement::CHAMPS_RECU[$k] ?? $k), $c));
 
-                        return empty($l['manuels'])
+                        $texte = empty($l['manuels'])
                             ? 'Tout a été lu sur la capture.'
                             : 'Saisi à la main par le client : '.$noms($l['manuels']).'. À comparer attentivement avec la capture.';
+
+                        return $texte.(empty($l['alertes']) ? '' : ' À vérifier : '.implode(' ', $l['alertes']));
                     })
-                    ->color(fn (Paiement $p) => ! empty($p->lecture_auto['manuels']) ? 'warning' : 'success')
+                    ->color(fn (Paiement $p) => ! empty($p->lecture_auto['manuels']) || ! empty($p->lecture_auto['alertes']) ? 'warning' : 'success')
                     ->placeholder('-')->columnSpanFull(),
                 TextEntry::make('texte_lu')->label('Texte lu sur la capture')->state(fn (Paiement $p) => $p->lecture_auto['texte'] ?? null)
                     ->placeholder('-')->columnSpanFull()->extraAttributes(['class' => 'whitespace-pre-line text-xs']),

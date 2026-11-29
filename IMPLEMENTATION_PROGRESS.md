@@ -370,3 +370,7 @@ Tests : **107/107**.
 - Suivre un tournoi : table suivis_tournois, alertes buts / cartons (match en cours), coup d'envoi et fin de match ; réglage dans Paramètres ; cible « Qui suit un tournoi » pour les envois manuels.
 - iPhone / Safari : champs à 16 px (pas de zoom), dates et heures, min-h-dvh, manifeste d'application (alertes sur iPhone après ajout à l'écran d'accueil).
 - Tests : 129/129.
+
+## Lot 27 : envoi du justificatif bloqué seulement par le montant
+- Date du reçu éloignée de la commande et capture très petite : envoi accepté, signalé à l'admin (« À vérifier : … »).
+- Date et numéro facultatifs ; restent bloquants : montant différent, fichier qui n'est pas une image, n° de transaction ou capture déjà utilisés.
