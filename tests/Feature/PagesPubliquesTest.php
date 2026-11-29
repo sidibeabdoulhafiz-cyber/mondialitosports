@@ -106,10 +106,13 @@ test('espace tournoi : retour au site, onglets billetterie / votes / licences se
     \App\Models\OffreBillet::create(['tournoi_id' => $t->id, 'libelle' => 'Tribune', 'prix' => 500]);
     \App\Models\Vote::create(['tournoi_id' => $t->id, 'titre' => 'Meilleur joueur', 'slug' => 'mj', 'est_publie' => true]);
     \App\Models\Licence::genererPourTournoi($t);
+    // Licences : rubrique réservée aux présidents d'équipe et aux administrateurs
     $this->get('/tournois/'.$t->slug)->assertSee(route('tournois.billets', $t), false)
-        ->assertSee(route('tournois.votes', $t), false)->assertSee(route('tournois.licences', $t), false);
+        ->assertSee(route('tournois.votes', $t), false)->assertDontSee(route('tournois.licences', $t), false);
     $this->get(route('tournois.billets', $t))->assertOk()->assertSee('Tribune');
-    $this->get(route('tournois.licences', $t))->assertOk()->assertSee('Vérifier une licence');
+    $president = \App\Models\User::factory()->create(['role' => 'president']);
+    $this->actingAs($president)->get('/tournois/'.$t->slug)->assertSee(route('tournois.licences', $t), false);
+    $this->actingAs($president)->get(route('tournois.licences', $t))->assertOk()->assertSee('Vérifier une licence');
 });
 
 test('les réseaux sociaux et le lien Wave se règlent dans l’administration (Paramètres)', function () {

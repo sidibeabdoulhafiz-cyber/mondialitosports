@@ -13,13 +13,13 @@ test('toutes les pages publiques s’affichent en mode debug, tournoi avec image
     foreach (['/', '/tournois', '/actualites', '/a-propos', '/contact', '/billetterie', '/votes',
         "/tournois/{$t->slug}", "/tournois/{$t->slug}/matchs", "/tournois/{$t->slug}/matchs?vue=resultats", "/tournois/{$t->slug}/matchs/{$f->id}",
         "/tournois/{$t->slug}/classements", "/tournois/{$t->slug}/phase-finale", "/tournois/{$t->slug}/equipes",
-        "/tournois/{$t->slug}/billetterie", "/tournois/{$t->slug}/votes", "/tournois/{$t->slug}/licences"] as $url) {
+        "/tournois/{$t->slug}/billetterie", "/tournois/{$t->slug}/votes"] as $url) {
         $this->get($url)->assertOk();
     }
 
     $admin = \App\Models\User::where('role', 'admin')->first();
     $this->actingAs($admin);
-    foreach (['/mon-espace', '/settings/profile', "/tournois/{$t->slug}/inscription"] as $url) {
+    foreach (['/mon-espace', '/settings/profile', "/tournois/{$t->slug}/inscription", "/tournois/{$t->slug}/licences"] as $url) {
         expect($this->get($url)->status())->toBeLessThan(500);
     }
 });

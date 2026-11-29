@@ -53,3 +53,31 @@ test('connexion depuis le tournoi : retour à la page du tournoi ; déconnexion 
     $this->get(route('connexion', ['retour' => 'https://exemple.com/x']))->assertRedirect(route('login'));
     expect(session('url.intended'))->not->toBe('https://exemple.com/x');
 });
+
+test('rôle de président retiré : plus aucun bouton de président, et pas de page 403 mais un retour expliqué', function () {
+    $this->president->forceFill(['role' => 'spectateur'])->save();
+    $u = $this->president->fresh();
+
+    // Pages de l'équipe : retour à Mon espace avec l'explication
+    foreach (['compte.effectif', 'compte.licences', 'compte.regles'] as $route) {
+        $this->actingAs($u)->get(route($route, $this->equipe))->assertRedirect(route('compte'));
+    }
+    $this->actingAs($u)->get(route('compte'))->assertOk()
+        ->assertSee('Votre rôle de président d’équipe a été retiré')->assertSee($this->equipe->nom)
+        ->assertDontSee('Mon équipe et licences')->assertDontSee(route('compte.effectif', $this->equipe), false)
+        ->assertDontSee('L’essentiel du règlement');
+    // Les visites suivantes : l'explication reste affichée
+    $this->actingAs($u)->get(route('compte'))->assertSee('Vous n’êtes plus président d’équipe.');
+
+    // Une page restée ouverte : le bouton ne déclenche pas d'erreur, il ramène à Mon espace
+    $this->president->forceFill(['role' => 'president'])->save();
+    $c = \Livewire\Livewire::actingAs($this->president->fresh())->test(\App\Livewire\Compte\Effectif::class, ['equipe' => $this->equipe]);
+    $this->president->forceFill(['role' => 'spectateur'])->save();
+    \Illuminate\Support\Facades\Auth::setUser($this->president->fresh());
+    $c->call('nouveau')->assertRedirect(route('compte'));
+
+    // Tournoi : ni onglet Licences, ni lien vers la gestion d'équipe
+    $this->actingAs($this->president->fresh())->get(route('tournois.show', $this->tournoi))->assertOk()
+        ->assertDontSee(route('tournois.licences', $this->tournoi), false)->assertDontSee('Mon équipe et licences');
+    $this->actingAs($this->president->fresh())->get(route('tournois.licences', $this->tournoi))->assertRedirect(route('tournois.show', $this->tournoi));
+});

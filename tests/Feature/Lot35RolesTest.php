@@ -30,7 +30,9 @@ test('chaque rôle a son espace', function () {
     // Spectateur : billets, paiements, demande de présidence ; pas d'équipe, pas de contrôle, pas d'administration
     $this->actingAs(User::factory()->create())->get(route('compte'))->assertOk()
         ->assertSee('Vous êtes président d’une équipe ?')->assertDontSee('Mon équipe et licences')
-        ->assertDontSee('Contrôle à l’entrée')->assertDontSee('À traiter dans l’administration');
+        ->assertDontSee('Contrôle à l’entrée')->assertDontSee('À traiter dans l’administration')
+        // La demande de présidence n'est pas un appel à l'action : en bas de page, repliée
+        ->assertSeeInOrder(['Billets valides', 'Vous êtes président d’une équipe ?'])->assertSee('<details class="group">', false);
 
     // Contrôleur : le scanner en premier, pas de demande de présidence
     $this->actingAs(User::factory()->create(['role' => 'controleur']))->get(route('compte'))->assertOk()

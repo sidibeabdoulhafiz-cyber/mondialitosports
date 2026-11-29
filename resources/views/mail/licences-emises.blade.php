@@ -21,7 +21,7 @@ Chaque joueur a **son propre QR code** : l’arbitre ou l’organisation le scan
 Les QR codes sont aussi joints : vous pouvez les envoyer à chaque joueur.
 
 @if ($l0?->tournoi)
-<x-mail::button :url="route('tournois.licences', $l0->tournoi)">
+<x-mail::button :url="route('compte.licences', $l0->equipe_id)">
 Voir les licences de mon équipe
 </x-mail::button>
 @endif

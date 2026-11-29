@@ -9,6 +9,14 @@
     @if (session('succes'))
         <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200" role="status">{{ session('succes') }}</p>
     @endif
+    @if (session('avertissement'))
+        <p class="rounded-2xl bg-ms-jaune/40 px-5 py-4 text-sm font-semibold text-ms-navy ring-1 ring-ms-jaune" role="alert">{{ session('avertissement') }}</p>
+    @elseif ($equipesPerdues->isNotEmpty())
+        <p class="rounded-2xl bg-ms-jaune/30 px-5 py-4 text-sm text-ms-navy ring-1 ring-ms-jaune/60">
+            <strong>Vous n’êtes plus président d’équipe.</strong> Mondialito Sports a retiré ce rôle : vous ne gérez plus {{ $equipesPerdues->join(', ', ' et ') }}.
+            <a href="{{ route('contact') }}" wire:navigate class="ms-lien">Nous contacter</a> si c’est une erreur.
+        </p>
+    @endif
     @error('annulation')<p class="rounded-2xl bg-red-50 px-5 py-4 text-sm font-medium text-red-800 ring-1 ring-red-200" role="alert">{{ $message }}</p>@enderror
 
     @unless ($u->hasVerifiedEmail())
@@ -48,20 +56,6 @@
             </span>
             <span><span class="block font-bold">Contrôle à l’entrée</span><span class="block text-sm text-white/80">Scannez le QR code des billets des spectateurs.</span></span>
         </a>
-    @endif
-
-    {{-- Rôle : devenir président d'équipe (spectateurs seulement) --}}
-    @if ($u->estSpectateur())
-        <section class="rounded-3xl bg-white p-5 ring-1 ring-ms-ligne">
-            @if ($u->demandePresidenceEnCours())
-                <p class="font-bold">Demande de présidence en cours</p>
-                <p class="mt-1 text-sm text-ms-gris">Mondialito Sports vérifie votre demande. Une fois acceptée, vous pourrez inscrire votre équipe, gérer vos joueurs et acheter des licences.</p>
-            @else
-                <p class="font-bold">Vous êtes président d’une équipe ?</p>
-                <p class="mt-1 text-sm text-ms-gris">Un compte spectateur achète des billets et vote. Pour inscrire une équipe et gérer ses licences, demandez le rôle de président : l’organisation le valide.</p>
-                <button type="button" wire:click="demanderPresidence" class="ms-focus mt-4 inline-flex min-h-11 items-center rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">Demander à être président d’équipe</button>
-            @endif
-        </section>
     @endif
 
     {{-- À faire : achats non réglés --}}
@@ -136,4 +130,22 @@
             <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </a>
     @endforeach
+
+    {{-- Devenir président d'équipe : discret, en bas de page (ce n'est pas la priorité d'un spectateur) --}}
+    @if ($u->estSpectateur())
+        <div class="border-t border-ms-ligne pt-5 text-sm text-ms-gris">
+            @if ($u->demandePresidenceEnCours())
+                <p>Demande de présidence en cours : Mondialito Sports vous confirmera dès qu’elle est acceptée.</p>
+            @else
+                <details class="group">
+                    <summary class="ms-focus inline-flex cursor-pointer list-none items-center gap-1 rounded hover:text-ms-navy">
+                        Vous êtes président d’une équipe ?
+                        <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </summary>
+                    <p class="mt-2 max-w-md">Pour inscrire une équipe et gérer ses licences, demandez le rôle de président : Mondialito Sports le valide.</p>
+                    <button type="button" wire:click="demanderPresidence" class="ms-lien mt-2 font-semibold">Faire la demande</button>
+                </details>
+            @endif
+        </div>
+    @endif
 </div>

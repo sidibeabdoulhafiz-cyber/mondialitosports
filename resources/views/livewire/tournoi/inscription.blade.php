@@ -11,7 +11,7 @@
     </div>
     <x-espace.entete titre="Inscrire une équipe" :sous-titre="$tournoi->nom" />
 
-    @if ($monEquipe)
+    @if ($monEquipe && auth()->user()->peutGererEquipe())
         @php $p = $monEquipe->paiements->sortByDesc('id')->first(); @endphp
         <div class="ms-carte mt-6 p-6">
             <div class="flex items-center gap-4">

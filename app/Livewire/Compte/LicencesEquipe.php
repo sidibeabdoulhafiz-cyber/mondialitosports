@@ -20,6 +20,8 @@ use Livewire\Component;
 #[Layout('layouts.espace')]
 class LicencesEquipe extends Component
 {
+    use Concerns\AccesEquipe;
+
     public Equipe $equipe;
 
     /** @var array<int, int> joueurs cochés */
@@ -27,8 +29,8 @@ class LicencesEquipe extends Component
 
     public function mount(Equipe $equipe, EffectifService $service): void
     {
-        abort_unless($service->peutGerer(auth()->user(), $equipe), 403);
         $this->equipe = $equipe;
+        $this->garde();
     }
 
     /** Joueurs actifs avec l'état de leur licence : licencie, en_attente (paiement), aucune. */
@@ -50,14 +52,20 @@ class LicencesEquipe extends Component
 
     public function toutCocher(): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         $this->choix = $this->joueurs()->where('etat', 'aucune')->pluck('id')->all();
     }
 
     /** Licences cochées : les offertes restantes d'abord, le reste à payer avec Wave (dans la limite du tournoi). */
     public function obtenir(PaiementService $paiements)
     {
+        if (! $this->garde()) {
+            return null;
+        }
         $t = $this->equipe->tournoi;
-        abort_unless($this->equipe->statut?->value === 'approuve' && auth()->user()->peutGererEquipe(), 403);
+        abort_unless($this->equipe->statut?->value === 'approuve', 403);
 
         $eligibles = $this->joueurs()->where('etat', 'aucune')->pluck('id')->all();
         $choix = array_values(array_intersect(array_map('intval', $this->choix), $eligibles));

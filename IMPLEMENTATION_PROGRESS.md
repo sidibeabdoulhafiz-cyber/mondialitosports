@@ -504,3 +504,13 @@ Tests : **107/107**.
 - Connexion depuis le tournoi (/se-connecter?retour=…) : retour à la même page après connexion ; page de connexion « Retour au tournoi ».
   Déconnexion depuis le menu du tournoi : on reste sur la page (DeconnexionReussie ; jamais vers une page privée ni un autre site).
 - Vérifié dans un vrai navigateur (ordinateur et téléphone). Tests : 181/181.
+
+## Lot 39 : Licences réservées aux présidents, rôle de président retiré sans page d'erreur
+- Rubrique Licences d'un tournoi (onglet et page) : présidents validés et administrateurs seulement (Acces::voitLicences).
+  Visiteur : renvoyé vers la connexion (retour à la page) ; spectateur, même enregistré comme président d'une équipe : renvoyé à l'accueil du tournoi.
+  L'e-mail des licences pointe vers l'onglet Licences de l'espace.
+- Rôle de président retiré par l'admin : plus aucun bouton de président (menu, pied de page, accueil de l'espace, inscription, tournoi).
+  Pages Joueurs, Licences, Règles (Concerns\AccesEquipe) : au lieu d'une page 403, retour à Mon espace avec l'explication,
+  y compris en cliquant sur un bouton d'une page restée ouverte. Mon espace affiche « Vous n'êtes plus président d'équipe ».
+- Espace spectateur : la demande de présidence n'est plus un encart en haut ; lien discret replié tout en bas de Mon espace.
+- Tests : 182/182.

@@ -12,7 +12,7 @@
     }
     if ($t && $aBillets) $onglets[] = ['Billetterie', route('tournois.billets', $t), 'tournois.billets'];
     if ($t && $aVotes) $onglets[] = ['Votes', route('tournois.votes', $t), 'tournois.votes'];
-    if ($t && $aLicences) $onglets[] = ['Licences', route('tournois.licences', $t), 'tournois.licences'];
+    if ($t && $aLicences && \App\Support\Acces::voitLicences()) $onglets[] = ['Licences', route('tournois.licences', $t), 'tournois.licences'];
 @endphp
 {{--
     Barre de l'espace du tournoi, pensée d'abord pour le téléphone : une seule ligne,

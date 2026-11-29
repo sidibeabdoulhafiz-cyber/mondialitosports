@@ -18,6 +18,8 @@ use Livewire\Component;
 #[Layout('layouts.espace')]
 class Effectif extends Component
 {
+    use Concerns\AccesEquipe;
+
     public Equipe $equipe;
 
     /** Joueur en cours de correction (null = ajout). */
@@ -37,8 +39,8 @@ class Effectif extends Component
 
     public function mount(Equipe $equipe, EffectifService $service): void
     {
-        abort_unless($service->peutGerer(auth()->user(), $equipe), 403);
         $this->equipe = $equipe;
+        $this->garde();
     }
 
     private function service(): EffectifService
@@ -53,6 +55,9 @@ class Effectif extends Component
 
     public function nouveau(): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         $this->reset(['edition', 'prenom', 'nom', 'poste_id', 'dorsard', 'date_naissance']);
         $this->resetValidation();
         $this->formulaire = true;
@@ -60,6 +65,9 @@ class Effectif extends Component
 
     public function modifier(int $id): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         $j = $this->joueur($id);
         $this->edition = $j->id;
         $this->prenom = (string) $j->prenom;
@@ -81,6 +89,9 @@ class Effectif extends Component
 
     public function enregistrer(): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         $d = $this->validate([
             'prenom' => ['required', 'string', 'min:2', 'max:80'],
             'nom' => ['required', 'string', 'min:2', 'max:80'],
@@ -108,6 +119,9 @@ class Effectif extends Component
 
     public function demanderRetrait(int $id): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         $this->joueur($id);
         $this->retrait = $id;
         $this->motif = '';
@@ -117,6 +131,9 @@ class Effectif extends Component
 
     public function envoyerRetrait(): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         abort_unless($this->retrait, 422);
         $this->service()->demanderRetrait(auth()->user(), $this->joueur($this->retrait), $this->motif);
         $this->fermer();
@@ -125,6 +142,9 @@ class Effectif extends Component
 
     public function annulerRetrait(int $id): void
     {
+        if (! $this->garde()) {
+            return;
+        }
         $this->service()->annulerDemande(auth()->user(), $this->joueur($id));
         session()->flash('succes', 'Demande de retrait annulée.');
     }

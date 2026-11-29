@@ -44,10 +44,16 @@ test('le président voit SES joueurs ; le public ne voit pas les listes des équ
     $joueurAutre = Joueur::where('equipe_id', $this->autre->id)->first();
     $licenceAutre = Licence::where('equipe_id', $this->autre->id)->first();
 
-    // Visiteur : pas de liste, seulement la vérification par numéro
-    $this->get(route('tournois.licences', $this->tournoi))->assertOk()
-        ->assertSee('Vous êtes président d’équipe ?')->assertDontSee($joueurAutre->nom)->assertDontSee($licenceAutre->numero_licence);
-    Livewire::test(Licences::class, ['tournoi' => $this->tournoi])
+    // Visiteur : renvoyé vers la connexion ; spectateur (même enregistré comme président d'une équipe) : renvoyé au tournoi
+    $this->get(route('tournois.licences', $this->tournoi))->assertRedirect();
+    $spectateur = User::factory()->create();
+    $this->equipe->update(['president_id' => $spectateur->id]);
+    $this->actingAs($spectateur)->get(route('tournois.licences', $this->tournoi))->assertRedirect(route('tournois.show', $this->tournoi));
+    $this->actingAs($spectateur)->get(route('tournois.show', $this->tournoi))->assertDontSee(route('tournois.licences', $this->tournoi), false);
+    $this->equipe->update(['president_id' => $this->president->id]);
+    // Président : la vérification par numéro, pas les listes des autres équipes
+    Livewire::actingAs($this->president)->test(Licences::class, ['tournoi' => $this->tournoi])
+        ->assertDontSee($joueurAutre->nom)
         ->set('numero', $licenceAutre->numero_licence)->assertSee($joueurAutre->nom)->assertSee('Valide');
 
     // Président : sur la page du tournoi, un bouton vers son espace ; dans son espace, ses joueurs seulement

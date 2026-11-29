@@ -23,16 +23,24 @@ class Licences extends Component
 
     public string $numero = '';
 
-    public function mount(Tournoi $tournoi): void
+    public function mount(Tournoi $tournoi)
     {
         $this->ouvrirTournoi($tournoi);
+
+        // Réservé aux présidents d'équipe validés et aux administrateurs
+        if (! auth()->check()) {
+            return $this->redirect(route('connexion', ['retour' => route('tournois.licences', $tournoi)]));
+        }
+        if (! \App\Support\Acces::voitLicences()) {
+            return $this->redirectRoute('tournois.show', $tournoi, navigate: true);
+        }
     }
 
     private function monEquipe(): ?Equipe
     {
         $id = auth()->id();
 
-        return $id ? Equipe::where('tournoi_id', $this->tournoi->id)->where('president_id', $id)->first() : null;
+        return $id && auth()->user()->peutGererEquipe() ? Equipe::where('tournoi_id', $this->tournoi->id)->where('president_id', $id)->first() : null;
     }
 
     public function render()

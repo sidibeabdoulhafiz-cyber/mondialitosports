@@ -54,6 +54,8 @@ class MonEspace extends Component
                     ->filter(fn ($e) => $e->tournoi && $e->tournoi->statut?->value !== 'termine')
                 : collect(),
             // Espace administrateur : ce qui attend une décision
+            // Ancien président : son rôle a été retiré, ses équipes restent mais il ne peut plus les gérer
+            'equipesPerdues' => auth()->user()->peutGererEquipe() ? collect() : Equipe::where('president_id', $id)->pluck('nom'),
             'aTraiter' => auth()->user()->estAdmin() ? [
                 ['Demandes de présidence', \App\Models\User::where('demande_president', true)->whereNotIn('role', ['admin', 'president'])->count(), \App\Filament\Resources\Utilisateurs\UtilisateurResource::getUrl('index')],
                 ['Retraits de joueurs', \App\Models\Joueur::whereNotNull('retrait_demande_at')->count(), \App\Filament\Resources\Joueurs\JoueurResource::getUrl('index')],

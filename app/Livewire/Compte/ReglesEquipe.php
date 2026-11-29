@@ -11,12 +11,14 @@ use Livewire\Component;
 #[Layout('layouts.espace')]
 class ReglesEquipe extends Component
 {
+    use Concerns\AccesEquipe;
+
     public Equipe $equipe;
 
     public function mount(Equipe $equipe, EffectifService $service): void
     {
-        abort_unless($service->peutGerer(auth()->user(), $equipe), 403);
         $this->equipe = $equipe;
+        $this->garde();
     }
 
     public function render()
