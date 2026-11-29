@@ -46,6 +46,13 @@ class VoteParticipation extends Model implements Payable
         }
     }
 
+    public function motifNonAnnulable(): ?string
+    {
+        $v = static::whereKey($this->id)->first() ?? $this;
+
+        return $v->statut === 'en_attente' ? null : 'Ces voix sont déjà comptées.';
+    }
+
     /** Voix payantes abandonnées : elles ne comptent jamais. */
     public function apresAnnulation(Paiement $paiement): void
     {

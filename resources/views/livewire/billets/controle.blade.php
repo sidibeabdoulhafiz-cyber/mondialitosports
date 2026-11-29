@@ -1,5 +1,5 @@
-<div class="ms-page min-h-[80vh] py-6 sm:py-10">
-    <div class="mx-auto max-w-md space-y-5 px-4">
+<div>
+    <div class="mx-auto max-w-md space-y-5">
         <x-ms.retour :secours="route('compte')" libelle="Mon espace" />
         <h1 class="ms-titre text-3xl">Contrôle des billets et licences</h1>
 

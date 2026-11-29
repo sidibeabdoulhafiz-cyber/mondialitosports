@@ -99,6 +99,18 @@ class CommandeBillet extends Model implements Payable
         }
     }
 
+    public function motifNonAnnulable(): ?string
+    {
+        $c = static::whereKey($this->id)->first() ?? $this;
+
+        return match (true) {
+            $c->statut === 'payee' => 'Ces billets sont déjà émis.',
+            $c->statut !== 'en_attente' => 'Cette commande est déjà close.',
+            $c->tickets()->exists() => 'Des billets ont déjà été émis pour cette commande.',
+            default => null,
+        };
+    }
+
     /** Achat abandonné : les places bloquées redeviennent disponibles. */
     public function apresAnnulation(Paiement $paiement): void
     {

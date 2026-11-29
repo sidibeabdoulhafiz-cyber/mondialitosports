@@ -67,10 +67,32 @@ class Paiement extends Model
         return $this->payable?->libellePaiement() ?? ((self::OBJETS[$this->objet] ?? 'Achat').' annulé'.($this->objet === 'inscription' ? 'e' : ''));
     }
 
-    /** Le client peut annuler tant qu'aucun justificatif n'est en cours de vérification ni validé. */
-    public function peutEtreAnnuleParClient(): bool
+    /**
+     * Tout ce qui doit être vrai pour que le client puisse annuler. Sert à afficher le bouton
+     * ET à accepter l'annulation (revérifié sous verrou dans PaiementService::annulerParClient).
+     * Retourne la raison du refus, ou null si l'annulation est possible.
+     */
+    public function motifNonAnnulable(?User $user = null): ?string
     {
-        return in_array($this->statut, [StatutPaiement::EnAttente, StatutPaiement::Refuse], true);
+        $user ??= auth()->user();
+        $autreEnCours = $this->payable_id && static::where('payable_type', $this->payable_type)->where('payable_id', $this->payable_id)
+            ->whereKeyNot($this->getKey())->whereIn('statut', [StatutPaiement::EnVerification, StatutPaiement::Valide])->exists();
+
+        return match (true) {
+            ! $user || $this->user_id !== $user->id => 'Ce paiement ne vous appartient pas.',
+            $this->statut === StatutPaiement::Annule => 'Cet achat est déjà annulé.',
+            $this->statut === StatutPaiement::Valide => 'Ce paiement est validé : contactez Mondialito Sports pour un remboursement.',
+            $this->statut === StatutPaiement::EnVerification => 'Votre justificatif est en cours de vérification : contactez Mondialito Sports pour annuler.',
+            $this->statut === StatutPaiement::EnAttente && $this->capture_path !== null => 'Un justificatif a déjà été envoyé pour ce paiement.',
+            $autreEnCours => 'Un autre paiement de cet achat est en vérification ou validé.',
+            ! $this->payable => null,       // achat déjà retiré : seul le paiement est fermé
+            default => $this->payable->motifNonAnnulable(),
+        };
+    }
+
+    public function peutEtreAnnuleParClient(?User $user = null): bool
+    {
+        return $this->motifNonAnnulable($user) === null;
     }
 
     public function peutRecevoirJustificatif(): bool

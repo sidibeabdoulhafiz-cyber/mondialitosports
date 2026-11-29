@@ -3,8 +3,8 @@
     $s = $p->statut->value;
     $etapes = [['Paiement Wave', in_array($s, ['en_verification', 'valide'])], ['Justificatif envoyé', in_array($s, ['en_verification', 'valide'])], ['Validé par Mondialito', $s === 'valide']];
 @endphp
-<div class="ms-page min-h-[70vh] py-8 sm:py-12" @if ($s === 'en_verification') wire:poll.30s.visible @endif>
-    <div class="mx-auto max-w-xl px-4">
+<div @if ($s === 'en_verification') wire:poll.30s.visible @endif>
+    <div class="mx-auto max-w-xl">
         <x-ms.retour :secours="$p->pagePrecedente()" fermer class="mb-5" />
         <p class="text-sm text-ms-gris">Paiement {{ $p->reference }}</p>
         <h1 class="ms-titre mt-1 text-3xl">{{ $p->libelle() }}</h1>
@@ -29,7 +29,7 @@
                 <p class="mt-1 text-sm">Merci ! Votre paiement a été vérifié le {{ $p->verifie_at?->translatedFormat('j F à H:i') }}.</p>
             </div>
             @if ($p->payable instanceof \App\Models\CommandeBillet)
-                <a href="{{ route('compte') }}#t-billets" wire:navigate class="ms-focus mt-4 flex w-full justify-center rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy">Voir mes billets</a>
+                <a href="{{ route('compte.billets') }}" wire:navigate class="ms-focus mt-4 flex w-full justify-center rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy">Voir mes billets</a>
             @elseif ($p->payable instanceof \App\Models\VoteParticipation && $p->payable->vote)
                 <a href="{{ route('votes.show', $p->payable->vote) }}" wire:navigate class="ms-focus mt-4 flex w-full justify-center rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy">Voir le vote</a>
             @else
@@ -143,7 +143,12 @@
             </form>
 
             {{-- Renoncer à l'achat (pas encore payé) --}}
-            <x-ms.annuler-achat :paiement="$p" class="mt-4" />
+            @php $motifAnnulation = $p->motifNonAnnulable(); @endphp
+            @if ($motifAnnulation === null)
+                <x-ms.annuler-achat :paiement="$p" class="mt-4" />
+            @else
+                <p class="mt-4 text-center text-xs text-ms-gris">Annulation impossible : {{ $motifAnnulation }}</p>
+            @endif
         @endif
         @if ($s === 'annule')
             <div class="mt-5 rounded-2xl bg-ms-fond p-5 ring-1 ring-ms-ligne">

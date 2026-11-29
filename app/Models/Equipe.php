@@ -156,6 +156,21 @@ class Equipe extends Model implements \App\Contracts\Payable
         }
     }
 
+    public function motifNonAnnulable(): ?string
+    {
+        $e = static::whereKey($this->id)->first() ?? $this;
+
+        return match (true) {
+            $e->statut === StatutEquipe::Approuve => 'L’équipe est déjà inscrite : contactez Mondialito Sports pour la retirer.',
+            $e->statut === StatutEquipe::Rejete => 'Cette inscription a déjà été refusée.',
+            $e->poule_id !== null => 'L’équipe est déjà placée dans une poule.',
+            $e->fixturesDomicile()->exists() || $e->fixturesExterieur()->exists() => 'L’équipe a déjà des matchs au calendrier.',
+            $e->licences()->exists() => 'Des licences ont déjà été délivrées à cette équipe.',
+            in_array($e->tournoi?->statut?->value, ['en_cours', 'termine'], true) => 'Le tournoi a déjà commencé.',
+            default => null,
+        };
+    }
+
     /**
      * Inscription abandonnée avant paiement : l'équipe est retirée du tournoi (place et nom libérés,
      * le président peut se réinscrire). Une équipe déjà inscrite ou qui a joué n'est jamais supprimée.

@@ -104,5 +104,5 @@ test('sans prix de vente : seules les licences offertes sont activées', functio
 });
 
 test('mon espace : lien vers les licences de mes joueurs', function () {
-    $this->actingAs($this->president)->get('/mon-espace')->assertOk()->assertSee('Licences de mes joueurs')->assertSee('licencié');
+    $this->actingAs($this->president)->get('/mon-espace/equipes')->assertOk()->assertSee('Licences de mes joueurs')->assertSee('Joueurs licenciés');
 });

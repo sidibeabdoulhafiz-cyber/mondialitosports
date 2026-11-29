@@ -1,7 +1,7 @@
 @php $o = $ticket->offre; $f = $o?->fixture; @endphp
-<div class="ms-page min-h-[70vh] py-8 sm:py-12">
-    <div class="mx-auto max-w-sm px-4">
-        <x-ms.retour :secours="route('compte').'#t-billets'" libelle="Mon espace" />
+<div>
+    <div class="mx-auto max-w-sm px-0">
+        <x-ms.retour :secours="route('compte.billets')" libelle="Mon espace" />
         @if ($total > 1)
             <nav class="mt-4 flex items-center justify-between gap-2 rounded-full bg-white p-1 ring-1 ring-ms-ligne print:hidden" aria-label="Billets de la commande">
                 @if ($precedent)<a href="{{ route('billets.show', $precedent) }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full hover:bg-ms-fond" aria-label="Billet précédent">‹</a>@else<span class="size-10"></span>@endif

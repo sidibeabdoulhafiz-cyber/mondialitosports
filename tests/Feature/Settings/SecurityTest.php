@@ -44,7 +44,7 @@ test('security settings page renders without two factor when feature is disabled
         ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('security.edit'))
         ->assertOk()
-        ->assertSee('Modifier le mot de passe')
+        ->assertSee('Changer de mot de passe')
         ->assertDontSee('Double authentification');
 });
 
@@ -79,13 +79,13 @@ test('password can be updated', function () {
 
     $response = Livewire::test(Security::class)
         ->set('current_password', 'password')
-        ->set('password', 'new-password')
-        ->set('password_confirmation', 'new-password')
+        ->set('password', 'nouveau-mdp1')
+        ->set('password_confirmation', 'nouveau-mdp1')
         ->call('updatePassword');
 
     $response->assertHasNoErrors();
 
-    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    expect(Hash::check('nouveau-mdp1', $user->refresh()->password))->toBeTrue();
 });
 
 test('correct password must be provided to update password', function () {
@@ -97,8 +97,8 @@ test('correct password must be provided to update password', function () {
 
     $response = Livewire::test(Security::class)
         ->set('current_password', 'wrong-password')
-        ->set('password', 'new-password')
-        ->set('password_confirmation', 'new-password')
+        ->set('password', 'nouveau-mdp1')
+        ->set('password_confirmation', 'nouveau-mdp1')
         ->call('updatePassword');
 
     $response->assertHasErrors(['current_password']);

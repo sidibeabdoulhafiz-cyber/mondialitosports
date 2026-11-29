@@ -14,7 +14,7 @@ use Livewire\Component;
  * la page s'ouvre sur ce billet. Il peut aussi saisir le numéro (B-XXXXXX).
  * Réservé aux administrateurs et aux comptes « contrôleur ».
  */
-#[Layout('layouts.public')]
+#[Layout('layouts.espace')]
 #[Title('Contrôle des billets | Mondialito Sports')]
 class Controle extends Component
 {

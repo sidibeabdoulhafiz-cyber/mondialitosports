@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    @include('partials.head-site')
+    <meta name="robots" content="noindex, nofollow">
+</head>
+{{--
+    Espace utilisateur : sa propre mise en page, distincte du site vitrine (barre navy, pied de page)
+    et des pages de connexion (panneau de marque). Menu à gauche sur ordinateur, barre d'onglets en bas sur téléphone.
+--}}
+@php
+    $u = auth()->user();
+    $menu = [
+        ['compte', 'Accueil', 'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10'],
+        ['compte.billets', 'Mes billets', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2'],
+        ['compte.paiements', 'Mes paiements', 'M3 7h18v10H3zM3 11h18M7 15h3'],
+        ['compte.equipes', 'Équipes et licences', 'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z'],
+        ['profile.edit', 'Mon profil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'],
+        ['security.edit', 'Sécurité', 'M6 10V8a6 6 0 1 1 12 0v2M5 10h14v11H5zM12 14v3'],
+    ];
+    $bas = [['compte', 'Accueil'], ['compte.billets', 'Billets'], ['compte.paiements', 'Paiements'], ['compte.equipes', 'Équipes'], ['profile.edit', 'Profil']];
+    $icones = collect($menu)->mapWithKeys(fn ($m) => [$m[0] => $m[2]]);
+    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
+    $initiales = collect(explode(' ', (string) $u?->name))->filter()->take(2)->map(fn ($m) => mb_strtoupper(mb_substr($m, 0, 1)))->implode('');
+@endphp
+<body class="min-h-dvh bg-[#F3F5FC] font-[family-name:var(--font-corps)] text-ms-navy antialiased">
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Aller au contenu</a>
+
+    {{-- Menu latéral (ordinateur) --}}
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-ms-ligne bg-white lg:flex" aria-label="Mon espace">
+        <div class="flex items-center gap-3 px-6 pb-4 pt-6">
+            <a href="{{ route('accueil') }}" wire:navigate class="ms-focus rounded-md" aria-label="Site Mondialito Sports">
+                <img src="{{ asset('images/logo-noir.png') }}" alt="Mondialito Sports" class="h-10 w-auto">
+            </a>
+        </div>
+        <div class="mx-4 flex items-center gap-3 rounded-2xl bg-[#F3F5FC] p-3">
+            <x-ms.avatar :user="$u" taille="md" />
+            <div class="min-w-0">
+                <p class="truncate font-bold">{{ $u?->name }}</p>
+                <p class="truncate text-xs text-ms-gris">{{ $u?->email }}</p>
+            </div>
+        </div>
+        <nav class="mt-4 flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Rubriques de mon espace">
+            @foreach ($menu as [$route, $libelle, $icone])
+                <a href="{{ route($route) }}" wire:navigate @if ($actif($route)) aria-current="page" @endif
+                    class="ms-focus group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition {{ $actif($route) ? 'bg-ms-navy text-white' : 'text-ms-navy/80 hover:bg-[#F3F5FC] hover:text-ms-navy' }}">
+                    <svg class="size-5 shrink-0 {{ $actif($route) ? 'text-ms-jaune' : 'text-ms-gris group-hover:text-ms-navy' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone }}"/></svg>
+                    {{ $libelle }}
+                </a>
+            @endforeach
+            @if ($u?->peutControler())
+                <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus mt-3 flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold {{ request()->routeIs('billets.controle*') ? 'bg-ms-navy text-white' : 'text-ms-navy/80 hover:bg-[#F3F5FC]' }}">
+                    <svg class="size-5 shrink-0 text-ms-gris" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>
+                    Contrôle à l’entrée
+                </a>
+            @endif
+            @if ($u?->estAdmin())
+                <a href="{{ url('/admin') }}" class="ms-focus flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-ms-navy/80 hover:bg-[#F3F5FC]">
+                    <svg class="size-5 shrink-0 text-ms-gris" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    Administration
+                </a>
+            @endif
+        </nav>
+        <div class="space-y-1 border-t border-ms-ligne p-3">
+            <a href="{{ route('accueil') }}" wire:navigate class="ms-focus flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ms-gris hover:bg-[#F3F5FC] hover:text-ms-navy">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                Retour au site
+            </a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="ms-focus flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ms-gris hover:bg-red-50 hover:text-ms-direct">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>
+                    Se déconnecter
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    {{-- Barre du haut (téléphone et tablette) --}}
+    <header class="sticky top-0 z-30 border-b border-ms-ligne bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+        <div class="flex h-14 items-center justify-between gap-3 px-4">
+            <a href="{{ route('profile.edit') }}" wire:navigate class="ms-focus flex min-w-0 items-center gap-2.5 rounded-full" aria-label="Mon profil">
+                <x-ms.avatar :user="$u" taille="sm" />
+                <span class="truncate text-sm font-bold">{{ \Illuminate\Support\Str::of($u?->name)->before(' ') }}</span>
+            </a>
+            <div class="flex items-center gap-1.5">
+                @if ($u?->peutControler())
+                    <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-ms-ligne" aria-label="Contrôle à l’entrée">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>
+                    </a>
+                @endif
+                <a href="{{ route('accueil') }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold ring-1 ring-ms-ligne">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                    Site
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main id="contenu" class="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12 lg:pl-72">
+        <div class="mx-auto w-full max-w-4xl px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10">
+            {{ $slot }}
+        </div>
+    </main>
+
+    {{-- Barre d'onglets (téléphone) --}}
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-ms-ligne bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Mon espace">
+        <ul class="grid grid-cols-5">
+            @foreach ($bas as [$route, $libelle])
+                @php $on = $actif($route) || ($route === 'profile.edit' && request()->routeIs('security.edit')); @endphp
+                <li>
+                    <a href="{{ route($route) }}" wire:navigate @if ($on) aria-current="page" @endif
+                        class="ms-focus flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold {{ $on ? 'text-ms-navy' : 'text-ms-gris' }}">
+                        <span class="relative grid h-8 w-12 place-items-center rounded-full {{ $on ? 'bg-ms-navy text-ms-jaune' : '' }}">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icones[$route] }}"/></svg>
+                        </span>
+                        {{ $libelle }}
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </nav>
+
+    {{-- Annonces brèves (élément caché, achat annulé…) --}}
+    <div x-data="{ texte: '', minuterie: null }" x-on:ms-annonce.window="texte = $event.detail.message; clearTimeout(minuterie); minuterie = setTimeout(() => texte = '', 4000)"
+        class="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6 lg:pl-72" aria-live="polite">
+        <p x-show="texte" x-cloak x-transition.opacity x-text="texte" class="pointer-events-auto max-w-md rounded-2xl bg-ms-navy px-4 py-3 text-sm font-semibold text-white shadow-lg"></p>
+    </div>
+
+    @livewireScripts
+    @fluxScripts
+</body>
+</html>

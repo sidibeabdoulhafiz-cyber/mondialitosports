@@ -139,12 +139,12 @@ class PaiementService
     {
         abort_unless($paiement->user_id === $user->id, 403);
 
-        return DB::transaction(function () use ($paiement) {
+        return DB::transaction(function () use ($paiement, $user) {
+            // Tout est revérifié sous verrou : un administrateur peut valider au même moment.
             $p = Paiement::whereKey($paiement->getKey())->lockForUpdate()->firstOrFail();
-            if (! $p->peutEtreAnnuleParClient()) {
-                throw ValidationException::withMessages(['annulation' => $p->statut === StatutPaiement::EnVerification
-                    ? 'Votre justificatif est en cours de vérification : contactez Mondialito Sports pour annuler.'
-                    : 'Ce paiement ne peut plus être annulé.']);
+            $p->payable?->newQuery()->whereKey($p->payable_id)->lockForUpdate()->first();
+            if ($motif = $p->motifNonAnnulable($user)) {
+                throw ValidationException::withMessages(['annulation' => $motif]);
             }
             $p->forceFill(['statut' => StatutPaiement::Annule, 'transaction_id' => null])->save();
             $p->payable?->apresAnnulation($p);

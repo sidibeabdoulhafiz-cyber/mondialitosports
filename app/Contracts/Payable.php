@@ -13,6 +13,9 @@ interface Payable
     /** Appelé une seule fois, quand un administrateur valide le paiement. */
     public function apresPaiementValide(Paiement $paiement): void;
 
+    /** Raison pour laquelle cet achat ne peut plus être annulé par le client (null = annulable). */
+    public function motifNonAnnulable(): ?string;
+
     /** Appelé quand le client annule un achat qu'il n'a pas payé : libère les places, retire l'inscription… */
     public function apresAnnulation(Paiement $paiement): void;
 }

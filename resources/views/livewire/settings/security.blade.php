@@ -1,44 +1,30 @@
-<section class="w-full">
-    @include('partials.settings-heading')
+<div>
+    <x-espace.entete titre="Sécurité" sous-titre="Votre mot de passe et la double authentification." />
+    <x-espace.onglets-compte />
 
-    <flux:heading class="sr-only">{{ __('Security settings') }}</flux:heading>
-
-    <x-settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
-        <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
-            <flux:input
-                wire:model="current_password"
-                :label="__('Current password')"
-                type="password"
-                required
-                autocomplete="current-password"
-                viewable
-            />
-            <flux:input
-                wire:model="password"
-                :label="__('New password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                viewable
-            />
-            <flux:input
-                wire:model="password_confirmation"
-                :label="__('Confirm password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                viewable
-            />
-
-            <div class="flex items-center gap-4">
-                <flux:button variant="primary" type="submit" data-test="update-password-button">{{ __('Save') }}</flux:button>
-            </div>
-        </form>
+    <form method="POST" wire:submit="updatePassword" class="space-y-5 rounded-3xl bg-white p-5 ring-1 ring-ms-ligne sm:p-6" aria-labelledby="t-mdp" x-data="{ mdp: '' }">
+        <h2 id="t-mdp" class="font-bold">Changer de mot de passe</h2>
+        <x-espace.champ nom="current_password" libelle="Mot de passe actuel" type="password" autocomplete="current-password" required />
+        <div>
+            <x-espace.champ nom="password" libelle="Nouveau mot de passe" type="password" autocomplete="new-password" required x-model="mdp" />
+            <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-live="polite">
+                <li x-bind:class="mdp.length >= 8 ? 'text-green-700' : 'text-ms-gris'"><span x-text="mdp.length >= 8 ? '✓' : '•'">•</span> 8 caractères</li>
+                <li x-bind:class="/[A-Za-zÀ-ÿ]/.test(mdp) ? 'text-green-700' : 'text-ms-gris'"><span x-text="/[A-Za-zÀ-ÿ]/.test(mdp) ? '✓' : '•'">•</span> une lettre</li>
+                <li x-bind:class="/\d/.test(mdp) ? 'text-green-700' : 'text-ms-gris'"><span x-text="/\d/.test(mdp) ? '✓' : '•'">•</span> un chiffre</li>
+            </ul>
+        </div>
+        <x-espace.champ nom="password_confirmation" libelle="Confirmer le nouveau mot de passe" type="password" autocomplete="new-password" required />
+        <button type="submit" wire:loading.attr="disabled" wire:target="updatePassword" data-test="update-password-button"
+            class="ms-focus min-h-12 w-full rounded-full bg-ms-bleu px-8 font-bold text-white hover:bg-ms-navy disabled:opacity-60 sm:w-auto">Enregistrer le mot de passe</button>
+    </form>
 
         @if ($canManageTwoFactor)
-            <section class="mt-12">
-                <flux:heading>{{ __('Two-factor authentication') }}</flux:heading>
-                <flux:subheading>{{ __('Manage your two-factor authentication settings') }}</flux:subheading>
+            <section class="mt-6 rounded-3xl bg-white p-5 ring-1 ring-ms-ligne sm:p-6">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold">Double authentification</h2>
+                    <span class="rounded-full px-3 py-1 text-xs font-bold {{ $twoFactorEnabled ? 'bg-green-100 text-green-800' : 'bg-[#F3F5FC] text-ms-gris' }}">{{ $twoFactorEnabled ? 'Activée' : 'Désactivée' }}</span>
+                </div>
+                <p class="mb-4 text-sm text-ms-gris">En plus du mot de passe, un code à 6 chiffres affiché par une application (Google Authenticator, Microsoft Authenticator…) est demandé à la connexion. Fortement conseillé pour les présidents d’équipe et indispensable pour les administrateurs.</p>
 
                 <div class="flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                     @if ($twoFactorEnabled)
@@ -229,5 +215,4 @@
                 </div>
             </flux:modal>
         @endif
-    </x-settings.layout>
-</section>
+</div>

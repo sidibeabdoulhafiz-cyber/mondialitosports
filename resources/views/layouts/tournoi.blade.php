@@ -8,6 +8,17 @@
 
     <livewire:tournoi.navbar :tournoi="$tournoi ?? null" />
 
+    @php
+        $tournoiHero = $tournoi ?? \App\Models\Tournoi::actif();
+        $rubriques = ['tournois.matchs' => 'Matchs', 'tournois.match' => 'Match', 'tournois.classements' => 'Classements', 'tournois.phase-finale' => 'Phase finale',
+            'tournois.equipes' => 'Équipes', 'tournois.billets' => 'Billetterie', 'tournois.votes' => 'Votes', 'tournois.licences' => 'Licences', 'tournois.inscription' => 'Inscription'];
+        $rubrique = collect($rubriques)->first(fn ($l, $route) => request()->routeIs($route));
+    @endphp
+    {{-- Accueil du tournoi : grand en-tête dans la page. Autres rubriques : bandeau court avec le nom du tournoi. --}}
+    @if ($rubrique)
+        <x-ms.hero-tournoi :tournoi="$tournoiHero" :rubrique="$rubrique" />
+    @endif
+
     <main id="contenu" class="flex-1">
         {{ $slot }}
     </main>

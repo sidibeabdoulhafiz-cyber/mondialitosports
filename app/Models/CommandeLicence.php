@@ -86,6 +86,19 @@ class CommandeLicence extends Model implements Payable
         $this->refresh();
     }
 
+    public function motifNonAnnulable(): ?string
+    {
+        $c = static::whereKey($this->id)->first() ?? $this;
+        $dejaEmises = Licence::where('tournoi_id', $c->tournoi_id)->whereIn('joueur_id', (array) $c->joueurs)->where('est_gratuit', false)->exists();
+
+        return match (true) {
+            $c->statut === 'payee' => 'Ces licences sont déjà actives.',
+            $c->statut !== 'en_attente' => 'Cette commande est déjà close.',
+            $dejaEmises => 'Des licences de cette commande sont déjà actives.',
+            default => null,
+        };
+    }
+
     /** Achat abandonné : les joueurs pourront être choisis dans une nouvelle commande. */
     public function apresAnnulation(Paiement $paiement): void
     {

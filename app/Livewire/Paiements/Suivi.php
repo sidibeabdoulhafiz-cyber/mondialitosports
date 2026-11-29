@@ -15,7 +15,7 @@ use Livewire\WithFileUploads;
  * Page de paiement d'un client : 1) payer avec le lien Wave (montant exact pré-rempli),
  * 2) envoyer le justificatif. Le statut « validé » n'est jamais posé ici (seulement par un administrateur).
  */
-#[Layout('layouts.public')]
+#[Layout('layouts.espace')]
 class Suivi extends Component
 {
     use WithFileUploads;

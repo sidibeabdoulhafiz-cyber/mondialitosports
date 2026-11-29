@@ -1,11 +1,5 @@
 <div>{{-- Racine unique exigée par Livewire --}}
-@if ($tournoi && $tournoi->photo_couverture)
-    {{-- Image de couverture du tournoi (réglée dans l'administration) --}}
-    <div class="relative h-44 overflow-hidden bg-ms-navy sm:h-64">
-        <img src="{{ asset('storage/'.$tournoi->photo_couverture) }}" alt="" class="size-full object-cover" fetchpriority="high" decoding="async">
-        <div class="absolute inset-0 bg-gradient-to-t from-ms-navy/70 to-transparent" aria-hidden="true"></div>
-    </div>
-@endif
+<x-ms.hero-tournoi :tournoi="$tournoi" complet />
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     @if (! $tournoi)
         <div class="ms-carte px-6 py-16 text-center">
@@ -17,27 +11,11 @@
         <div class="grid gap-6 lg:grid-cols-[1fr_340px] lg:gap-8">
             {{-- Colonne principale --}}
             <div class="min-w-0 space-y-8">
-                @if ($tournoi->statut?->value === 'ouvert')
-                    <a href="{{ route('tournois.inscription', $tournoi) }}" wire:navigate
-                        class="ms-focus flex items-center justify-between gap-4 rounded-2xl bg-ms-jaune p-5 text-ms-navy transition hover:brightness-95">
-                        <span>
-                            <span class="ms-titre block text-2xl">Inscriptions ouvertes</span>
-                            <span class="text-sm font-medium">
-                                @if ((int) $tournoi->montant_inscription > 0) Frais : {{ number_format((int) $tournoi->montant_inscription, 0, ',', ' ') }} F CFA, payables par Wave. @endif
-                                Inscrivez votre équipe en ligne.
-                            </span>
-                        </span>
-                        <svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-                    </a>
-                @endif
-                @if ($tournoi->reglement_pdf)
-                    <a href="{{ asset('storage/'.$tournoi->reglement_pdf) }}" download="Reglement-{{ \Illuminate\Support\Str::slug($tournoi->nom) }}.pdf" target="_blank" rel="noopener" class="ms-lien -mt-4 inline-block text-sm">Télécharger le règlement du tournoi (PDF)</a>
-                @endif
                 @if ($vedette)
                     <section aria-labelledby="titre-vedette">
-                        <h1 id="titre-vedette" class="ms-titre mb-3 text-2xl sm:text-3xl">
+                        <h2 id="titre-vedette" class="ms-titre mb-3 text-2xl sm:text-3xl">
                             {{ $enDirect ? 'En direct' : ($vedette->statut?->value === 'termine' ? 'Dernier résultat' : 'Prochain match') }}
-                        </h1>
+                        </h2>
                         <x-ms.tableau-affichage :match="$vedette" />
                     </section>
                 @endif

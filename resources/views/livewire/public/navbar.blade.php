@@ -27,10 +27,31 @@
             @endforeach
         </nav>
 
-        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}"
-            class="ms-focus hidden shrink-0 text-sm font-semibold text-white/80 hover:text-white lg:inline">
-            {{ auth()->check() ? (auth()->user()->estAdmin() ? 'Administration' : 'Mon espace') : 'Se connecter' }}
-        </a>
+        @auth
+            {{-- Compte connecté : espace, administration, déconnexion --}}
+            <div class="relative hidden shrink-0 md:block" x-data="{ compte: false }" x-on:keydown.escape="compte = false" x-on:click.outside="compte = false">
+                <button type="button" x-on:click="compte = !compte" x-bind:aria-expanded="compte" aria-haspopup="true"
+                    class="ms-focus flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-white/90 ring-1 ring-white/20 hover:bg-white/10">
+                    <x-ms.avatar :user="auth()->user()" taille="sm" class="!ring-0" />
+                    <span class="hidden max-w-32 truncate lg:inline">{{ \Illuminate\Support\Str::of(auth()->user()->name)->before(' ') }}</span>
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div x-show="compte" x-cloak x-transition.opacity class="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl bg-white py-1 text-ms-navy shadow-xl ring-1 ring-ms-ligne" role="menu">
+                    <a href="{{ route('compte') }}" wire:navigate role="menuitem" class="block px-4 py-2.5 text-sm font-semibold hover:bg-[#F3F5FC]">Mon espace</a>
+                    <a href="{{ route('compte.billets') }}" wire:navigate role="menuitem" class="block px-4 py-2.5 text-sm font-semibold hover:bg-[#F3F5FC]">Mes billets</a>
+                    <a href="{{ route('profile.edit') }}" wire:navigate role="menuitem" class="block px-4 py-2.5 text-sm font-semibold hover:bg-[#F3F5FC]">Mon profil</a>
+                    @if (auth()->user()->estAdmin())
+                        <a href="{{ url('/admin') }}" role="menuitem" class="block px-4 py-2.5 text-sm font-semibold hover:bg-[#F3F5FC]">Administration</a>
+                    @endif
+                    <form method="POST" action="{{ route('logout') }}" class="border-t border-ms-ligne">
+                        @csrf
+                        <button type="submit" role="menuitem" class="block w-full px-4 py-2.5 text-left text-sm font-semibold text-ms-direct hover:bg-red-50">Se déconnecter</button>
+                    </form>
+                </div>
+            </div>
+        @else
+            <a href="{{ route('login') }}" class="ms-focus hidden shrink-0 text-sm font-semibold text-white/80 hover:text-white md:inline">Se connecter</a>
+        @endauth
         @if ($tournoiActif)
             <a href="{{ route('tournois.show', $tournoiActif) }}" wire:navigate class="ms-focus hidden shrink-0 items-center rounded-full bg-ms-jaune px-4 py-2 text-sm font-bold text-ms-navy transition hover:brightness-95 md:inline-flex" title="{{ $tournoiActif->nom }}">
                 @if ($enDirect)<span class="ms-direct-point mr-1.5 inline-block size-1.5 rounded-full bg-ms-direct align-middle" aria-hidden="true"></span>@endif
@@ -56,8 +77,22 @@
                 @endif
             </a>
         @endforeach
-        <a href="{{ auth()->check() ? (auth()->user()->estAdmin() ? route('dashboard') : route('compte')) : route('login') }}" x-on:click="ouvert = false"
-            class="mt-1 flex rounded-xl px-3 py-3 text-base font-semibold text-white/80">{{ auth()->check() ? (auth()->user()->estAdmin() ? 'Administration' : 'Mon espace') : 'Se connecter' }}</a>
+        @auth
+            <div class="mt-2 border-t border-white/10 pt-2">
+                <a href="{{ route('compte') }}" wire:navigate x-on:click="ouvert = false" class="flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold text-white/90">
+                    <x-ms.avatar :user="auth()->user()" taille="sm" class="!ring-0" /> Mon espace
+                </a>
+                @if (auth()->user()->estAdmin())
+                    <a href="{{ url('/admin') }}" class="flex rounded-xl px-3 py-3 text-base font-semibold text-white/80">Administration</a>
+                @endif
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="flex w-full rounded-xl px-3 py-3 text-left text-base font-semibold text-white/80">Se déconnecter</button>
+                </form>
+            </div>
+        @else
+            <a href="{{ route('login') }}" x-on:click="ouvert = false" class="mt-1 flex rounded-xl px-3 py-3 text-base font-semibold text-white/80">Se connecter</a>
+        @endauth
         @if ($tournoiActif)
             <a href="{{ route('tournois.show', $tournoiActif) }}" wire:navigate class="mt-3 flex justify-center rounded-full bg-ms-jaune px-4 py-3 text-sm font-bold text-ms-navy">Tournoi actif : {{ $tournoiActif->nom }}</a>
         @endif

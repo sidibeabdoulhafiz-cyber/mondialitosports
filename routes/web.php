@@ -52,7 +52,7 @@ Route::prefix('tournois/{tournoi:slug}')->group(function () {
     Route::get('/billetterie', \App\Livewire\Tournoi\Billets::class)->name('tournois.billets');
     Route::get('/votes', \App\Livewire\Tournoi\Votes::class)->name('tournois.votes');
     Route::get('/licences', \App\Livewire\Tournoi\Licences::class)->name('tournois.licences');
-    Route::get('/inscription', \App\Livewire\Tournoi\Inscription::class)->middleware(['auth', 'verified'])->name('tournois.inscription');
+    Route::get('/inscription', \App\Livewire\Tournoi\Inscription::class)->middleware('auth')->name('tournois.inscription');
 });
 
 // Billetterie, votes, licences (pages publiques partageables)
@@ -95,15 +95,19 @@ Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\AbonnementP
 // APRÈS CONNEXION
 // Les administrateurs vont au tableau de bord ; les autres comptes reviennent sur le site.
 // ══════════════════════════════════════════════════════
-Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
+Route::middleware('auth')->get('/dashboard', function () {
     return auth()->user()->estAdmin()
         ? redirect('/admin')
         : redirect()->route('compte');
 })->name('dashboard');
 
-// Espace personnel (présidents d'équipe, supporters) et paiements
-Route::middleware(['auth', 'verified'])->group(function () {
+// Espace personnel (présidents d'équipe, supporters) et paiements : accessibles dès l'inscription,
+// sans attendre la confirmation de l'adresse e-mail (le back-office, lui, l'exige toujours).
+Route::middleware('auth')->group(function () {
     Route::get('/mon-espace', \App\Livewire\Compte\MonEspace::class)->name('compte');
+    Route::get('/mon-espace/billets', \App\Livewire\Compte\Billets::class)->name('compte.billets');
+    Route::get('/mon-espace/paiements', \App\Livewire\Compte\Paiements::class)->name('compte.paiements');
+    Route::get('/mon-espace/equipes', \App\Livewire\Compte\Equipes::class)->name('compte.equipes');
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
     Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
 

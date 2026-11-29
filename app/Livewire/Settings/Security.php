@@ -18,7 +18,8 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
-#[Title('Security settings')]
+#[\Livewire\Attributes\Layout('layouts.espace')]
+#[Title('Sécurité | Mondialito Sports')]
 class Security extends Component
 {
     use PasswordValidationRules;
@@ -90,7 +91,7 @@ class Security extends Component
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        Flux::toast(variant: 'success', text: __('Password updated.'));
+        $this->dispatch('ms-annonce', message: 'Mot de passe enregistré.');
     }
 
     /**
