@@ -12,4 +12,7 @@ interface Payable
 
     /** Appelé une seule fois, quand un administrateur valide le paiement. */
     public function apresPaiementValide(Paiement $paiement): void;
+
+    /** Appelé quand le client annule un achat qu'il n'a pas payé : libère les places, retire l'inscription… */
+    public function apresAnnulation(Paiement $paiement): void;
 }

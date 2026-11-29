@@ -45,4 +45,12 @@ class VoteParticipation extends Model implements Payable
             $this->forceFill(['statut' => 'comptee'])->save();
         }
     }
+
+    /** Voix payantes abandonnées : elles ne comptent jamais. */
+    public function apresAnnulation(Paiement $paiement): void
+    {
+        if ($this->statut === 'en_attente') {
+            $this->forceFill(['statut' => 'annulee'])->save();
+        }
+    }
 }

@@ -7,7 +7,7 @@
     <div class="mx-auto max-w-xl px-4">
         <x-ms.retour :secours="$p->pagePrecedente()" fermer class="mb-5" />
         <p class="text-sm text-ms-gris">Paiement {{ $p->reference }}</p>
-        <h1 class="ms-titre mt-1 text-3xl">{{ $p->payable?->libellePaiement() }}</h1>
+        <h1 class="ms-titre mt-1 text-3xl">{{ $p->libelle() }}</h1>
 
         {{-- Étapes --}}
         <ol class="mt-5 grid grid-cols-3 gap-2 text-center text-xs font-semibold">
@@ -41,7 +41,7 @@
                 <p class="mt-1 text-sm text-ms-gris">Nous comparons votre reçu avec notre compte Wave. Vous recevrez un e-mail dès que c’est validé (en général dans la journée).</p>
                 <p class="mt-3 text-sm">Transaction : <span class="font-semibold">{{ $p->transaction_id }}</span></p>
             </div>
-        @else
+        @elseif ($s !== 'annule')
             @if ($s === 'refuse')
                 <div class="mt-5 rounded-2xl bg-orange-50 p-5 text-orange-900 ring-1 ring-orange-200">
                     <p class="font-bold">Justificatif refusé</p>
@@ -138,8 +138,18 @@
                     <span wire:loading.remove wire:target="envoyer">Envoyer le justificatif</span>
                     <span wire:loading wire:target="envoyer">Envoi…</span>
                 </button>
+                @error('annulation')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                 <p class="text-center text-xs text-ms-gris">Les champs grisés viennent de votre capture et ne peuvent pas être modifiés. La capture n’est visible que par l’administration de Mondialito Sports, qui vérifie chaque paiement sur le compte Wave.</p>
             </form>
+
+            {{-- Renoncer à l'achat (pas encore payé) --}}
+            <x-ms.annuler-achat :paiement="$p" class="mt-4" />
+        @endif
+        @if ($s === 'annule')
+            <div class="mt-5 rounded-2xl bg-ms-fond p-5 ring-1 ring-ms-ligne">
+                <p class="font-bold">Achat annulé</p>
+                <p class="mt-1 text-sm text-ms-gris">Ce paiement n’est plus attendu.</p>
+            </div>
         @endif
     </div>
 </div>

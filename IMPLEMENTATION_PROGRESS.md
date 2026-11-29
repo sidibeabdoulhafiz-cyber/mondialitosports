@@ -393,3 +393,10 @@ Tests : **107/107**.
 - Outils de compilation mis à jour (npm audit : 8 alertes → 2 mineures).
 - .env.production.example : journal par jour (14 jours), clés VAPID.
 - Audit complet et étude SasPay rédigés en documents (claude.ai).
+
+## Lot 30 : annulation d'un achat par le client
+- Bouton « Annuler cet achat » (avec confirmation) sur la page de paiement et dans Mon espace, pour les paiements en attente ou refusés.
+- Effets (Payable::apresAnnulation) : billets → commande annulée, places libérées ; licences → commande annulée ;
+  votes payants → voix annulées ; inscription d'équipe → équipe retirée (si en attente et sans match), réinscription possible.
+- Impossible une fois le justificatif envoyé (en vérification) ou validé ; seul le propriétaire peut annuler.
+- Paiement::libelle() : libellé affiché même si l'achat a été retiré.

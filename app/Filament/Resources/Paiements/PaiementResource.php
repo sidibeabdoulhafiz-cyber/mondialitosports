@@ -52,7 +52,7 @@ class PaiementResource extends Resource
             Section::make('Paiement')->columnSpan(2)->columns(2)->schema([
                 TextEntry::make('reference')->label('Référence')->copyable()->weight('bold'),
                 TextEntry::make('statut')->badge(),
-                TextEntry::make('payable')->label('Pour')->state(fn (Paiement $p) => $p->payable?->libellePaiement() ?? '-')->columnSpanFull(),
+                TextEntry::make('payable')->label('Pour')->state(fn (Paiement $p) => $p->libelle())->columnSpanFull(),
                 TextEntry::make('montant_attendu')->label('Montant attendu')->numeric(thousandsSeparator: ' ')->suffix(' F CFA')->weight('bold'),
                 TextEntry::make('montant_declare')->label('Montant déclaré')->numeric(thousandsSeparator: ' ')->suffix(' F CFA')->placeholder('-')
                     ->color(fn (Paiement $p) => $p->montant_declare !== null && (int) $p->montant_declare !== (int) $p->montant_attendu ? 'danger' : null),
@@ -128,7 +128,7 @@ class PaiementResource extends Resource
             ->defaultSort(fn (Builder $query) => $query->orderByRaw("case statut when 'en_verification' then 0 when 'en_attente' then 1 else 2 end")->orderByDesc('soumis_at')->orderByDesc('id'))
             ->columns([
                 TextColumn::make('reference')->label('Référence')->searchable()->fontFamily('mono')->weight('semibold'),
-                TextColumn::make('payable')->label('Pour')->state(fn (Paiement $p) => $p->payable?->libellePaiement() ?? '-')->wrap()
+                TextColumn::make('payable')->label('Pour')->state(fn (Paiement $p) => $p->libelle())->wrap()
                     ->description(fn (Paiement $p) => Paiement::OBJETS[$p->objet] ?? $p->objet),
                 TextColumn::make('user.name')->label('Client')->searchable(),
                 TextColumn::make('montant_attendu')->label('Montant')->numeric(thousandsSeparator: ' ')->suffix(' F')->alignEnd(),

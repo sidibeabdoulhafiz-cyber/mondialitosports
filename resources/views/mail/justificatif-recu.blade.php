@@ -1,7 +1,7 @@
 <x-mail::message>
 # Paiement à vérifier
 
-**{{ $paiement->payable?->libellePaiement() }}**
+**{{ $paiement->libelle() }}**
 
 <x-mail::table>
 | | |

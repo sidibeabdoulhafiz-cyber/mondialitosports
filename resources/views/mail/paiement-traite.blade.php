@@ -6,7 +6,7 @@ Bonjour {{ \Illuminate\Support\Str::of($paiement->user?->name)->before(' ') }},
 
 nous avons bien reçu votre paiement de **{{ $paiement->montantFormate() }}** (référence {{ $paiement->reference }}).
 
-**{{ $paiement->payable?->libellePaiement() }}** : c’est confirmé.
+**{{ $paiement->libelle() }}** : c’est confirmé.
 @if ($paiement->payable instanceof \App\Models\CommandeBillet)
 
 Vos billets avec QR code sont disponibles dans votre espace. Présentez-les à l’entrée (une capture d’écran suffit).

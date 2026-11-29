@@ -132,6 +132,15 @@ class Suivi extends Component
         $this->reset(['transaction_id', 'montant_declare', 'capture', 'paye_at', 'lu', 'texteLu']);
     }
 
+    /** Le client renonce à cet achat (tant qu'il n'a pas envoyé de justificatif). */
+    public function annuler(PaiementService $service)
+    {
+        $service->annulerParClient($this->paiement, auth()->user());
+        session()->flash('succes', 'Achat annulé : '.$this->paiement->refresh()->libelle().'. Rien ne vous sera demandé.');
+
+        return $this->redirectRoute('compte', navigate: true);
+    }
+
     public function render()
     {
         $this->paiement->refresh();

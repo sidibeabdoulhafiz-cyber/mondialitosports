@@ -85,4 +85,12 @@ class CommandeLicence extends Model implements Payable
         });
         $this->refresh();
     }
+
+    /** Achat abandonné : les joueurs pourront être choisis dans une nouvelle commande. */
+    public function apresAnnulation(Paiement $paiement): void
+    {
+        if ($this->statut === 'en_attente') {
+            $this->forceFill(['statut' => 'annulee'])->save();
+        }
+    }
 }

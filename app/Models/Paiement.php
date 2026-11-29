@@ -61,6 +61,18 @@ class Paiement extends Model
         return $this->belongsTo(User::class, 'verifie_par');
     }
 
+    /** Libellé de l'achat, même s'il a été retiré après annulation (inscription d'équipe). */
+    public function libelle(): string
+    {
+        return $this->payable?->libellePaiement() ?? ((self::OBJETS[$this->objet] ?? 'Achat').' annulé'.($this->objet === 'inscription' ? 'e' : ''));
+    }
+
+    /** Le client peut annuler tant qu'aucun justificatif n'est en cours de vérification ni validé. */
+    public function peutEtreAnnuleParClient(): bool
+    {
+        return in_array($this->statut, [StatutPaiement::EnAttente, StatutPaiement::Refuse], true);
+    }
+
     public function peutRecevoirJustificatif(): bool
     {
         return in_array($this->statut, [StatutPaiement::EnAttente, StatutPaiement::Refuse], true);

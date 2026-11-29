@@ -12,6 +12,19 @@
             <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">{{ session('succes') }}</p>
         @endif
 
+        @unless (auth()->user()->hasVerifiedEmail())
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ms-ciel px-5 py-4 ring-1 ring-ms-bleu/15">
+                <p class="text-sm"><strong>Confirmez votre adresse e-mail</strong> : cliquez sur le lien reçu à {{ auth()->user()->email }}. Elle sert à recevoir vos billets et à voter.</p>
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="ms-focus rounded-full bg-white px-4 py-2 text-sm font-semibold text-ms-navy ring-1 ring-ms-ligne hover:bg-ms-fond">Renvoyer le lien</button>
+                </form>
+            </div>
+        @endunless
+        @if (session('status') === 'verification-link-sent')
+            <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">Un nouveau lien de confirmation vient de partir.</p>
+        @endif
+
         @if (auth()->user()->peutControler())
             <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-2xl bg-ms-navy px-5 py-4 font-semibold text-white hover:bg-ms-bleu">
                 Contrôle des billets à l’entrée
@@ -76,17 +89,26 @@
 
         <section aria-labelledby="t-paiements">
             <h2 id="t-paiements" class="ms-titre text-2xl">Mes paiements</h2>
+            @error('annulation')<p class="mt-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{{ $message }}</p>@enderror
             @forelse ($paiements as $p)
-                <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-carte ms-focus mt-3 flex items-center gap-4 p-4 hover:ring-ms-bleu/30">
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold">{{ $p->payable?->libellePaiement() }}</p>
-                        <p class="text-sm text-ms-gris">{{ $p->reference }} · {{ $p->created_at->translatedFormat('j M Y') }}</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="font-bold tabular-nums">{{ $p->montantFormate() }}</p>
-                        <p class="text-xs font-semibold {{ ['valide' => 'text-green-700', 'refuse' => 'text-orange-700', 'en_verification' => 'text-ms-bleu'][$p->statut->value] ?? 'text-ms-gris' }}">{{ $p->statut->label() }}</p>
-                    </div>
-                </a>
+                <div class="ms-carte mt-3 p-4" wire:key="p-{{ $p->id }}">
+                    <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-focus flex items-center gap-4 rounded-lg">
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-semibold">{{ $p->libelle() }}</p>
+                            <p class="text-sm text-ms-gris">{{ $p->reference }} · {{ $p->created_at->translatedFormat('j M Y') }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold tabular-nums">{{ $p->montantFormate() }}</p>
+                            <p class="text-xs font-semibold {{ ['valide' => 'text-green-700', 'refuse' => 'text-orange-700', 'en_verification' => 'text-ms-bleu'][$p->statut->value] ?? 'text-ms-gris' }}">{{ $p->statut->label() }}</p>
+                        </div>
+                    </a>
+                    @if ($p->peutEtreAnnuleParClient())
+                        <div class="mt-3 flex flex-wrap items-start justify-end gap-2 border-t border-ms-ligne pt-3">
+                            <a href="{{ route('paiements.suivi', $p) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-bleu px-4 text-sm font-semibold text-white hover:bg-ms-navy">Payer</a>
+                            <x-ms.annuler-achat :paiement="$p" :action="'annuler(\''.$p->reference.'\')'" compact />
+                        </div>
+                    @endif
+                </div>
             @empty
                 <p class="ms-carte mt-3 px-5 py-6 text-sm text-ms-gris">Aucun paiement pour le moment.</p>
             @endforelse

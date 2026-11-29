@@ -14,6 +14,13 @@ use Livewire\Component;
 #[Title('Mon espace | Mondialito Sports')]
 class MonEspace extends Component
 {
+    public function annuler(string $reference, \App\Services\PaiementService $service): void
+    {
+        $p = Paiement::where('reference', $reference)->where('user_id', auth()->id())->firstOrFail();
+        $service->annulerParClient($p, auth()->user());
+        session()->flash('succes', 'Achat annulé : '.$p->refresh()->libelle().'.');
+    }
+
     public function render()
     {
         $id = auth()->id();

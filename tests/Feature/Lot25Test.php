@@ -212,3 +212,48 @@ test('le vrai client Web Push se construit avec les clés VAPID (avant : chaque 
     config(['mondialito.push.cle_publique' => $k['publicKey'], 'mondialito.push.cle_privee' => $k['privateKey']]);
     expect(app(\App\Services\Push\EnvoiWebPush::class)->creerWebPush())->toBeInstanceOf(\Minishlink\WebPush\WebPush::class);
 });
+
+test('inscription : connecté tout de suite, retour à la page d’origine, espace accessible sans confirmation', function () {
+    $offre = \App\Models\OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune', 'prix' => 1000]);
+    $this->get(route('register'))->assertOk()->assertSee('Créer mon compte')->assertSee('Un compte pour tout Mondialito');
+    $this->withSession(['url.intended' => route('billetterie.offre', $offre)])->post(route('register.store'), [
+        'name' => 'Awa Koné', 'email' => 'awa@exemple.com', 'password' => 'motdepasse1', 'password_confirmation' => 'motdepasse1',
+    ])->assertRedirect(route('billetterie.offre', $offre));
+    $this->assertAuthenticated();
+    $this->get(route('compte'))->assertOk()->assertSee('Confirmez votre adresse e-mail');
+});
+
+test('e-mail de bienvenue : signé Mondialito Sports, jamais « Laravel »', function () {
+    config(['app.name' => 'Laravel']);
+    $u = User::factory()->unverified()->create(['name' => 'Awa Koné']);
+    $html = (string) (new \Illuminate\Auth\Notifications\VerifyEmail)->toMail($u)->render();
+    expect($html)->toContain('Bienvenue, Awa')->toContain('L’équipe Mondialito Sports')->not->toContain('Laravel');
+});
+
+test('annulation par le client : inscription retirée, places de billets libérées, impossible après envoi du reçu', function () {
+    // Inscription d'équipe en attente : l'équipe est retirée, le président peut se réinscrire
+    $p = paiementInscription($this);
+    Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
+        ->assertSee('Annuler cet achat')->call('annuler')->assertRedirect(route('compte'));
+    expect($p->fresh()->statut->value)->toBe('annule')
+        ->and(Equipe::where('nom', 'Lions de Kokumbo')->exists())->toBeFalse()
+        ->and($p->fresh()->libelle())->toBe('Inscription annulée');
+    paiementInscription($this);
+    expect(Equipe::where('nom', 'Lions de Kokumbo')->exists())->toBeTrue();
+
+    // Billets : les places bloquées redeviennent disponibles
+    $offre = \App\Models\OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune', 'prix' => 1000, 'quota' => 2]);
+    $client = User::factory()->create();
+    $c = app(\App\Services\BilletterieService::class)->commander($offre, $client, 2, ['Awa Koné', 'Ali Bamba']);
+    expect($offre->placesRestantes())->toBe(0);
+    Livewire::actingAs($client)->test(\App\Livewire\Compte\MonEspace::class)
+        ->assertSee('Annuler')->call('annuler', $c->paiements()->first()->reference);
+    expect($c->fresh()->statut)->toBe('annulee')->and($offre->placesRestantes())->toBe(2);
+
+    // Un autre compte ne peut pas annuler ; après envoi du reçu, plus d'annulation par le client
+    $p2 = Paiement::where('user_id', $this->president->id)->latest('id')->first();
+    expect(fn () => app(\App\Services\PaiementService::class)->annulerParClient($p2, $client))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    $p2->forceFill(['statut' => 'en_verification'])->save();
+    Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p2])->assertDontSee('Annuler cet achat');
+    expect(fn () => app(\App\Services\PaiementService::class)->annulerParClient($p2, $this->president))->toThrow(\Illuminate\Validation\ValidationException::class);
+});

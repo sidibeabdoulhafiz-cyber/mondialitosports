@@ -155,4 +155,15 @@ class Equipe extends Model implements \App\Contracts\Payable
             $this->update(['statut' => StatutEquipe::Approuve]);
         }
     }
+
+    /**
+     * Inscription abandonnée avant paiement : l'équipe est retirée du tournoi (place et nom libérés,
+     * le président peut se réinscrire). Une équipe déjà inscrite ou qui a joué n'est jamais supprimée.
+     */
+    public function apresAnnulation(Paiement $paiement): void
+    {
+        if ($this->statut === StatutEquipe::EnAttente && ! $this->fixturesDomicile()->exists() && ! $this->fixturesExterieur()->exists()) {
+            $this->delete();
+        }
+    }
 }

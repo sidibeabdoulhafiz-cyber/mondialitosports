@@ -131,6 +131,28 @@ class PaiementService
         return min($infos[0], $infos[1]) < 200 ? ['Capture très petite ('.$infos[0].' × '.$infos[1].' px).'] : [];
     }
 
+    /**
+     * Le client renonce à un achat qu'il n'a pas payé (en attente, ou justificatif refusé).
+     * Impossible une fois le justificatif envoyé : l'argent est peut-être déjà parti, l'administration tranche.
+     */
+    public function annulerParClient(Paiement $paiement, User $user): Paiement
+    {
+        abort_unless($paiement->user_id === $user->id, 403);
+
+        return DB::transaction(function () use ($paiement) {
+            $p = Paiement::whereKey($paiement->getKey())->lockForUpdate()->firstOrFail();
+            if (! $p->peutEtreAnnuleParClient()) {
+                throw ValidationException::withMessages(['annulation' => $p->statut === StatutPaiement::EnVerification
+                    ? 'Votre justificatif est en cours de vérification : contactez Mondialito Sports pour annuler.'
+                    : 'Ce paiement ne peut plus être annulé.']);
+            }
+            $p->forceFill(['statut' => StatutPaiement::Annule, 'transaction_id' => null])->save();
+            $p->payable?->apresAnnulation($p);
+
+            return $p;
+        });
+    }
+
     /** Validation par un administrateur (tracée : qui, quand). */
     public function valider(Paiement $paiement, User $admin): Paiement
     {

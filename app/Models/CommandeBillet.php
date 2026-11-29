@@ -98,4 +98,12 @@ class CommandeBillet extends Model implements Payable
             \Illuminate\Support\Facades\Log::warning('Billets non envoyés par e-mail (commande '.$this->id.') : '.$e->getMessage());
         }
     }
+
+    /** Achat abandonné : les places bloquées redeviennent disponibles. */
+    public function apresAnnulation(Paiement $paiement): void
+    {
+        if ($this->statut === 'en_attente') {
+            $this->forceFill(['statut' => 'annulee'])->save();
+        }
+    }
 }
