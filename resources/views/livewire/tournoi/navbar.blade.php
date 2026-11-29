@@ -66,5 +66,48 @@
                 </div>
             </div>
         @endif
+
+        {{-- Compte : passage vers l'espace utilisateur et déconnexion, sans quitter le tournoi --}}
+        @auth
+            @php $u = auth()->user(); @endphp
+            <div x-data="{ ouvert: false }" class="relative shrink-0" x-on:keydown.escape.window="ouvert = false">
+                <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu" aria-label="Mon compte"
+                    class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-white/30 hover:bg-white/10">
+                    <x-ms.avatar :user="$u" taille="sm" />
+                </button>
+                <div x-show="ouvert" x-cloak x-transition.opacity x-on:click.outside="ouvert = false" role="menu"
+                    class="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl bg-white text-sm text-ms-navy shadow-xl ring-1 ring-ms-ligne">
+                    <div class="border-b border-ms-ligne px-4 py-3">
+                        <p class="truncate font-bold">{{ $u->name }}</p>
+                        <p class="truncate text-xs text-ms-bleu">{{ $u->libelleRole() }}</p>
+                    </div>
+                    <nav class="py-1" aria-label="Mon compte">
+                        @foreach (array_filter([
+                            [route('compte'), 'Mon espace'],
+                            $u->peutGererEquipe() ? [route('compte.equipes'), 'Mon équipe et licences'] : null,
+                            [route('compte.billets'), 'Mes billets'],
+                            [route('compte.paiements'), 'Mes paiements'],
+                            [route('profile.edit'), 'Mon profil'],
+                            [route('security.edit'), 'Sécurité et mot de passe'],
+                            $u->peutControler() && ! $u->estAdmin() ? [route('billets.controle.index'), 'Contrôle à l’entrée'] : null,
+                        ]) as [$url, $libelle])
+                            <a href="{{ $url }}" wire:navigate role="menuitem" class="ms-focus block px-4 py-2.5 font-semibold hover:bg-ms-fond">{{ $libelle }}</a>
+                        @endforeach
+                        @if ($u->estAdmin())
+                            <a href="{{ url('/admin') }}" role="menuitem" class="ms-focus block px-4 py-2.5 font-semibold hover:bg-ms-fond">Administration</a>
+                        @endif
+                    </nav>
+                    <form method="POST" action="{{ route('logout') }}" class="border-t border-ms-ligne">
+                        @csrf
+                        <button type="submit" role="menuitem" class="ms-focus block w-full px-4 py-3 text-left font-semibold text-ms-direct hover:bg-red-50">Se déconnecter</button>
+                    </form>
+                </div>
+            </div>
+        @else
+            <a href="{{ route('login') }}" class="ms-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/10" aria-label="Se connecter">
+                <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>
+                <span class="hidden sm:inline">Connexion</span>
+            </a>
+        @endauth
     </div>
 </header>

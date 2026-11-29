@@ -64,6 +64,12 @@
             @endif
         </nav>
         <div class="space-y-1 border-t border-ms-ligne p-3">
+            @if ($tournoiActif = \App\Models\Tournoi::actif())
+                <a href="{{ route('tournois.show', $tournoiActif) }}" wire:navigate class="ms-focus flex min-h-11 items-center gap-3 rounded-xl bg-ms-jaune/50 px-3 text-sm font-bold text-ms-navy hover:bg-ms-jaune">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
+                    <span class="truncate">Tournoi en cours</span>
+                </a>
+            @endif
             <a href="{{ route('accueil') }}" wire:navigate class="ms-focus flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ms-gris hover:bg-[#F3F5FC] hover:text-ms-navy">
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
                 Retour au site
@@ -89,6 +95,11 @@
                 @if ($u?->peutControler())
                     <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-ms-ligne" aria-label="Contrôle à l’entrée">
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>
+                    </a>
+                @endif
+                @if ($tournoiMobile = \App\Models\Tournoi::actif())
+                    <a href="{{ route('tournois.show', $tournoiMobile) }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full bg-ms-jaune text-ms-navy" aria-label="Tournoi en cours : {{ $tournoiMobile->nom }}">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
                     </a>
                 @endif
                 <a href="{{ route('accueil') }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold ring-1 ring-ms-ligne">

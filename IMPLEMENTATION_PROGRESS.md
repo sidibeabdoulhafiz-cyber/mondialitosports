@@ -480,3 +480,15 @@ Tests : **107/107**.
 - Schéma du tournoi : premier tour selon le système (ou « Adversaire tiré au sort »), encadré « Affrontements » et questions fréquentes mises à jour ;
   « L'essentiel du règlement » indique le système.
 - Migration 2026_12_02_090000. Tests : 175/175.
+
+## Lot 37 : navigation entre l'espace utilisateur et le tournoi, pages légales, pied de page en 4 colonnes
+- Barre de l'espace du tournoi : menu du compte (avatar) avec Mon espace, Mon équipe et licences (présidents), Mes billets, Mes paiements,
+  Mon profil, Sécurité et mot de passe, Contrôle (contrôleurs), Administration (admins) et Se déconnecter ; « Connexion » pour les visiteurs.
+- Espace utilisateur : « Tournoi en cours » (menu latéral et icône trophée sur téléphone).
+- Mon profil et Sécurité : « Mon espace » (retour) et bouton × « Fermer cette page » (page précédente, sinon Mon espace).
+- Pages légales (Public\PageLegale) : /confidentialite (loi n° 2013-450, ARTCI, données, durées, droits, mineurs), /conditions-utilisation
+  (rôles, effectif, paiements Wave, billets, votes), /cookies (aucun traceur publicitaire ni mesure d'audience, cookies nécessaires).
+  Ajoutées au plan du site. Modèle à faire relire par un juriste.
+- Pied de page commun x-ms.pied-de-page (site et tournoi), sur le modèle de Tikewa : marque et réseaux, « Mondialito »,
+  « Équipes et tournois » (selon le rôle), « Confiance et support » (WhatsApp, e-mail, support, pages légales), ligne © en bas.
+- Tests : 178/178.

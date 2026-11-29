@@ -23,6 +23,11 @@ Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show'
 Route::get('/a-propos', Apropos::class)->name('apropos');
 Route::get('/contact', Contact::class)->name('contact');
 
+// Pages légales
+Route::get('/confidentialite', \App\Livewire\Public\PageLegale::class)->defaults('page', 'confidentialite')->name('legal.confidentialite');
+Route::get('/conditions-utilisation', \App\Livewire\Public\PageLegale::class)->defaults('page', 'conditions')->name('legal.conditions');
+Route::get('/cookies', \App\Livewire\Public\PageLegale::class)->defaults('page', 'cookies')->name('legal.cookies');
+
 //-----------------------------
 //TOURNOI
 //------------------------------

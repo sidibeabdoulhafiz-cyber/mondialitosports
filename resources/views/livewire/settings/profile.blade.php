@@ -1,5 +1,15 @@
 @php $u = auth()->user(); @endphp
 <div>
+    <div class="mb-4 flex items-center justify-between gap-3">
+        <a href="{{ route('compte') }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            Mon espace
+        </a>
+        <button type="button" x-data x-on:click="window.msRetour(@js(route('compte')))" aria-label="Fermer cette page" title="Fermer"
+            class="ms-focus grid size-11 place-items-center rounded-full bg-white ring-1 ring-ms-ligne hover:bg-ms-fond">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
     <x-espace.entete titre="Mon profil" sous-titre="Ces informations servent à vos billets, à vos paiements et à vous joindre." />
     <x-espace.onglets-compte />
 
