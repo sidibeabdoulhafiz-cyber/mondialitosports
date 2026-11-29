@@ -30,6 +30,7 @@ class FeuilleMatchService
         $joueur = $this->joueurDuMatch($match, $joueurId);
         $but = But::create(['fixture_id' => $match->id, 'joueur_id' => $joueur->id, 'equipe_id' => $joueur->equipe_id, 'minute' => $minute, 'type' => $type]);
         $this->recalculerScore($match);
+        \App\Events\ButMarque::dispatch($but);   // après le nouveau score (alerte « suivre le tournoi »)
 
         return $but;
     }
@@ -45,6 +46,7 @@ class FeuilleMatchService
         $joueur = $this->joueurDuMatch($match, $joueurId);
         $carton = Carton::create(['fixture_id' => $match->id, 'joueur_id' => $joueur->id, 'equipe_id' => $joueur->equipe_id, 'minute' => $minute, 'type' => $type, 'raison' => $raison]);
         $this->recalculerClassement($match);
+        \App\Events\CartonDonne::dispatch($carton);
 
         return $carton;
     }

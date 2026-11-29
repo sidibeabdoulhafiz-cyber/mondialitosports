@@ -3,6 +3,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+{{-- Application installable (écran d'accueil) : indispensable pour les alertes sur iPhone --}}
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mondialito">
+<meta name="format-detection" content="telephone=no">
 @if (config('mondialito.push.cle_publique'))<meta name="ms-push-cle" content="{{ config('mondialito.push.cle_publique') }}">@endif
 <title>{{ $title ?? 'Mondialito Sports, le média qui fait vivre le sport' }}</title>
 @include('partials.seo')

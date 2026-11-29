@@ -3,6 +3,8 @@
 namespace App\Listeners;
 
 use App\Events\ActualitePubliee;
+use App\Events\ButMarque;
+use App\Events\CartonDonne;
 use App\Events\InscriptionsOuvertes;
 use App\Events\MatchCommence;
 use App\Events\MatchTermine;
@@ -43,7 +45,44 @@ class AlertesPush
         $this->notificateur->automatique('match_commence', $f, 'matchs',
             'Coup d’envoi : '.$f->equipeDomicile->nom.' – '.$f->equipeExterieur->nom,
             $f->tournoi->nom.($f->terrain ? ' · '.$f->terrain : '').'. Suivez le score en direct.',
-            route('tournois.match', [$f->tournoi, $f]), $f->image);
+            route('tournois.match', [$f->tournoi, $f]), $f->image, $f->tournoi_id);
+    }
+
+    /** But saisi pendant le match : alerte aux personnes qui suivent le tournoi. La minute n'est citée que si elle a été saisie. */
+    public function handleButMarque(ButMarque $e): void
+    {
+        $b = $e->but->loadMissing(['joueur', 'equipe']);
+        $f = $this->matchPublic($b->fixture()->first());
+        if (! $f || $f->statut?->value !== 'encours' || ! $this->actif('suivi')) {
+            return;
+        }
+        $f->refresh();
+        $buteur = trim(($b->joueur?->prenom ?? '').' '.($b->joueur?->nom ?? ''));
+        $precision = match ($b->type?->value ?? $b->type) {
+            'csc' => ' (contre son camp)',
+            'penalty' => ' (penalty)',
+            default => '',
+        };
+        $this->notificateur->automatique('but', $b, null,
+            'But ! '.$f->equipeDomicile->nom.' '.(int) $f->score_domicile.' – '.(int) $f->score_exterieur.' '.$f->equipeExterieur->nom,
+            ($buteur ?: 'But').$precision.($b->equipe ? ' · '.$b->equipe->nom : '').($b->minute ? ' · '.$b->minute.'e minute' : ''),
+            route('tournois.match', [$f->tournoi, $f]), null, $f->tournoi_id);
+    }
+
+    public function handleCartonDonne(CartonDonne $e): void
+    {
+        $c = $e->carton->loadMissing(['joueur', 'equipe']);
+        $f = $this->matchPublic($c->fixture()->first());
+        if (! $f || $f->statut?->value !== 'encours' || ! $this->actif('suivi')) {
+            return;
+        }
+        $type = $c->type?->value ?? $c->type;
+        $libelle = ['jaune' => 'Carton jaune', 'rouge' => 'Carton rouge', 'jaune_rouge' => 'Deuxième jaune : carton rouge'][$type] ?? 'Carton';
+        $joueur = trim(($c->joueur?->prenom ?? '').' '.($c->joueur?->nom ?? ''));
+        $this->notificateur->automatique('carton', $c, null,
+            $libelle.' · '.$f->equipeDomicile->nom.' – '.$f->equipeExterieur->nom,
+            ($joueur ?: 'Joueur').($c->equipe ? ' ('.$c->equipe->nom.')' : '').($c->minute ? ' · '.$c->minute.'e minute' : ''),
+            route('tournois.match', [$f->tournoi, $f]), null, $f->tournoi_id);
     }
 
     public function handleMatchTermine(MatchTermine $e): void
@@ -55,7 +94,7 @@ class AlertesPush
         $this->notificateur->automatique('match_termine', $f, 'matchs',
             'Score final : '.$f->equipeDomicile->nom.' '.(int) $f->score_domicile.' – '.(int) $f->score_exterieur.' '.$f->equipeExterieur->nom,
             $f->tournoi->nom.' : résultats et classement à jour.',
-            route('tournois.match', [$f->tournoi, $f]), $f->image);
+            route('tournois.match', [$f->tournoi, $f]), $f->image, $f->tournoi_id);
     }
 
     public function handleInscriptionsOuvertes(InscriptionsOuvertes $e): void
@@ -71,8 +110,11 @@ class AlertesPush
     }
 
     /** Seuls les matchs d'un tournoi public, avec deux équipes connues, sont annoncés. */
-    private function matchPublic(Fixture $f): ?Fixture
+    private function matchPublic(?Fixture $f): ?Fixture
     {
+        if (! $f) {
+            return null;
+        }
         $f->loadMissing(['tournoi', 'equipeDomicile', 'equipeExterieur']);
 
         return $f->tournoi?->estPublic() && $f->equipeDomicile && $f->equipeExterieur ? $f : null;

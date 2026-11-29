@@ -65,8 +65,7 @@ class TournoiResource extends Resource
                         ->helperText('Deux ou trois phrases : affichées sur la page Tournois et partagées sur les réseaux.'),
                     Grid::make(2)->schema([
                         Select::make('type_tournoi_id')->label('Discipline / format')->relationship('typeTournoi', 'nom')->required()->preload()->searchable(),
-                        Select::make('ville_id')->label('Ville ou village')->relationship('ville', 'nom')->required()->preload()->searchable()
-                            ->createOptionForm([TextInput::make('nom')->label('Nom')->required()]),
+                        \App\Filament\Support\ChampVille::make()->required(),
                         DatePicker::make('date_debut')->label('Début')->required()->native(false)->displayFormat('d/m/Y'),
                         DatePicker::make('date_fin')->label('Fin')->required()->native(false)->displayFormat('d/m/Y')->afterOrEqual('date_debut'),
                     ]),
@@ -110,6 +109,11 @@ class TournoiResource extends Resource
                         TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)
                             ->helperText('Au-delà des licences offertes, le président paie avec Wave depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
                     ]),
+                    \Filament\Forms\Components\FileUpload::make('reglement_pdf')->label('Règlement du tournoi (PDF)')
+                        ->acceptedFileTypes(['application/pdf'])->maxSize(10240)
+                        ->disk('public')->directory('reglements')->visibility('public')
+                        ->preserveFilenames(false)->openable()->downloadable()
+                        ->helperText('PDF de 10 Mo au plus. Les équipes le téléchargent depuis le formulaire d’inscription. Pour le changer : la croix retire l’actuel, puis déposez le nouveau.'),
                 ]),
             ]),
 

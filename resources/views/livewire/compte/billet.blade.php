@@ -1,7 +1,14 @@
 @php $o = $ticket->offre; $f = $o?->fixture; @endphp
 <div class="ms-page min-h-[70vh] py-8 sm:py-12">
     <div class="mx-auto max-w-sm px-4">
-        <a href="{{ route('compte') }}" wire:navigate class="ms-lien text-sm">Mon espace</a>
+        <x-ms.retour :secours="route('compte').'#t-billets'" libelle="Mon espace" />
+        @if ($total > 1)
+            <nav class="mt-4 flex items-center justify-between gap-2 rounded-full bg-white p-1 ring-1 ring-ms-ligne print:hidden" aria-label="Billets de la commande">
+                @if ($precedent)<a href="{{ route('billets.show', $precedent) }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full hover:bg-ms-fond" aria-label="Billet précédent">‹</a>@else<span class="size-10"></span>@endif
+                <span class="text-sm font-semibold">Billet {{ $position }} sur {{ $total }}</span>
+                @if ($suivant)<a href="{{ route('billets.show', $suivant) }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full hover:bg-ms-fond" aria-label="Billet suivant">›</a>@else<span class="size-10"></span>@endif
+            </nav>
+        @endif
 
         <article class="mt-4 overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-ms-ligne">
             @if ($o?->image)

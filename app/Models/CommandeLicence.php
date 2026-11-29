@@ -68,11 +68,12 @@ class CommandeLicence extends Model implements Payable
             }
             $t = $c->tournoi;
             $deja = Licence::where('tournoi_id', $c->tournoi_id)->whereIn('joueur_id', $c->joueurs)->pluck('joueur_id')->all();
+            $creees = collect();
             foreach (Joueur::whereIn('id', $c->joueurs)->where('equipe_id', $c->equipe_id)->get() as $j) {
                 if (in_array($j->id, $deja, true)) {
                     continue;
                 }
-                Licence::create([
+                $creees[] = Licence::create([
                     'joueur_id' => $j->id, 'equipe_id' => $c->equipe_id, 'tournoi_id' => $c->tournoi_id,
                     'est_gratuit' => false, 'statut' => StatutLicence::Active,
                     'numero_licence' => Licence::nouveauNumero($t?->date_debut?->year),
@@ -80,6 +81,7 @@ class CommandeLicence extends Model implements Payable
                 ]);
             }
             $c->forceFill(['statut' => 'payee'])->save();
+            DB::afterCommit(fn () => \App\Mail\LicencesEmises::envoyer($c->user, $creees));
         });
         $this->refresh();
     }

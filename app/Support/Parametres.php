@@ -27,6 +27,7 @@ final class Parametres
         'push_auto_actualites' => 'mondialito.push.auto.actualites',
         'push_auto_matchs' => 'mondialito.push.auto.matchs',
         'push_auto_tournois' => 'mondialito.push.auto.tournois',
+        'push_auto_suivi' => 'mondialito.push.auto.suivi',
     ];
 
     private const CACHE = 'mondialito.parametres';

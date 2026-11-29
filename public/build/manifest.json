@@ -1,6 +1,15 @@
 {
+  "node_modules/jsqr/dist/jsQR.js": {
+    "file": "assets/jsQR-CYITRPVL.js",
+    "name": "jsQR",
+    "src": "node_modules/jsqr/dist/jsQR.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ]
+  },
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-CE7vuPtI.js",
+    "file": "assets/browser-DX8T4WPq.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -8,8 +17,17 @@
       "resources/js/app.js"
     ]
   },
+  "node_modules/tesseract.js/src/index.js": {
+    "file": "assets/src-Cnw0ZNVt.js",
+    "name": "src",
+    "src": "node_modules/tesseract.js/src/index.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BFA8gDi9.css",
+    "file": "assets/app-BK-yRSRI.css",
     "name": "app",
     "names": [
       "app.css"
@@ -18,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-ARIJXS1_.css",
+    "file": "assets/theme-TtnhLQkT.css",
     "name": "theme",
     "names": [
       "theme.css"
@@ -27,12 +45,26 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CSfpnIyk.js",
+    "file": "assets/app-CSKJyoVr.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
-      "node_modules/qrcode/lib/browser.js"
+      "node_modules/qrcode/lib/browser.js",
+      "resources/js/recu-wave.js",
+      "node_modules/jsqr/dist/jsQR.js"
+    ]
+  },
+  "resources/js/recu-wave.js": {
+    "file": "assets/recu-wave-RgaG-OEK.js",
+    "name": "recu-wave",
+    "src": "resources/js/recu-wave.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ],
+    "dynamicImports": [
+      "node_modules/tesseract.js/src/index.js"
     ]
   }
 }

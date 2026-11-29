@@ -20,7 +20,7 @@ class CommandeBillet extends Model implements Payable
     /** Statut, montant et quantité ne viennent jamais d'un formulaire client. */
     protected $guarded = ['*'];
 
-    protected $casts = ['quantite' => 'integer', 'montant' => 'integer'];
+    protected $casts = ['quantite' => 'integer', 'montant' => 'integer', 'titulaires' => 'array'];
 
     public function offre(): BelongsTo
     {
@@ -77,11 +77,25 @@ class CommandeBillet extends Model implements Payable
                     'offre_billet_id' => $c->offre_billet_id,
                     'numero' => Ticket::nouveauNumero(),
                     'code' => Str::random(40),
-                    'titulaire' => $c->titulaire,
+                    'titulaire' => ($c->titulaires[$i] ?? null) ?: $c->titulaire,   // un nom et un QR code par personne
                 ]);
             }
             $c->forceFill(['statut' => 'payee'])->save();
+            DB::afterCommit(fn () => $c->envoyerBillets());
         });
         $this->refresh();
+    }
+
+    /** Envoie à l'acheteur un e-mail avec un QR code par billet. Un e-mail qui ne part pas ne bloque rien. */
+    public function envoyerBillets(): void
+    {
+        try {
+            $this->loadMissing(['user', 'tickets', 'offre.tournoi']);
+            if ($this->user?->email) {
+                \Illuminate\Support\Facades\Mail::to($this->user)->send(new \App\Mail\BilletsEmis($this));
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Billets non envoyés par e-mail (commande '.$this->id.') : '.$e->getMessage());
+        }
     }
 }

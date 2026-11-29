@@ -17,11 +17,19 @@ class BilletterieService
 {
     public function __construct(private PaiementService $paiements) {}
 
-    public function commander(OffreBillet $offre, User $user, int $quantite, string $titulaire): CommandeBillet
+    /** @param  string|array<int, string>  $titulaires  un nom par billet (ou un seul nom pour tous) */
+    public function commander(OffreBillet $offre, User $user, int $quantite, string|array $titulaires): CommandeBillet
     {
-        $titulaire = trim(preg_replace('/\s+/', ' ', $titulaire));
+        $noms = array_map(fn ($n) => trim(preg_replace('/\s+/', ' ', (string) $n)), (array) $titulaires);
+        $noms = array_slice(array_pad($noms, $quantite, $noms[0] ?? ''), 0, max(1, $quantite));
+        foreach ($noms as $i => $n) {
+            if (mb_strlen($n) < 3 || mb_strlen($n) > 120) {
+                throw ValidationException::withMessages(["titulaires.$i" => 'Indiquez le nom complet de la personne pour ce billet.']);
+            }
+        }
+        $titulaire = $noms[0];
 
-        $commande = DB::transaction(function () use ($offre, $user, $quantite, $titulaire) {
+        $commande = DB::transaction(function () use ($offre, $user, $quantite, $titulaire, $noms) {
             $o = OffreBillet::whereKey($offre->id)->lockForUpdate()->firstOrFail();
 
             if (! $o->est_active || ($o->vente_fin_at && $o->vente_fin_at->isPast())) {
@@ -46,6 +54,7 @@ class BilletterieService
                 'quantite' => $quantite,
                 'montant' => $o->prix * $quantite,
                 'titulaire' => $titulaire,
+                'titulaires' => $noms,
                 'statut' => 'en_attente',
             ])->save();
 

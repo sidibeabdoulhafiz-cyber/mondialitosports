@@ -34,7 +34,13 @@ class VilleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('nom')->required()->maxLength(120)->unique(ignoreRecord: true),
+            TextInput::make('nom')->required()->maxLength(120)
+                ->rule(fn (?Ville $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                    $existe = Ville::where('cle', Ville::cle($value))->when($record, fn ($query) => $query->whereKeyNot($record->getKey()))->first();
+                    if ($existe) {
+                        $fail('« '.$existe->nom.' » existe déjà : choisissez-la dans la liste au lieu de la recréer.');
+                    }
+                }),
         ]);
     }
 

@@ -30,6 +30,9 @@
                         <svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                     </a>
                 @endif
+                @if ($tournoi->reglement_pdf)
+                    <a href="{{ asset('storage/'.$tournoi->reglement_pdf) }}" download="Reglement-{{ \Illuminate\Support\Str::slug($tournoi->nom) }}.pdf" target="_blank" rel="noopener" class="ms-lien -mt-4 inline-block text-sm">Télécharger le règlement du tournoi (PDF)</a>
+                @endif
                 @if ($vedette)
                     <section aria-labelledby="titre-vedette">
                         <h1 id="titre-vedette" class="ms-titre mb-3 text-2xl sm:text-3xl">

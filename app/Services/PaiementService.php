@@ -55,8 +55,10 @@ class PaiementService
      * Le client envoie la preuve de son paiement Wave.
      * Contrôles : limite d'envois, montant exact, n° de transaction jamais vu, capture jamais vue.
      */
-    public function soumettreJustificatif(Paiement $paiement, int $montantDeclare, string $transactionId, UploadedFile $capture, ?string $telephone = null): Paiement
+    public function soumettreJustificatif(Paiement $paiement, int $montantDeclare, string $transactionId, UploadedFile $capture, ?string $telephone = null, ?\DateTimeInterface $payeAt = null, ?array $lecture = null): Paiement
     {
+        $this->verifierImage($capture);
+
         $cle = 'justificatif:'.($paiement->user_id ?? request()->ip());
         if (RateLimiter::tooManyAttempts($cle, 6)) {
             throw ValidationException::withMessages(['transaction_id' => 'Trop d’envois. Réessayez dans une minute.']);
@@ -66,8 +68,16 @@ class PaiementService
         $transactionId = strtoupper(preg_replace('/[^A-Za-z0-9_\-]/', '', $transactionId));
         $hash = hash_file('sha256', $capture->getRealPath());
 
-        $resultat = DB::transaction(function () use ($paiement, $montantDeclare, $transactionId, $capture, $hash, $telephone) {
+        $resultat = DB::transaction(function () use ($paiement, $montantDeclare, $transactionId, $capture, $hash, $telephone, $payeAt, $lecture) {
             $p = Paiement::whereKey($paiement->getKey())->lockForUpdate()->firstOrFail();
+
+            // Le paiement Wave doit dater d'après la commande (2 h de marge pour les horloges) et pas du futur.
+            if ($payeAt && ($payeAt < $p->created_at->copy()->subHours(2) || $payeAt > now()->addMinutes(10))) {
+                throw ValidationException::withMessages([
+                    'paye_at' => 'La date du reçu ('.\Illuminate\Support\Carbon::instance($payeAt)->translatedFormat('j M à H\\hi')
+                        .') ne correspond pas à ce paiement, demandé le '.$p->created_at->translatedFormat('j M à H\\hi').'.',
+                ]);
+            }
 
             if (! $p->peutRecevoirJustificatif()) {
                 throw ValidationException::withMessages(['transaction_id' => 'Ce paiement n’attend plus de justificatif.']);
@@ -91,9 +101,12 @@ class PaiementService
                 'telephone' => $telephone ? preg_replace('/[^\d+]/', '', $telephone) : null,
                 'capture_path' => $capture->store('justificatifs', 'local'),   // jamais publique
                 'capture_hash' => $hash,
+                'paye_at' => $payeAt,
+                'lecture_auto' => $lecture,
                 'statut' => StatutPaiement::EnVerification,
                 'motif_refus' => null,
                 'soumis_at' => now(),
+                'soumis_ip' => request()->ip(),
             ])->save();
 
             return $p;
@@ -102,6 +115,22 @@ class PaiementService
         $this->envoyer(fn () => Mail::to(config('mondialito.email'))->send(new JustificatifRecu($resultat)));
 
         return $resultat;
+    }
+
+    /**
+     * La capture doit être une vraie image lisible, de taille plausible pour un écran de téléphone
+     * (un fichier renommé ou une image minuscule est refusé).
+     */
+    private function verifierImage(UploadedFile $capture): void
+    {
+        $infos = @getimagesize($capture->getRealPath());
+        if (! $infos || ! in_array($infos[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF, IMAGETYPE_BMP, IMAGETYPE_AVIF], true)) {
+            throw ValidationException::withMessages(['capture' => 'Ce fichier n’est pas une image lisible. Refaites une capture d’écran du reçu.']);
+        }
+        [$l, $h] = $infos;
+        if (min($l, $h) < 200 || max($l, $h) > 12000) {
+            throw ValidationException::withMessages(['capture' => 'L’image est trop petite pour lire le reçu. Envoyez la capture d’écran complète.']);
+        }
     }
 
     /** Validation par un administrateur (tracée : qui, quand). */

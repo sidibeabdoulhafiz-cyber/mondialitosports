@@ -52,8 +52,8 @@ test('parcours complet : inscription, lien Wave au montant exact, justificatif, 
         ->assertDontSee('amount=100', false);
 
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
-        ->set('transaction_id', 't_abc123xyz')->set('montant_declare', '25000')
-        ->set('capture', UploadedFile::fake()->image('recu.png'))
+        ->set('transaction_id', 't_abc123xyz')->set('montant_declare', '25000')->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))
+        ->set('capture', UploadedFile::fake()->image('recu.png', 400, 800))
         ->call('envoyer')->assertHasNoErrors();
 
     $p->refresh();
@@ -73,14 +73,14 @@ test('parcours complet : inscription, lien Wave au montant exact, justificatif, 
 
 test('montant différent, transaction ou capture déjà utilisées : refusés', function () {
     $p = inscrire($this);
-    $capture = UploadedFile::fake()->image('recu.png');
+    $capture = UploadedFile::fake()->image('recu.png', 400, 800);
 
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
-        ->set('transaction_id', 'T_1')->set('montant_declare', '20000')->set('capture', $capture)
+        ->set('transaction_id', 'T_1')->set('montant_declare', '20000')->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', $capture)
         ->call('envoyer')->assertHasErrors(['transaction_id']); // trop court
 
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
-        ->set('transaction_id', 'T_MONTANT1')->set('montant_declare', '20000')->set('capture', $capture)
+        ->set('transaction_id', 'T_MONTANT1')->set('montant_declare', '20000')->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', $capture)
         ->call('envoyer')->assertHasErrors(['montant_declare']);
     expect($p->fresh()->statut)->toBe(StatutPaiement::EnAttente);
 
@@ -88,7 +88,7 @@ test('montant différent, transaction ou capture déjà utilisées : refusés', 
     $autre = Paiement::forceCreate(['reference' => 'MS-AUTRE1', 'payable_type' => 'equipe', 'payable_id' => 1, 'objet' => 'inscription',
         'montant_attendu' => 25000, 'transaction_id' => 'T_DEJAVU99', 'statut' => 'valide']);
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
-        ->set('transaction_id', 't_dejavu99')->set('montant_declare', '25000')->set('capture', $capture)
+        ->set('transaction_id', 't_dejavu99')->set('montant_declare', '25000')->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', $capture)
         ->call('envoyer')->assertHasErrors(['transaction_id']);
 });
 
@@ -107,9 +107,9 @@ test('le client ne peut ni valider lui-même, ni voir le paiement d’un autre, 
 
 test('refus avec motif : le client peut renvoyer un justificatif corrigé', function () {
     $p = inscrire($this);
-    $capture = UploadedFile::fake()->image('recu.png');
+    $capture = UploadedFile::fake()->image('recu.png', 400, 800);
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
-        ->set('transaction_id', 'T_ERREUR01')->set('montant_declare', '25000')->set('capture', $capture)->call('envoyer');
+        ->set('transaction_id', 'T_ERREUR01')->set('montant_declare', '25000')->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', $capture)->call('envoyer');
 
     $admin = User::where('role', 'admin')->first();
     Livewire::actingAs($admin)->test(ViewPaiement::class, ['record' => $p->reference])->callAction('refuser', data: ['motif' => ''])->assertHasActionErrors(['motif' => 'required']);
@@ -118,7 +118,7 @@ test('refus avec motif : le client peut renvoyer un justificatif corrigé', func
 
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p->fresh()])
         ->assertSee('Transaction introuvable dans Wave.')
-        ->set('transaction_id', 'T_CORRIGE02')->set('montant_declare', '25000')->set('capture', UploadedFile::fake()->image('recu2.png'))
+        ->set('transaction_id', 'T_CORRIGE02')->set('montant_declare', '25000')->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('recu2.png', 400, 800))
         ->call('envoyer')->assertHasNoErrors();
     expect($p->fresh()->statut)->toBe(StatutPaiement::EnVerification);
 });

@@ -61,7 +61,10 @@ Le site doit être servi depuis le dossier **`public/`**. Si l’hébergement ne
 - [ ] Admin → Paramètres → « Envoyer un e-mail d’essai » : il arrive (sinon vérifier la clé Brevo et le domaine).
 - [ ] Sur un téléphone Android : « Recevoir les alertes » en bas du site, puis Notifications → Nouvelle notification vers ce navigateur.
 - [ ] Paiement réel de faible montant (offre de billet à 100 F CFA, par exemple) : lien Wave au bon montant, justificatif, validation dans Admin → Paiements, billet à QR code dans « Mon espace ».
-- [ ] Scanner le QR code du billet avec un autre téléphone connecté en agent de contrôle : « Entrée OK », puis « Refusé » au second scan.
+- [ ] Sur la page de paiement, ajouter la capture du reçu Wave : les champs se remplissent et deviennent gris (« Lu sur la capture »). Tester sur un iPhone (Safari) et sur un Android (Chrome).
+- [ ] Scanner le QR code du billet depuis Mon espace → Contrôle → « Scanner avec la caméra » (https obligatoire pour la caméra) : « Entrée OK », puis « Refusé » au second scan. Même essai avec le QR code d’une licence.
+- [ ] Acheter 2 billets avec deux noms : 2 billets, 2 QR codes, et l’e-mail les contient (extension PHP « gd » nécessaire pour les images).
+- [ ] iPhone : Safari → Partager → « Sur l’écran d’accueil », ouvrir Mondialito depuis l’icône, puis « Suivre » dans un tournoi : l’alerte arrive au prochain but saisi.
 - [ ] `https://mondialitosports.com/sitemap.xml` et `/robots.txt` s’affichent ; déclarer le sitemap dans Google Search Console.
 - [ ] Partager une actualité sur WhatsApp et Facebook : l’aperçu (titre, image) s’affiche.
 

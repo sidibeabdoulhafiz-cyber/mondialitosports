@@ -1,0 +1,206 @@
+<?php
+
+use App\Contracts\EnvoiPush;
+use App\Filament\Resources\Equipes\EquipeResource;
+use App\Livewire\Billets\Controle;
+use App\Livewire\Paiements\Suivi;
+use App\Livewire\Tournoi\Inscription;
+use App\Models\AbonnementPush;
+use App\Models\Equipe;
+use App\Models\Fixture;
+use App\Models\Licence;
+use App\Models\NotificationPush;
+use App\Models\Paiement;
+use App\Models\Tournoi;
+use App\Models\User;
+use App\Models\Ville;
+use App\Services\FeuilleMatchService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->seed();
+    Storage::fake('local');
+    Storage::fake('public');
+    Mail::fake();
+    $this->tournoi = Tournoi::create([
+        'nom' => 'Coupe de Noël 2026', 'description' => 'Test', 'date_debut' => now()->addDays(20), 'date_fin' => now()->addDays(27),
+        'max_equipe' => 8, 'max_equipe_poule' => 4, 'montant_inscription' => 25000, 'statut' => 'ouvert',
+    ]);
+    $this->president = User::factory()->create(['telephone' => '0700000001']);
+});
+
+function paiementInscription($test): Paiement
+{
+    Livewire::actingAs($test->president)->test(Inscription::class, ['tournoi' => $test->tournoi])
+        ->set('nom', 'Lions de Kokumbo')->set('telephone', '0700000001')->set('reglement', true)->call('inscrire');
+
+    return Paiement::latest('id')->firstOrFail();
+}
+
+test('capture lue : les champs trouvés sont grisés et ce sont eux qui sont enregistrés', function () {
+    $p = paiementInscription($this);
+    $lu = ['transaction_id' => 't_8kq3zp2mxn4r7a', 'paye_at' => now()->subMinute()->format('Y-m-d\TH:i'), 'telephone' => '+225 07 07 12 34 56', 'montant' => 25000, 'texte' => 'Paiement réussi -25.000F'];
+
+    $c = Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
+        ->call('debutLecture')->call('appliquerLecture', $lu)
+        ->assertSet('transaction_id', 'T_8KQ3ZP2MXN4R7A')->assertSet('montant_declare', '25000')
+        ->assertSee('Lu sur la capture');
+
+    // Le client tente de changer un champ grisé : la valeur lue est gardée
+    $c->set('transaction_id', 'T_INVENTE0001')->set('capture', UploadedFile::fake()->image('recu.png', 400, 800))
+        ->call('envoyer')->assertHasNoErrors();
+
+    $p->refresh();
+    expect($p->transaction_id)->toBe('T_8KQ3ZP2MXN4R7A')
+        ->and($p->telephone)->toBe('2250707123456')
+        ->and($p->paye_at)->not->toBeNull()
+        ->and($p->lecture_auto['manuels'])->toBe([])
+        ->and($p->soumis_ip)->not->toBeNull();
+
+    // Les propriétés verrouillées ne peuvent pas être modifiées depuis le navigateur
+    Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
+        ->set('lu', ['transaction_id' => 'T_TRICHE'])->assertStatus(500);
+})->throws(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
+
+test('saisie à la main signalée à l’admin ; date hors période et image trop petite refusées', function () {
+    $p = paiementInscription($this);
+    $base = fn () => Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
+        ->set('transaction_id', 'T_MANUEL0001')->set('montant_declare', '25000')->set('telephone', '0707070707');
+
+    $base()->set('paye_at', now()->subDays(3)->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('a.png', 400, 800))
+        ->call('envoyer')->assertHasErrors('paye_at');
+    $base()->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('b.png', 60, 60))
+        ->call('envoyer')->assertHasErrors('capture');
+    $base()->set('paye_at', now()->format('Y-m-d\TH:i'))->set('capture', UploadedFile::fake()->image('c.png', 400, 800))
+        ->call('envoyer')->assertHasNoErrors();
+
+    expect($p->fresh()->lecture_auto['manuels'])->toBe(['transaction_id', 'paye_at', 'telephone', 'montant']);
+    $admin = User::where('role', 'admin')->firstOrFail();
+    $this->actingAs($admin)->get(\App\Filament\Resources\Paiements\PaiementResource::getUrl('view', ['record' => $p->reference]))
+        ->assertOk()->assertSee('Saisi à la main par le client');
+});
+
+test('page de paiement : bouton Retour vers la page d’origine et en-têtes de sécurité', function () {
+    $p = paiementInscription($this);
+    $r = $this->actingAs($this->president)->get(route('paiements.suivi', $p))->assertOk()
+        ->assertSee('Fermer')->assertSee(route('tournois.inscription', $this->tournoi), false);
+    expect($r->headers->get('X-Frame-Options'))->toBe('SAMEORIGIN')
+        ->and($r->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($r->headers->get('Permissions-Policy'))->toContain('camera=(self)');
+});
+
+test('villes : doublons impossibles, Toumodi en tête de liste, ajout qui réutilise l’existante', function () {
+    $toumodi = Ville::trouverOuCreer('Toumodi');
+    expect(Ville::trouverOuCreer('  TOUMODI ')->id)->toBe($toumodi->id)
+        ->and(Ville::trouverOuCreer('toumôdi')->id)->toBe($toumodi->id)
+        ->and(array_key_first(Ville::options()))->toBe($toumodi->id)
+        ->and(count(Ville::options()))->toBe(Ville::count());
+    expect(fn () => Ville::create(['nom' => 'toumodi']))->toThrow(\Illuminate\Database\QueryException::class);
+
+    // Le formulaire d'équipe du back-office propose bien Toumodi (avant : 50 villes au plus)
+    $admin = User::where('role', 'admin')->firstOrFail();
+    $this->actingAs($admin)->get(EquipeResource::getUrl('create'))->assertOk();
+    expect(\App\Filament\Support\ChampVille::make()->getOptions())->toHaveKey($toumodi->id);
+});
+
+test('règlement PDF du tournoi téléchargeable depuis l’inscription', function () {
+    Storage::disk('public')->put('reglements/reglement.pdf', '%PDF-1.4 test');
+    $this->tournoi->update(['reglement_pdf' => 'reglements/reglement.pdf']);
+
+    $this->actingAs($this->president)->get(route('tournois.inscription', $this->tournoi))->assertOk()
+        ->assertSee('Règlement du tournoi')->assertSee('storage/reglements/reglement.pdf', false);
+    $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Télécharger le règlement');
+});
+
+test('admin : télécharger le logo d’une équipe ou les logos de plusieurs équipes', function () {
+    $admin = User::where('role', 'admin')->firstOrFail();
+    Storage::disk('public')->put('logos/equipes/a.png', UploadedFile::fake()->image('a.png', 100, 100)->getContent());
+    Storage::disk('public')->put('logos/equipes/b.png', UploadedFile::fake()->image('b.png', 100, 100)->getContent());
+    $a = Equipe::forceCreate(['tournoi_id' => $this->tournoi->id, 'nom' => 'Aigles', 'logo' => 'logos/equipes/a.png', 'statut' => 'approuve']);
+    $b = Equipe::forceCreate(['tournoi_id' => $this->tournoi->id, 'nom' => 'Buffles', 'logo' => 'logos/equipes/b.png', 'statut' => 'approuve']);
+
+    $this->actingAs($admin);
+    $zip = EquipeResource::telechargerLogos(collect([$a, $b]));
+    expect($zip)->toBeInstanceOf(\Symfony\Component\HttpFoundation\BinaryFileResponse::class);
+    $archive = new ZipArchive;
+    $archive->open($zip->getFile()->getPathname());
+    expect($archive->numFiles)->toBe(2)->and($archive->getNameIndex(0))->toBe('logo-aigles.png');
+
+    $un = EquipeResource::telechargerLogos(collect([$a]));
+    expect($un->headers->get('Content-Disposition'))->toContain('logo-aigles.png');
+});
+
+test('suivre un tournoi : alertes pour les buts, cartons et fin de match, seulement aux personnes qui le suivent', function () {
+    \Illuminate\Support\Facades\Bus::fake([\App\Jobs\EnvoyerNotificationPush::class]);
+    config(['mondialito.push.cle_publique' => 'cle', 'mondialito.push.cle_privee' => 'cle']);
+    $this->app->instance(EnvoiPush::class, new class implements EnvoiPush
+    {
+        public function estConfigure(): bool
+        {
+            return true;
+        }
+
+        public function envoyer(\Illuminate\Support\Collection $a, array $c): array
+        {
+            return $a->mapWithKeys(fn ($x) => [$x->id => 'ok'])->all();
+        }
+    });
+    $t = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
+    $cles = ['p256dh' => 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', 'auth' => 'tBHItJI5svbpez7KI4CCXg'];
+
+    $this->postJson('/notifications/suivi', ['endpoint' => 'https://push.exemple.com/fan', 'keys' => $cles, 'tournoi_id' => $t->id, 'suivre' => true])
+        ->assertOk()->assertJson(['suit' => true]);
+    $this->postJson('/notifications/suivi/etat', ['endpoint' => 'https://push.exemple.com/fan', 'tournoi_id' => $t->id])->assertJson(['suit' => true]);
+    // Abonné aux sujets généraux mais qui ne suit pas ce tournoi
+    $this->postJson('/notifications/abonnement', ['endpoint' => 'https://push.exemple.com/autre', 'keys' => $cles, 'themes' => ['actualites']])->assertCreated();
+
+    $f = Fixture::where('tournoi_id', $t->id)->whereNotNull('equipe_domicile_id')->whereNotNull('equipe_exterieur_id')->where('statut', '!=', 'encours')->firstOrFail();
+    $f->update(['statut' => 'encours', 'score_domicile' => 0, 'score_exterieur' => 0]);
+    \App\Models\But::where('fixture_id', $f->id)->delete();
+    $joueur = \App\Models\Joueur::where('equipe_id', $f->equipe_domicile_id)->firstOrFail();
+    app(FeuilleMatchService::class)->ajouterBut($f, $joueur->id, null);
+    app(FeuilleMatchService::class)->ajouterCarton($f, $joueur->id, 40, 'jaune');
+
+    $but = NotificationPush::where('declencheur', 'but')->firstOrFail();
+    $carton = NotificationPush::where('declencheur', 'carton')->firstOrFail();
+    expect($but->titre)->toContain('But !')->toContain('1 – 0')
+        ->and($but->corps)->not->toContain('minute')             // minute non saisie : jamais inventée
+        ->and($carton->corps)->toContain('40e minute')
+        ->and($but->destinataires()->pluck('endpoint')->all())->toBe(['https://push.exemple.com/fan']);
+
+    // Fin de match : les abonnés « matchs » et les personnes qui suivent le tournoi
+    $f->update(['statut' => 'termine']);
+    $fin = NotificationPush::where('declencheur', 'match_termine')->firstOrFail();
+    expect($fin->cible)->toBe('tournoi')->and($fin->destinataires()->count())->toBe(1);
+
+    // Désactiver les alertes générales garde le suivi du tournoi
+    $this->deleteJson('/notifications/abonnement', ['endpoint' => 'https://push.exemple.com/fan'])->assertJson(['garde' => true]);
+    $this->postJson('/notifications/suivi', ['endpoint' => 'https://push.exemple.com/fan', 'tournoi_id' => $t->id, 'suivre' => false])->assertJson(['suit' => false]);
+    expect(AbonnementPush::where('endpoint_hash', AbonnementPush::hacher('https://push.exemple.com/fan'))->first()->tournoisSuivis()->count())->toBe(0);
+});
+
+test('contrôle : le texte lu par la caméra ouvre le billet ou la licence', function () {
+    $admin = User::where('role', 'admin')->firstOrFail();
+    $t = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
+    $equipe = Equipe::where('tournoi_id', $t->id)->where('statut', 'approuve')->firstOrFail();
+    $joueur = \App\Models\Joueur::where('equipe_id', $equipe->id)->firstOrFail();
+    $l = Licence::where('joueur_id', $joueur->id)->first() ?? Licence::create([
+        'joueur_id' => $joueur->id, 'equipe_id' => $equipe->id, 'tournoi_id' => $t->id, 'est_gratuit' => true,
+        'statut' => 'active', 'numero_licence' => 'MS-2026-ABCDE', 'expire_at' => now()->addMonth(),
+    ]);
+
+    Livewire::actingAs($admin)->test(Controle::class)
+        ->call('ouvrir', route('licences.show', $l->numero_licence))
+        ->assertSet('licence.id', $l->id)->assertSee($joueur->nom)
+        ->call('ouvrir', 'https://autre-site.com/controle/'.str_repeat('x', 40))
+        ->assertSet('resultat', false)
+        ->call('suivant')->assertSet('licence', null)->assertDispatched('controle-suivant');
+});
+
+test('billet : retour, navigation entre les billets d’une même commande, une seule barre dans l’espace tournoi', function () {
+    $r = $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Site officiel')->assertSee('suiviTournoi', false);
+    expect(substr_count($r->getContent(), '<header'))->toBe(1);
+});

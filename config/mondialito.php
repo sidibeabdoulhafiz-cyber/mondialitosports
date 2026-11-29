@@ -33,6 +33,7 @@ return [
             'actualites' => true,
             'matchs' => true,
             'tournois' => true,
+            'suivi' => true,     // buts et cartons, pour les personnes qui suivent un tournoi
         ],
     ],
 ];

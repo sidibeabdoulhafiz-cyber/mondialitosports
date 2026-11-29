@@ -25,6 +25,14 @@ class Billet extends Component
     {
         Seo::page(indexable: false);
 
-        return view('livewire.compte.billet');
+        $freres = $this->ticket->commande->tickets()->orderBy('id')->pluck('code')->values();
+        $i = $freres->search($this->ticket->code);
+
+        return view('livewire.compte.billet', [
+            'position' => $i + 1,
+            'total' => $freres->count(),
+            'precedent' => $i > 0 ? $freres[$i - 1] : null,
+            'suivant' => $i < $freres->count() - 1 ? $freres[$i + 1] : null,
+        ]);
     }
 }

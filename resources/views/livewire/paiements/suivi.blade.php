@@ -5,6 +5,7 @@
 @endphp
 <div class="ms-page min-h-[70vh] py-8 sm:py-12" @if ($s === 'en_verification') wire:poll.30s.visible @endif>
     <div class="mx-auto max-w-xl px-4">
+        <x-ms.retour :secours="$p->pagePrecedente()" fermer class="mb-5" />
         <p class="text-sm text-ms-gris">Paiement {{ $p->reference }}</p>
         <h1 class="ms-titre mt-1 text-3xl">{{ $p->payable?->libellePaiement() }}</h1>
 
@@ -74,37 +75,70 @@
             </section>
 
             {{-- Étape 2 : justificatif --}}
-            <form wire:submit="envoyer" class="ms-carte mt-4 space-y-4 p-5" aria-labelledby="etape-justif">
-                <h2 id="etape-justif" class="text-lg font-bold">2. Envoyez le justificatif</h2>
-                <p class="text-sm text-ms-gris">Après le paiement, Wave affiche un reçu. Recopiez ses informations et ajoutez une capture d’écran.</p>
+            @php
+                $champ = 'ms-focus mt-1 w-full rounded-xl border px-4 py-3 text-base';
+                $libre = $champ.' border-ms-ligne bg-white';
+                $grise = $champ.' cursor-not-allowed border-ms-ligne/60 bg-ms-fond text-ms-navy/70';
+                $badge = '<span class="ms-lu ml-1 inline-flex items-center gap-1 rounded-full bg-ms-ciel px-2 py-0.5 text-[11px] font-semibold text-ms-navy"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lu sur la capture</span>';
+            @endphp
+            <form wire:submit="envoyer" x-data="lectureRecu({{ (int) $p->montant_attendu }})" class="ms-carte mt-4 space-y-4 p-5" aria-labelledby="etape-justif">
+                <h2 id="etape-justif" class="text-lg font-bold">2. Envoyez la capture du reçu</h2>
+                <p class="text-sm text-ms-gris">Après le paiement, Wave affiche un reçu. Faites une capture d’écran et ajoutez-la ici : ses informations sont lues automatiquement.</p>
+
                 <label class="block">
-                    <span class="text-sm font-semibold">Numéro de transaction</span>
-                    <input type="text" wire:model="transaction_id" autocomplete="off" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3 uppercase" placeholder="Ex. : T_ABC123XYZ">
-                    @error('transaction_id')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                </label>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <label class="block">
-                        <span class="text-sm font-semibold">Montant inscrit sur le reçu (F CFA)</span>
-                        <input type="number" wire:model="montant_declare" inputmode="numeric" min="1" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3" placeholder="{{ $p->montant_attendu }}">
-                        @error('montant_declare')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-semibold">Numéro Wave utilisé</span>
-                        <input type="tel" wire:model="telephone" inputmode="tel" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3" placeholder="07 00 00 00 00">
-                        @error('telephone')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                    </label>
-                </div>
-                <label class="block">
-                    <span class="text-sm font-semibold">Capture du reçu</span>
-                    <input type="file" wire:model="capture" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp" class="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ms-ciel file:px-4 file:py-2 file:font-semibold file:text-ms-navy">
-                    <p class="mt-1 text-xs text-ms-gris">JPG, PNG, WebP, GIF, AVIF ou BMP, 3 Mo au plus.</p>
-                    <span wire:loading wire:target="capture" class="mt-1 block text-sm text-ms-gris">Chargement de l’image…</span>
+                    <span class="text-sm font-semibold">Capture du reçu Wave</span>
+                    <input type="file" wire:model="capture" x-on:change="choisir($event)" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp"
+                        class="mt-1 block w-full text-base file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-ms-ciel file:px-4 file:py-2 file:font-semibold file:text-ms-navy">
+                    <p class="mt-1 text-xs text-ms-gris">Capture d’écran entière, 3 Mo au plus.</p>
                     @error('capture')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                 </label>
-                <button type="submit" class="ms-focus w-full rounded-full bg-ms-navy px-6 py-3.5 font-bold text-white hover:bg-ms-bleu disabled:opacity-60" wire:loading.attr="disabled" wire:target="envoyer, capture">
-                    Envoyer le justificatif
+
+                <div x-show="apercu" x-cloak class="flex items-start gap-4 rounded-2xl bg-ms-fond p-3">
+                    <img :src="apercu" alt="Aperçu de la capture" class="h-28 w-auto shrink-0 rounded-lg object-contain ring-1 ring-ms-ligne">
+                    <div class="min-w-0 text-sm" role="status" aria-live="polite">
+                        <p x-show="etat === 'lecture'" class="font-semibold">Lecture du reçu… <span x-text="progres + ' %'"></span></p>
+                        <p x-show="etat === 'lecture'" class="mt-1 text-xs text-ms-gris">Quelques secondes. La première fois, le lecteur se télécharge.</p>
+                        <p x-show="etat === 'lu'" x-cloak class="font-semibold text-green-700">Reçu lu : vérifiez les informations ci-dessous.</p>
+                        <p x-show="etat === 'partiel'" x-cloak class="font-semibold">Reçu lu en partie : complétez les champs restés blancs.</p>
+                        <p x-show="etat === 'echec'" x-cloak class="font-semibold">Le reçu n’a pas pu être lu. Vérifiez que la capture est nette et complète, ou remplissez les champs vous-même.</p>
+                    </div>
+                </div>
+
+                <fieldset class="space-y-4" x-bind:disabled="etat === 'lecture'">
+                    <label class="block">
+                        <span class="text-sm font-semibold">Numéro de transaction</span>@if ($this->estVerrouille('transaction_id')){!! $badge !!}@endif
+                        <input type="text" wire:model="transaction_id" autocomplete="off" autocapitalize="characters" spellcheck="false" @readonly($this->estVerrouille('transaction_id'))
+                            class="{{ $this->estVerrouille('transaction_id') ? $grise : $libre }} font-mono uppercase" placeholder="Ex. : T_ABC123XYZ">
+                        @error('transaction_id')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-semibold">Date et heure du paiement</span>@if ($this->estVerrouille('paye_at')){!! $badge !!}@endif
+                        <input type="datetime-local" wire:model="paye_at" max="{{ now()->addMinutes(10)->format('Y-m-d\TH:i') }}" @readonly($this->estVerrouille('paye_at'))
+                            class="{{ $this->estVerrouille('paye_at') ? $grise : $libre }} min-h-12 appearance-none">
+                        @error('paye_at')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="block">
+                            <span class="text-sm font-semibold">Montant (F CFA)</span>@if ($this->estVerrouille('montant')){!! $badge !!}@endif
+                            <input type="number" wire:model="montant_declare" inputmode="numeric" min="1" @readonly($this->estVerrouille('montant'))
+                                class="{{ $this->estVerrouille('montant') ? $grise : $libre }}" placeholder="{{ $p->montant_attendu }}">
+                            @error('montant_declare')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                        </label>
+                        <label class="block">
+                            <span class="text-sm font-semibold">Numéro sur le reçu</span>@if ($this->estVerrouille('telephone')){!! $badge !!}@endif
+                            <input type="tel" wire:model="telephone" inputmode="tel" @readonly($this->estVerrouille('telephone'))
+                                class="{{ $this->estVerrouille('telephone') ? $grise : $libre }}" placeholder="07 00 00 00 00">
+                            @error('telephone')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                        </label>
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="ms-focus min-h-12 w-full rounded-full bg-ms-navy px-6 py-3.5 font-bold text-white hover:bg-ms-bleu disabled:opacity-60"
+                    wire:loading.attr="disabled" wire:target="envoyer, capture" x-bind:disabled="etat === 'lecture'">
+                    <span wire:loading.remove wire:target="envoyer">Envoyer le justificatif</span>
+                    <span wire:loading wire:target="envoyer">Envoi…</span>
                 </button>
-                <p class="text-center text-xs text-ms-gris">La capture n’est visible que par l’administration de Mondialito Sports.</p>
+                <p class="text-center text-xs text-ms-gris">Les champs grisés viennent de votre capture et ne peuvent pas être modifiés. La capture n’est visible que par l’administration de Mondialito Sports, qui vérifie chaque paiement sur le compte Wave.</p>
             </form>
         @endif
     </div>

@@ -41,7 +41,7 @@
                     <span class="text-sm font-semibold">Ville ou quartier</span>
                     <select wire:model="ville_id" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3">
                         <option value="">-</option>
-                        @foreach ($villes as $v)<option value="{{ $v->id }}">{{ $v->nom }}</option>@endforeach
+                        @foreach ($villes as $id => $nomVille)<option value="{{ $id }}">{{ $nomVille }}</option>@endforeach
                     </select>
                 </label>
                 <label class="block">
@@ -56,9 +56,20 @@
                 <p class="mt-1 text-xs text-ms-gris">JPG, PNG, WebP, GIF, AVIF ou BMP, 3 Mo au plus.</p>
                 @error('logo')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
             </label>
+            @if ($tournoi->reglement_pdf)
+                <a href="{{ asset('storage/'.$tournoi->reglement_pdf) }}" download="Reglement-{{ \Illuminate\Support\Str::slug($tournoi->nom) }}.pdf" target="_blank" rel="noopener"
+                    class="ms-focus flex items-center gap-4 rounded-2xl bg-ms-fond p-4 ring-1 ring-ms-ligne hover:ring-ms-bleu/40">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white font-bold text-ms-direct ring-1 ring-ms-ligne">PDF</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">Règlement du tournoi</span>
+                        <span class="block text-xs text-ms-gris">À lire avant d’inscrire votre équipe</span>
+                    </span>
+                    <span class="shrink-0 text-sm font-semibold text-ms-bleu">Télécharger</span>
+                </a>
+            @endif
             <label class="flex items-start gap-3 text-sm">
-                <input type="checkbox" wire:model="reglement" class="mt-0.5 size-5 rounded border-ms-ligne text-ms-bleu">
-                <span>J’accepte le règlement du tournoi et je confirme être le responsable de l’équipe.</span>
+                <input type="checkbox" wire:model="reglement" class="mt-0.5 size-5 shrink-0 rounded border-ms-ligne text-ms-bleu">
+                <span>J’ai lu et j’accepte le règlement du tournoi, et je confirme être le responsable de l’équipe.</span>
             </label>
             @error('reglement')<span class="block text-sm text-red-600">{{ $message }}</span>@enderror
 

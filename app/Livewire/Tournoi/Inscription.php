@@ -97,7 +97,7 @@ class Inscription extends Component
     {
         return view('livewire.tournoi.inscription', [
             'monEquipe' => $this->monEquipe()?->load('paiements'),
-            'villes' => Ville::orderBy('nom')->get(['id', 'nom']),
+            'villes' => Ville::options(),
             'places' => $this->placesRestantes(),
             'montant' => (int) round((float) $this->tournoi->montant_inscription),
         ])->title('Inscrire une équipe | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);

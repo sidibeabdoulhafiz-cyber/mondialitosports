@@ -35,6 +35,12 @@ class AbonnementPush extends Model
         return static::where('endpoint_hash', static::hacher($endpoint))->first();
     }
 
+    /** Tournois suivis : buts, cartons, coup d'envoi et fin des matchs. */
+    public function tournoisSuivis(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tournoi::class, 'suivis_tournois')->withTimestamps();
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

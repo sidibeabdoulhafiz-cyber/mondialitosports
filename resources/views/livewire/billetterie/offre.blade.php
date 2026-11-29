@@ -5,8 +5,8 @@
             <div class="absolute inset-0 -z-10 bg-gradient-to-r from-ms-navy via-ms-navy/85 to-ms-navy/40" aria-hidden="true"></div>
         @endif
         <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-            <a href="{{ route('billetterie') }}" wire:navigate class="text-sm text-white/70 hover:text-white">Billetterie</a>
-            <h1 class="ms-titre mt-2 text-4xl sm:text-5xl">{{ $offre->libelle }}</h1>
+            <x-ms.retour :secours="$offre->tournoi ? route('tournois.billets', $offre->tournoi) : route('billetterie')" theme="sombre" />
+            <h1 class="ms-titre mt-4 text-4xl sm:text-5xl">{{ $offre->libelle }}</h1>
             <p class="mt-2 text-white/80">{{ $offre->tournoi?->nom }}</p>
             @if ($offre->fixture)
                 <p class="mt-4 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-white/10 px-4 py-3 text-sm">
@@ -55,17 +55,24 @@
                     <div>
                         <span id="l-quantite" class="text-sm font-semibold">Nombre de billets</span>
                         <div class="mt-1 flex items-center gap-3" role="group" aria-labelledby="l-quantite">
-                            <button type="button" wire:click="$set('quantite', {{ max(1, $quantite - 1) }})" class="ms-focus grid size-11 place-items-center rounded-full ring-1 ring-ms-ligne hover:bg-ms-fond" aria-label="Un billet de moins">−</button>
+                            <button type="button" wire:click="changerQuantite(-1)" class="ms-focus grid size-11 place-items-center rounded-full ring-1 ring-ms-ligne hover:bg-ms-fond" aria-label="Un billet de moins">−</button>
                             <output class="ms-score w-10 text-center text-2xl" aria-live="polite">{{ $quantite }}</output>
-                            <button type="button" wire:click="$set('quantite', {{ min($offre->max_par_commande, $restantes ?? $offre->max_par_commande, $quantite + 1) }})" class="ms-focus grid size-11 place-items-center rounded-full ring-1 ring-ms-ligne hover:bg-ms-fond" aria-label="Un billet de plus">+</button>
+                            <button type="button" wire:click="changerQuantite(1)" class="ms-focus grid size-11 place-items-center rounded-full ring-1 ring-ms-ligne hover:bg-ms-fond" aria-label="Un billet de plus">+</button>
                         </div>
                         @error('quantite')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                     </div>
-                    <label class="block">
-                        <span class="text-sm font-semibold">Nom inscrit sur les billets</span>
-                        <input type="text" wire:model="titulaire" autocomplete="name" class="ms-focus mt-1 block w-full rounded-xl border border-ms-ligne bg-white px-4 py-3" placeholder="Prénom et nom">
-                        @error('titulaire')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                    </label>
+                    <fieldset class="space-y-3">
+                        <legend class="text-sm font-semibold">{{ $quantite > 1 ? 'Nom de chaque personne' : 'Nom inscrit sur le billet' }}</legend>
+                        @if ($quantite > 1)<p class="text-xs text-ms-gris">Chaque personne reçoit son propre billet avec son QR code.</p>@endif
+                        @foreach ($titulaires as $i => $nom)
+                            <label class="block" wire:key="titulaire-{{ $i }}">
+                                @if ($quantite > 1)<span class="text-xs font-semibold text-ms-gris">Billet {{ $i + 1 }}</span>@endif
+                                <input type="text" wire:model="titulaires.{{ $i }}" @if ($i === 0) autocomplete="name" @else autocomplete="off" @endif
+                                    class="ms-focus mt-1 block w-full rounded-xl border border-ms-ligne bg-white px-4 py-3 text-base" placeholder="Prénom et nom">
+                                @error('titulaires.'.$i)<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                            </label>
+                        @endforeach
+                    </fieldset>
                     <div class="flex items-baseline justify-between border-t border-ms-ligne pt-4">
                         <span class="text-sm text-ms-gris">Total</span>
                         <span class="ms-score text-2xl">{{ $offre->prix === 0 ? 'Gratuit' : number_format($offre->prix * $quantite, 0, ',', ' ').' F CFA' }}</span>

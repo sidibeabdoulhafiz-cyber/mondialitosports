@@ -87,6 +87,8 @@ Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\AbonnementP
     Route::post('/notifications/abonnement/etat', 'etat')->name('push.etat');
     Route::delete('/notifications/abonnement', 'supprimer')->name('push.desabonnement');
     Route::post('/notifications/renouveler', 'renouveler')->name('push.renouveler');
+    Route::post('/notifications/suivi', 'suivre')->name('push.suivi');
+    Route::post('/notifications/suivi/etat', 'etatSuivi')->name('push.suivi.etat');
 });
 
 // ══════════════════════════════════════════════════════

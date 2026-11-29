@@ -120,3 +120,19 @@ select:focus[data-flux-control] {
 /* Variables héritées utilisées par quelques pages publiques (actualités, contact) */
 :root { --jaune: #FEF503; --bleu: #0C00FF; --navy: #000A67; --dark: #2C3134; --white: #FFFFFF; }
 .font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em; }
+
+/* ── iPhone (Safari) et Android ───────────────────────────── */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, label, summary { -webkit-tap-highlight-color: transparent; }
+button, [role="button"], a { touch-action: manipulation; }   /* pas de délai ni de zoom au double appui */
+/* Safari zoome sur un champ dont le texte fait moins de 16 px : sur téléphone, les champs restent à 16 px. */
+@media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
+/* Champs date et heure : Safari les affiche sans hauteur ni alignement sinon. */
+input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 3rem; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value, input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+/* Champ grisé (valeur lue sur le reçu) : Safari garderait sinon le style d'un champ modifiable. */
+input[readonly] { -webkit-user-select: text; user-select: text; }
+/* Le contenu ne passe jamais sous l'encoche ni la barre d'accueil. */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }

@@ -77,7 +77,10 @@ class NotificationPushResource extends Resource
             Section::make('Destinataires')->columnSpan(1)->schema([
                 ToggleButtons::make('cible')->hiddenLabel()->required()->default('tous')->live()
                     ->options(NotificationPush::CIBLES)
-                    ->icons(['tous' => Heroicon::OutlinedUsers, 'theme' => Heroicon::OutlinedTag, 'utilisateur' => Heroicon::OutlinedUser, 'abonnement' => Heroicon::OutlinedComputerDesktop]),
+                    ->icons(['tous' => Heroicon::OutlinedUsers, 'theme' => Heroicon::OutlinedTag, 'utilisateur' => Heroicon::OutlinedUser, 'tournoi' => Heroicon::OutlinedTrophy, 'abonnement' => Heroicon::OutlinedComputerDesktop]),
+                Select::make('cible_tournoi_id')->label('Tournoi')->required()->searchable()->live()
+                    ->options(fn () => \App\Models\Tournoi::orderByDesc('date_debut')->pluck('nom', 'id'))
+                    ->visible(fn (Get $get) => $get('cible') === 'tournoi'),
                 Select::make('theme')->label('Sujet')->options(AbonnementPush::THEMES)->required()->native(false)->live()
                     ->visible(fn (Get $get) => $get('cible') === 'theme'),
                 Select::make('cible_user_id')->label('Compte')->required()->searchable()->live()
@@ -95,6 +98,7 @@ class NotificationPushResource extends Resource
                     $n = app(Notificateur::class)->compter([
                         'cible' => $get('cible'), 'theme' => $get('theme'),
                         'cible_user_id' => $get('cible_user_id'), 'cible_abonnement_id' => $get('cible_abonnement_id'),
+                        'cible_tournoi_id' => $get('cible_tournoi_id'),
                     ]);
 
                     return $n.' navigateur'.($n > 1 ? 's' : '').' recevr'.($n > 1 ? 'ont' : 'a').' cette notification.';

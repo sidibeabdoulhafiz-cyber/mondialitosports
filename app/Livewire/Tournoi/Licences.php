@@ -81,7 +81,8 @@ class Licences extends Component
             return null;
         }
 
-        $offertes = Licence::offrirAEquipe($equipe, $this->tournoi, $choix);
+        $offertes = Licence::offrirAEquipe($equipe, $this->tournoi, $choix, $creees);
+        \App\Mail\LicencesEmises::envoyer(auth()->user(), $creees);
         $deja = Licence::where('tournoi_id', $this->tournoi->id)->whereIn('joueur_id', $choix)->pluck('joueur_id')->all();
         $aPayer = array_values(array_diff($choix, $deja));
         $this->choix = [];

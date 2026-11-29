@@ -352,3 +352,21 @@ Tests : **107/107**.
 - Titres d'onglet : « Page | Mondialito Sports ».
 - Séparateurs dans le texte : « · » ; valeurs vides : « - ».
 - Tests : 120/120.
+
+## Lot 25 : paiement sécurisé, billets nominatifs, scanner, suivi des tournois
+- Paiement : la capture Wave est lue dans le navigateur (Tesseract, servi par le site : public/vendor/tesseract, français).
+  N° de transaction, date et heure, numéro et montant trouvés sont remplis et grisés (#[Locked] côté serveur : les valeurs lues priment).
+  Champs saisis à la main signalés à l'admin, texte lu visible dans la fiche du paiement.
+- Contrôles serveur ajoutés : vraie image d'au moins 200 px, date du reçu cohérente avec la commande, IP de l'envoi.
+- En-têtes de sécurité (EnTetesSecurite) : pas d'affichage dans un cadre, pas de cache sur paiement/compte/billets, caméra limitée au site.
+- Bouton Retour / Fermer (x-ms.retour) sur paiement, offre de billets, billet, contrôle.
+- Billets : un nom et un QR code par personne ; e-mail BilletsEmis (QR intégrés + pièces jointes PNG, extension GD).
+- Licences : e-mail LicencesEmises (un QR par licence) pour les licences offertes et payées.
+- Contrôle : scanner caméra (BarcodeDetector ou jsQR), billets et licences ; saisie du numéro en secours.
+- Tournoi : règlement PDF (back-office, téléchargeable à l'inscription et sur la page du tournoi).
+- Équipes : télécharger le logo d'une équipe ou un .zip des logos cochés.
+- Villes : clé sans accents ni majuscules, doublons fusionnés par la migration, ChampVille (toutes les villes, Toumodi en tête, « + » réutilise l'existante).
+- Espace tournoi : une seule barre (Site officiel, nom, Suivre, rubriques).
+- Suivre un tournoi : table suivis_tournois, alertes buts / cartons (match en cours), coup d'envoi et fin de match ; réglage dans Paramètres ; cible « Qui suit un tournoi » pour les envois manuels.
+- iPhone / Safari : champs à 16 px (pas de zoom), dates et heures, min-h-dvh, manifeste d'application (alertes sur iPhone après ajout à l'écran d'accueil).
+- Tests : 129/129.

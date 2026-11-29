@@ -42,7 +42,8 @@ function payer($test, Paiement $p, string $transaction): void
 {
     Livewire::actingAs($p->user)->test(Suivi::class, ['paiement' => $p])
         ->set('transaction_id', $transaction)->set('montant_declare', (string) $p->montant_attendu)
-        ->set('capture', UploadedFile::fake()->image($transaction.'.png', 300 + strlen($transaction), 200))
+        ->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))
+        ->set('capture', UploadedFile::fake()->image($transaction.'.png', 300 + strlen($transaction), 600))
         ->call('envoyer')->assertHasNoErrors();
     Livewire::actingAs($test->admin)->test(ViewPaiement::class, ['record' => $p->reference])->callAction('valider');
 }
@@ -52,7 +53,7 @@ test('billetterie : commande, paiement Wave, billets émis seulement après vali
     $this->get(route('billetterie.offre', $this->offre))->assertOk()->assertSee('"SportsEvent"', false);
 
     Livewire::actingAs($this->client)->test(Offre::class, ['offre' => $this->offre])
-        ->set('quantite', 2)->set('titulaire', 'Awa Koné')->call('commander')
+        ->set('quantite', 2)->set('titulaires', ['Awa Koné', 'Moussa Traoré'])->call('commander')
         ->assertRedirect();
 
     $c = CommandeBillet::firstOrFail();
@@ -67,8 +68,13 @@ test('billetterie : commande, paiement Wave, billets émis seulement après vali
     payer($this, $p, 'T_BILLET001');
 
     expect($c->fresh()->statut)->toBe('payee')->and(Ticket::count())->toBe(2);
-    $t = Ticket::first();
+    // Un billet, un nom et un QR code par personne
+    expect(Ticket::orderBy('id')->pluck('titulaire')->all())->toBe(['Awa Koné', 'Moussa Traoré'])
+        ->and(Ticket::pluck('code')->unique()->count())->toBe(2);
+    $t = Ticket::orderBy('id')->first();
     expect($t->titulaire)->toBe('Awa Koné')->and(strlen($t->code))->toBe(40);
+    // L'acheteur reçoit ses billets par e-mail, un QR code par billet
+    \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BilletsEmis::class, fn ($m) => $m->hasTo($this->client->email) && count($m->attachments()) === 2);
 
     // Le titulaire voit son billet (QR) ; un autre compte non
     $this->actingAs($this->client)->get(route('billets.show', $t))->assertOk()->assertSee($t->lienControle(), false);
@@ -77,7 +83,7 @@ test('billetterie : commande, paiement Wave, billets émis seulement après vali
 
 test('quota : impossible de commander plus de places qu’il n’en reste', function () {
     Livewire::actingAs($this->client)->test(Offre::class, ['offre' => $this->offre])
-        ->set('quantite', 4)->set('titulaire', 'Awa Koné')->call('commander')
+        ->set('quantite', 4)->set('titulaires', ['Awa Koné', 'Ali Bamba', 'Eric Yao', 'Sali Koné'])->call('commander')
         ->assertHasErrors('quantite');
     expect(CommandeBillet::count())->toBe(0);
 });
@@ -85,7 +91,7 @@ test('quota : impossible de commander plus de places qu’il n’en reste', func
 test('entrée gratuite : billets émis tout de suite, sans paiement', function () {
     $gratuit = OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Pelouse', 'prix' => 0]);
     Livewire::actingAs($this->client)->test(Offre::class, ['offre' => $gratuit])
-        ->set('quantite', 1)->set('titulaire', 'Yao Kouassi')->call('commander')->assertRedirect(route('compte'));
+        ->set('quantite', 1)->set('titulaires', ['Yao Kouassi'])->call('commander')->assertRedirect(route('compte'));
 
     expect(Paiement::count())->toBe(0)->and(Ticket::count())->toBe(1);
 });

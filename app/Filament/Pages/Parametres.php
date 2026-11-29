@@ -78,6 +78,7 @@ class Parametres extends Page
                     Toggle::make('push_auto_actualites')->label('Article publié'),
                     Toggle::make('push_auto_matchs')->label('Coup d’envoi et score final'),
                     Toggle::make('push_auto_tournois')->label('Inscriptions ouvertes'),
+                    Toggle::make('push_auto_suivi')->label('Buts et cartons (personnes qui suivent le tournoi)'),
                 ]),
             Section::make('E-mails')->icon(Heroicon::OutlinedEnvelope)
                 ->description('Réglé dans le fichier .env du serveur (la clé Brevo n’apparaît jamais ici). Bouton « Envoyer un e-mail d’essai » en haut de la page.')

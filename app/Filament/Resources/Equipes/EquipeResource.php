@@ -60,7 +60,7 @@ class EquipeResource extends Resource
                 TextInput::make('nom')->required()->maxLength(120)->columnSpanFull(),
                 Select::make('tournoi_id')->label('Tournoi')->relationship('tournoi', 'nom')->required()->preload()->searchable()
                     ->default(fn () => TournoiCourant::id())->live(),
-                Select::make('ville_id')->label('Ville ou village')->relationship('ville', 'nom')->required()->preload()->searchable(),
+                \App\Filament\Support\ChampVille::make()->required(),
                 Select::make('president_id')->label('Président (compte)')->relationship('userPresident', 'name')->searchable()->preload()
                     ->helperText('Le compte qui gère l’équipe sur le site (facultatif).'),
                 Select::make('poule_id')->label('Poule')->relationship('poule', 'nom', fn (Builder $query, $get) => $query->where('tournoi_id', $get('tournoi_id')))
@@ -128,6 +128,9 @@ class EquipeResource extends Resource
                 Action::make('attente')->label('Remettre à valider')->icon(Heroicon::OutlinedClock)
                     ->visible(fn (Equipe $e) => $e->statut !== StatutEquipe::EnAttente)
                     ->action(fn (Equipe $e) => $e->update(['statut' => StatutEquipe::EnAttente])),
+                Action::make('telechargerLogo')->label('Télécharger le logo')->icon(Heroicon::OutlinedArrowDownTray)
+                    ->visible(fn (Equipe $e) => $e->logo && \Illuminate\Support\Facades\Storage::disk('public')->exists($e->logo))
+                    ->action(fn (Equipe $e) => \Illuminate\Support\Facades\Storage::disk('public')->download($e->logo, static::nomFichierLogo($e))),
                 ViewAction::make()->label('Fiche et joueurs')->url(fn (Equipe $e) => static::getUrl('view', ['record' => $e])),
                 EditAction::make()->label('Modifier')->url(fn (Equipe $e) => static::getUrl('edit', ['record' => $e])),
                 DeleteAction::make()->label('Supprimer')
@@ -150,11 +153,52 @@ class EquipeResource extends Resource
             ->recordUrl(fn (Equipe $e) => static::getUrl('view', ['record' => $e]))
             ->recordActions(static::actionsDecision())
             ->toolbarActions([
+                BulkAction::make('logosLot')->label('Télécharger les logos')->icon(Heroicon::OutlinedArrowDownTray)
+                    ->action(fn (Collection $records) => static::telechargerLogos($records))->deselectRecordsAfterCompletion(),
                 BulkAction::make('inscrireLot')->label('Inscrire la sélection')->icon(Heroicon::OutlinedCheckBadge)->requiresConfirmation()
                     ->action(fn (Collection $records) => $records->each->update(['statut' => StatutEquipe::Approuve]))->deselectRecordsAfterCompletion(),
             ])
             ->emptyStateHeading('Aucune équipe')
             ->emptyStateDescription('Les équipes s’inscrivent en ligne quand le tournoi a ses inscriptions ouvertes, ou vous pouvez les inscrire ici.');
+    }
+
+    public static function nomFichierLogo(Equipe $e): string
+    {
+        return 'logo-'.\Illuminate\Support\Str::slug($e->nom).'.'.strtolower(pathinfo($e->logo, PATHINFO_EXTENSION) ?: 'png');
+    }
+
+    /** Logos des équipes cochées, réunis dans un fichier .zip (ou le logo seul s'il n'y en a qu'un). */
+    public static function telechargerLogos(Collection $equipes)
+    {
+        $disque = \Illuminate\Support\Facades\Storage::disk('public');
+        $avecLogo = $equipes->filter(fn (Equipe $e) => $e->logo && $disque->exists($e->logo));
+        if ($avecLogo->isEmpty()) {
+            Notification::make()->warning()->title('Aucune des équipes cochées n’a de logo.')->send();
+
+            return null;
+        }
+        if ($avecLogo->count() === 1) {
+            $e = $avecLogo->first();
+
+            return $disque->download($e->logo, static::nomFichierLogo($e));
+        }
+        if (! class_exists(\ZipArchive::class)) {
+            Notification::make()->danger()->title('L’extension PHP « zip » est désactivée : téléchargez les logos un par un.')->send();
+
+            return null;
+        }
+        $chemin = tempnam(sys_get_temp_dir(), 'logos').'.zip';
+        $zip = new \ZipArchive;
+        $zip->open($chemin, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $noms = [];
+        foreach ($avecLogo as $e) {
+            $nom = static::nomFichierLogo($e);
+            $noms[$nom] = ($noms[$nom] ?? 0) + 1;
+            $zip->addFile($disque->path($e->logo), $noms[$nom] > 1 ? pathinfo($nom, PATHINFO_FILENAME).'-'.$noms[$nom].'.'.pathinfo($nom, PATHINFO_EXTENSION) : $nom);
+        }
+        $zip->close();
+
+        return response()->download($chemin, 'logos-equipes-'.now()->format('Y-m-d').'.zip')->deleteFileAfterSend();
     }
 
     public static function getRelations(): array

@@ -16,6 +16,7 @@ class NotificationPush extends Model
         'tous' => 'Tous les abonnés',
         'theme' => 'Abonnés à un sujet',
         'utilisateur' => 'Un compte',
+        'tournoi' => 'Qui suit un tournoi',
         'abonnement' => 'Un navigateur',
     ];
 
@@ -36,7 +37,7 @@ class NotificationPush extends Model
     ];
 
     protected $fillable = [
-        'titre', 'corps', 'url', 'image', 'cible', 'theme', 'cible_user_id', 'cible_abonnement_id',
+        'titre', 'corps', 'url', 'image', 'cible', 'theme', 'cible_user_id', 'cible_abonnement_id', 'cible_tournoi_id',
         'declencheur', 'source_type', 'source_id', 'envoye_par',
     ];
 
@@ -69,6 +70,10 @@ class NotificationPush extends Model
             'theme' => AbonnementPush::query()->surTheme((string) $this->theme),
             'utilisateur' => AbonnementPush::where('user_id', $this->cible_user_id),
             'abonnement' => AbonnementPush::whereKey($this->cible_abonnement_id),
+            // Personnes qui suivent le tournoi, plus les abonnés du sujet s'il y en a un (ex. « matchs »).
+            'tournoi' => AbonnementPush::query()->where(fn ($q) => $q
+                ->whereHas('tournoisSuivis', fn ($t) => $t->whereKey($this->cible_tournoi_id))
+                ->when($this->theme, fn ($q) => $q->orWhereJsonContains('themes', $this->theme))),
             default => AbonnementPush::query(),
         };
     }
@@ -79,6 +84,7 @@ class NotificationPush extends Model
             'theme' => 'Sujet : '.(AbonnementPush::THEMES[$this->theme] ?? $this->theme),
             'utilisateur' => 'Compte : '.($this->cibleUser?->name ?? 'supprimé'),
             'abonnement' => 'Navigateur n° '.$this->cible_abonnement_id,
+            'tournoi' => 'Suivi du tournoi'.($this->theme ? ' et sujet « '.(AbonnementPush::THEMES[$this->theme] ?? $this->theme).' »' : ''),
             default => 'Tous les abonnés',
         };
     }

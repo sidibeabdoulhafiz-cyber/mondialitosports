@@ -76,7 +76,8 @@ test('achat : offertes d’abord, puis paiement Wave, licences créées à la va
     // Justificatif puis validation par l'administration
     Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
         ->set('transaction_id', 'T_LIC123456')->set('montant_declare', '4000')
-        ->set('capture', UploadedFile::fake()->image('recu.png'))->call('envoyer')->assertHasNoErrors();
+        ->set('telephone', '0707070707')->set('paye_at', now()->format('Y-m-d\TH:i'))
+        ->set('capture', UploadedFile::fake()->image('recu.png', 400, 800))->call('envoyer')->assertHasNoErrors();
     $admin = User::where('role', 'admin')->first();
     Livewire::actingAs($admin)->test(ViewPaiement::class, ['record' => $p->reference])->callAction('valider');
 

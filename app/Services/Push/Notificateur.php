@@ -37,7 +37,7 @@ class Notificateur
     }
 
     /** Notification automatique liée à un article, un match ou un tournoi : une seule fois par événement. */
-    public function automatique(string $declencheur, Model $source, string $theme, string $titre, string $corps, ?string $url, ?string $image = null): ?NotificationPush
+    public function automatique(string $declencheur, Model $source, ?string $theme, string $titre, string $corps, ?string $url, ?string $image = null, ?int $tournoiId = null): ?NotificationPush
     {
         $deja = NotificationPush::where('declencheur', $declencheur)
             ->where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())->exists();
@@ -47,7 +47,7 @@ class Notificateur
 
         return $this->programmer([
             'titre' => $titre, 'corps' => $corps, 'url' => $url, 'image' => $image,
-            'cible' => 'theme', 'theme' => $theme, 'declencheur' => $declencheur,
+            'cible' => $tournoiId ? 'tournoi' : 'theme', 'theme' => $theme, 'cible_tournoi_id' => $tournoiId, 'declencheur' => $declencheur,
             'source_type' => $source->getMorphClass(), 'source_id' => $source->getKey(),
         ]);
     }

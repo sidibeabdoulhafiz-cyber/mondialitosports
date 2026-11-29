@@ -144,8 +144,9 @@ function alertesPush(themesParDefaut = []) {
             this.occupe = true; this.message = '';
             try {
                 if (this.abonnement) {
-                    await appeler('DELETE', '/notifications/abonnement', { endpoint: this.abonnement.endpoint });
-                    await this.abonnement.unsubscribe();
+                    const r = await appeler('DELETE', '/notifications/abonnement', { endpoint: this.abonnement.endpoint });
+                    const d = await r.json().catch(() => ({}));
+                    if (!d.garde) await this.abonnement.unsubscribe();   // gardé s'il suit encore un tournoi
                 }
                 this.abonnement = null;
                 this.etat = 'inactif';
@@ -162,3 +163,225 @@ function alertesPush(themesParDefaut = []) {
 window.alertesPush = alertesPush;
 const enregistrerAlpine = () => window.Alpine.data('alertesPush', alertesPush);
 if (window.Alpine) enregistrerAlpine(); else document.addEventListener('alpine:init', enregistrerAlpine);
+
+/**
+ * Bouton « Retour » (<x-ms.retour>) : on garde l'adresse de la page précédente du site pendant la visite
+ * (y compris avec la navigation Livewire, où document.referrer ne change pas).
+ */
+// Pages jamais proposées comme « précédente » : back-office, connexion, inscription, vérification.
+const horsRetour = /^\/(admin|login|register|logout|forgot-password|reset-password|email|verify-email|two-factor|confirm-password|livewire)(\/|$)/;
+
+const memoriserPage = () => {
+    try {
+        if (horsRetour.test(location.pathname)) return;
+        const actuelle = location.href;
+        const derniere = sessionStorage.getItem('ms-actuelle');
+        if (derniere && derniere !== actuelle) sessionStorage.setItem('ms-precedente', derniere);
+        sessionStorage.setItem('ms-actuelle', actuelle);
+    } catch (e) { /* stockage indisponible : on utilisera la page de secours */ }
+};
+document.addEventListener('DOMContentLoaded', memoriserPage);
+document.addEventListener('livewire:navigated', memoriserPage);
+
+window.msRetour = (secours) => {
+    let precedente = null;
+    try { precedente = sessionStorage.getItem('ms-precedente'); } catch (e) { /* rien */ }
+    const valide = precedente && precedente.startsWith(location.origin) && precedente !== location.href
+        && !horsRetour.test(new URL(precedente).pathname);
+    const cible = valide ? precedente : secours;
+    if (window.Livewire?.navigate) window.Livewire.navigate(cible); else location.href = cible;
+};
+
+/**
+ * Lecture de la capture du reçu Wave sur la page de paiement : dès que l'image est choisie, son texte est lu
+ * dans le navigateur, puis le serveur remplit et grise les champs trouvés.
+ */
+const lectureRecu = (montantAttendu) => ({
+    etat: 'vide',      // vide | lecture | lu | partiel | echec
+    progres: 0,
+    apercu: null,
+
+    async choisir(evenement) {
+        const fichier = evenement.target.files?.[0];
+        if (!fichier) return;
+        if (this.apercu) URL.revokeObjectURL(this.apercu);
+        this.apercu = URL.createObjectURL(fichier);
+        this.etat = 'lecture';
+        this.progres = 0;
+        await this.$wire.debutLecture();
+        try {
+            const { lireImage, analyserTexte } = await import('./recu-wave.js');
+            const texte = await lireImage(fichier, (p) => { this.progres = p; });
+            const r = analyserTexte(texte, montantAttendu);
+            await this.$wire.appliquerLecture({ ...r, texte });
+            const trouves = ['transaction_id', 'paye_at', 'telephone', 'montant'].filter((c) => r[c]).length;
+            this.etat = trouves === 4 ? 'lu' : (trouves ? 'partiel' : 'echec');
+        } catch (e) {
+            this.etat = 'echec';
+        }
+    },
+});
+const enregistrerLecture = () => window.Alpine.data('lectureRecu', lectureRecu);
+if (window.Alpine) enregistrerLecture(); else document.addEventListener('alpine:init', enregistrerLecture);
+
+/**
+ * Scanner de QR codes (page Contrôle) : caméra arrière, lecture par BarcodeDetector quand le navigateur l'a
+ * (Chrome Android), sinon par jsQR (Safari iPhone, Firefox). Le texte lu est envoyé au composant Livewire.
+ */
+const scanneurQr = () => ({
+    actif: false,
+    erreur: '',
+    flux: null,
+    detecteur: null,
+    lireJsQr: null,
+    canvas: null,
+    dernier: '',
+    tempo: 0,
+
+    async demarrer() {
+        this.erreur = '';
+        if (!navigator.mediaDevices?.getUserMedia) {
+            this.erreur = window.isSecureContext
+                ? 'Ce navigateur ne donne pas accès à la caméra. Essayez Safari (iPhone) ou Chrome (Android).'
+                : 'La caméra ne fonctionne que sur une adresse sécurisée (https).';
+            return;
+        }
+        try {
+            this.flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+        } catch (e) {
+            this.erreur = e?.name === 'NotAllowedError'
+                ? 'Accès à la caméra refusé. Autorisez la caméra pour ce site (réglages du navigateur), puis réessayez.'
+                : 'Impossible d’ouvrir la caméra. Fermez les autres applications qui l’utilisent, puis réessayez.';
+            return;
+        }
+        if ('BarcodeDetector' in window) {
+            try {
+                const formats = await window.BarcodeDetector.getSupportedFormats?.();
+                if (!formats || formats.includes('qr_code')) this.detecteur = new window.BarcodeDetector({ formats: ['qr_code'] });
+            } catch (e) { this.detecteur = null; }
+        }
+        if (!this.detecteur) this.lireJsQr ??= (await import('jsqr')).default;
+        const video = this.$refs.video;
+        video.setAttribute('playsinline', '');      // obligatoire sur iPhone, sinon la vidéo passe en plein écran
+        video.srcObject = this.flux;
+        this.actif = true;
+        try { await video.play(); } catch (e) { /* lecture relancée par l'image suivante */ }
+        this.boucle();
+    },
+
+    arreter() {
+        this.actif = false;
+        cancelAnimationFrame(this.tempo);
+        this.flux?.getTracks().forEach((t) => t.stop());
+        this.flux = null;
+    },
+
+    relancer() {
+        this.dernier = '';
+        if (!this.actif) this.demarrer();
+    },
+
+    async boucle() {
+        if (!this.actif) return;
+        const video = this.$refs.video;
+        if (video.readyState >= 2 && video.videoWidth) {
+            let texte = null;
+            try {
+                if (this.detecteur) {
+                    const codes = await this.detecteur.detect(video);
+                    texte = codes[0]?.rawValue ?? null;
+                } else {
+                    const echelle = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+                    this.canvas ??= document.createElement('canvas');
+                    this.canvas.width = Math.round(video.videoWidth * echelle);
+                    this.canvas.height = Math.round(video.videoHeight * echelle);
+                    const ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(video, 0, 0, this.canvas.width, this.canvas.height);
+                    const img = ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+                    texte = this.lireJsQr(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
+                }
+            } catch (e) { /* image illisible : on passe à la suivante */ }
+            if (texte && texte !== this.dernier) {
+                this.dernier = texte;
+                navigator.vibrate?.(120);
+                this.arreter();
+                await this.$wire.ouvrir(texte);
+                return;
+            }
+        }
+        this.tempo = requestAnimationFrame(() => this.boucle());
+    },
+
+    destroy() { this.arreter(); },
+});
+const enregistrerScanneur = () => window.Alpine.data('scanneurQr', scanneurQr);
+if (window.Alpine) enregistrerScanneur(); else document.addEventListener('alpine:init', enregistrerScanneur);
+
+/**
+ * Bouton « Suivre ce tournoi » : alertes pour les buts, cartons, coups d'envoi et fins de match de ce tournoi.
+ * Sur iPhone, les alertes ne fonctionnent qu'une fois le site ajouté à l'écran d'accueil (iOS 16.4 ou plus récent).
+ */
+const suiviTournoi = (tournoiId) => ({
+    etat: 'chargement',   // indisponible | ios | bloque | non | oui
+    occupe: false,
+    message: '',
+    aide: false,
+
+    async init() {
+        const cle = document.querySelector('meta[name="ms-push-cle"]')?.content;
+        const pris = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const installe = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+        if (!cle) { this.etat = 'indisponible'; return; }
+        if (!pris) { this.etat = ios && !installe ? 'ios' : 'indisponible'; return; }
+        if (Notification.permission === 'denied') { this.etat = 'bloque'; return; }
+        try {
+            const reg = await navigator.serviceWorker.register('/sw.js');
+            const abonnement = await reg.pushManager.getSubscription();
+            if (!abonnement) { this.etat = 'non'; return; }
+            const r = await appeler('POST', '/notifications/suivi/etat', { endpoint: abonnement.endpoint, tournoi_id: tournoiId });
+            this.etat = (await r.json()).suit ? 'oui' : 'non';
+        } catch (e) {
+            this.etat = 'indisponible';
+        }
+    },
+
+    async basculer() {
+        if (this.etat === 'ios' || this.etat === 'bloque' || this.etat === 'indisponible') { this.aide = !this.aide; return; }
+        this.occupe = true; this.message = '';
+        try {
+            const suivre = this.etat !== 'oui';
+            const reg = await navigator.serviceWorker.ready;
+            let abonnement = await reg.pushManager.getSubscription();
+            if (suivre && !abonnement) {
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') {
+                    this.etat = permission === 'denied' ? 'bloque' : 'non';
+                    this.message = permission === 'denied' ? '' : 'Autorisation non accordée.';
+                    return;
+                }
+                abonnement = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlEnOctets(document.querySelector('meta[name="ms-push-cle"]').content),
+                });
+            }
+            if (!abonnement) { this.etat = 'non'; return; }
+            const j = abonnement.toJSON();
+            const encodages = window.PushManager?.supportedContentEncodings ?? ['aesgcm'];
+            const r = await appeler('POST', '/notifications/suivi', {
+                endpoint: j.endpoint, keys: j.keys, tournoi_id: tournoiId, suivre,
+                encodage: encodages.includes('aes128gcm') ? 'aes128gcm' : 'aesgcm',
+            });
+            if (!r.ok) throw new Error('refus');
+            this.etat = (await r.json()).suit ? 'oui' : 'non';
+            this.message = this.etat === 'oui' ? 'Vous serez alerté à chaque but, carton et fin de match.' : 'Vous ne suivez plus ce tournoi.';
+            setTimeout(() => { this.message = ''; }, 4000);
+        } catch (e) {
+            this.message = 'Action impossible pour le moment. Réessayez.';
+        } finally {
+            this.occupe = false;
+        }
+    },
+});
+const enregistrerSuivi = () => window.Alpine.data('suiviTournoi', suiviTournoi);
+if (window.Alpine) enregistrerSuivi(); else document.addEventListener('alpine:init', enregistrerSuivi);

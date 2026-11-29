@@ -24,7 +24,7 @@ class CreateNotificationPush extends CreateRecord
 
         // « Renvoyer » : on repart d'une notification existante
         if ($depuis = NotificationPush::find(request()->integer('depuis'))) {
-            $this->form->fill($depuis->only(['titre', 'corps', 'url', 'image', 'cible', 'theme', 'cible_user_id', 'cible_abonnement_id']));
+            $this->form->fill($depuis->only(['titre', 'corps', 'url', 'image', 'cible', 'theme', 'cible_user_id', 'cible_abonnement_id', 'cible_tournoi_id']));
         }
         // Envoi individuel depuis la liste des abonnés
         if ($abonnement = request()->integer('abonnement')) {

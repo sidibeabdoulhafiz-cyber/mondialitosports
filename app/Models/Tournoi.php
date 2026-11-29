@@ -14,7 +14,7 @@ class Tournoi extends Model
     use \App\Models\Concerns\NettoieImages;
 
     /** Images effacées du disque quand on les remplace ou supprime l'élément. */
-    protected array $colonnesImages = ['logo', 'photo_couverture'];
+    protected array $colonnesImages = ['logo', 'photo_couverture', 'reglement_pdf'];
 
     protected $fillable = [
         'type_tournoi_id',
@@ -42,6 +42,7 @@ class Tournoi extends Model
         'montant_inscription',
         'licences_gratuites',
         'prix_licence',
+        'reglement_pdf',
         'statut',
     ];
 

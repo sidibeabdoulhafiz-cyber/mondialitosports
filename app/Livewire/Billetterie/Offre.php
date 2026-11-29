@@ -16,13 +16,29 @@ class Offre extends Component
     public OffreBillet $offre;
 
     public int $quantite = 1;
-    public string $titulaire = '';
+
+    /** Un nom par billet : chaque billet a son propre QR code. */
+    public array $titulaires = [''];
 
     public function mount(OffreBillet $offre): void
     {
         abort_unless($offre->est_active, 404);
         $this->offre = $offre->load(['tournoi', 'fixture.equipeDomicile', 'fixture.equipeExterieur']);
-        $this->titulaire = (string) auth()->user()?->name;
+        $this->titulaires = [(string) auth()->user()?->name];
+    }
+
+    /** Ajuste la liste des noms au nombre de billets choisi. */
+    public function updatedQuantite(): void
+    {
+        $this->quantite = max(1, min((int) $this->quantite, (int) $this->offre->max_par_commande));
+        $this->titulaires = array_slice(array_pad($this->titulaires, $this->quantite, ''), 0, $this->quantite);
+    }
+
+    public function changerQuantite(int $delta): void
+    {
+        $max = min($this->offre->max_par_commande, $this->offre->placesRestantes() ?? $this->offre->max_par_commande);
+        $this->quantite = max(1, min($max, $this->quantite + $delta));
+        $this->updatedQuantite();
     }
 
     public function commander(BilletterieService $billetterie)
@@ -37,19 +53,21 @@ class Offre extends Component
             return $this->redirectRoute('verification.notice');
         }
 
+        $this->updatedQuantite();
         $this->validate([
             'quantite' => ['required', 'integer', 'min:1', 'max:'.$this->offre->max_par_commande],
-            'titulaire' => ['required', 'string', 'min:3', 'max:120'],
+            'titulaires' => ['required', 'array', 'size:'.$this->quantite],
+            'titulaires.*' => ['required', 'string', 'min:3', 'max:120'],
         ], [
-            'titulaire.required' => 'Indiquez le nom inscrit sur les billets.',
-            'titulaire.min' => 'Indiquez le nom complet.',
+            'titulaires.*.required' => 'Indiquez le nom de la personne pour ce billet.',
+            'titulaires.*.min' => 'Indiquez le nom complet.',
         ]);
 
         $cle = 'billets:'.$user->id;
         abort_if(RateLimiter::tooManyAttempts($cle, 10), 429);
         RateLimiter::hit($cle, 300);
 
-        $commande = $billetterie->commander($this->offre, $user, $this->quantite, $this->titulaire);
+        $commande = $billetterie->commander($this->offre, $user, $this->quantite, $this->titulaires);
 
         if ($commande->statut === 'payee') {
             session()->flash('succes', 'Vos billets sont prêts. Présentez le QR code à l’entrée.');

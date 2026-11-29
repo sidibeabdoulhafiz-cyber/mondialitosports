@@ -66,8 +66,11 @@ class Licence extends Model
         return max(0, (int) $tournoi->licences_gratuites - $utilisees);
     }
 
-    /** Donne les licences gratuites restantes aux joueurs sans licence (limités à $joueurIds si fourni). */
-    public static function offrirAEquipe(Equipe $equipe, Tournoi $tournoi, ?array $joueurIds = null): int
+    /**
+     * Donne les licences gratuites restantes aux joueurs sans licence (limités à $joueurIds si fourni).
+     * $creees reçoit les licences créées (pour l'e-mail des QR codes).
+     */
+    public static function offrirAEquipe(Equipe $equipe, Tournoi $tournoi, ?array $joueurIds = null, ?\Illuminate\Support\Collection &$creees = null): int
     {
         $restantes = static::gratuitesRestantes($equipe, $tournoi);
         $deja = static::where('tournoi_id', $tournoi->id)->pluck('joueur_id')->all();
@@ -79,8 +82,9 @@ class Licence extends Model
             ->when($restantes !== null, fn ($q) => $q->limit($restantes))
             ->get(['id']);
 
+        $creees = collect();
         foreach ($joueurs as $j) {
-            static::create([
+            $creees[] = static::create([
                 'joueur_id' => $j->id,
                 'equipe_id' => $equipe->id,
                 'tournoi_id' => $tournoi->id,

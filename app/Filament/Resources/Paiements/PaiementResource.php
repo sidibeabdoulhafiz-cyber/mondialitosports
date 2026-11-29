@@ -57,10 +57,28 @@ class PaiementResource extends Resource
                 TextEntry::make('montant_declare')->label('Montant déclaré')->numeric(thousandsSeparator: ' ')->suffix(' F CFA')->placeholder('-')
                     ->color(fn (Paiement $p) => $p->montant_declare !== null && (int) $p->montant_declare !== (int) $p->montant_attendu ? 'danger' : null),
                 TextEntry::make('transaction_id')->label('N° de transaction Wave')->copyable()->placeholder('-')->fontFamily('mono'),
-                TextEntry::make('telephone')->label('Téléphone')->placeholder('-'),
+                TextEntry::make('telephone')->label('Numéro sur le reçu')->placeholder('-'),
+                TextEntry::make('paye_at')->label('Payé le (selon le reçu)')->dateTime('d/m/Y H:i')->placeholder('-'),
+                TextEntry::make('lecture')->label('Lecture de la capture')
+                    ->state(function (Paiement $p) {
+                        $l = $p->lecture_auto;
+                        if (! $l) {
+                            return null;
+                        }
+                        $noms = fn (array $c) => implode(', ', array_map(fn ($k) => mb_strtolower(Paiement::CHAMPS_RECU[$k] ?? $k), $c));
+
+                        return empty($l['manuels'])
+                            ? 'Tout a été lu sur la capture.'
+                            : 'Saisi à la main par le client : '.$noms($l['manuels']).'. À comparer attentivement avec la capture.';
+                    })
+                    ->color(fn (Paiement $p) => ! empty($p->lecture_auto['manuels']) ? 'warning' : 'success')
+                    ->placeholder('-')->columnSpanFull(),
+                TextEntry::make('texte_lu')->label('Texte lu sur la capture')->state(fn (Paiement $p) => $p->lecture_auto['texte'] ?? null)
+                    ->placeholder('-')->columnSpanFull()->extraAttributes(['class' => 'whitespace-pre-line text-xs']),
                 TextEntry::make('user.name')->label('Client')->placeholder('-'),
                 TextEntry::make('user.email')->label('E-mail')->placeholder('-')->copyable(),
                 TextEntry::make('soumis_at')->label('Justificatif envoyé le')->dateTime('d/m/Y H:i')->placeholder('-'),
+                TextEntry::make('soumis_ip')->label('Adresse IP de l’envoi')->placeholder('-'),
                 TextEntry::make('verifie_at')->label('Vérifié le')->dateTime('d/m/Y H:i')->placeholder('-'),
                 TextEntry::make('verificateur.name')->label('Vérifié par')->placeholder('-'),
                 TextEntry::make('motif_refus')->label('Motif du refus')->placeholder('-')->visible(fn (Paiement $p) => filled($p->motif_refus)),

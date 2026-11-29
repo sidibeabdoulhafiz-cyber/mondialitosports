@@ -17,6 +17,16 @@ class Paiement extends Model
         'statut' => StatutPaiement::class,
         'soumis_at' => 'datetime',
         'verifie_at' => 'datetime',
+        'paye_at' => 'datetime',
+        'lecture_auto' => 'array',
+    ];
+
+    /** Infos du reçu que le client peut fournir ; celles lues sur la capture sont verrouillées. */
+    public const CHAMPS_RECU = [
+        'transaction_id' => 'Numéro de transaction',
+        'paye_at' => 'Date et heure du paiement',
+        'telephone' => 'Numéro sur le reçu',
+        'montant' => 'Montant',
     ];
 
     public const OBJETS = ['inscription' => 'Inscription', 'ticket' => 'Billetterie', 'vote' => 'Vote', 'licence' => 'Licences'];
@@ -54,6 +64,20 @@ class Paiement extends Model
     public function peutRecevoirJustificatif(): bool
     {
         return in_array($this->statut, [StatutPaiement::EnAttente, StatutPaiement::Refuse], true);
+    }
+
+    /** Page d'où vient le client, pour le bouton « Retour » de la page de paiement. */
+    public function pagePrecedente(): string
+    {
+        $p = $this->payable;
+
+        return match (true) {
+            $p instanceof CommandeBillet && $p->offre => route('billetterie.offre', $p->offre),
+            $p instanceof Equipe && $p->tournoi => route('tournois.inscription', $p->tournoi),
+            $p instanceof CommandeLicence && $p->tournoi => route('tournois.licences', $p->tournoi),
+            $p instanceof VoteParticipation && $p->vote => route('votes.show', $p->vote),
+            default => route('compte'),
+        };
     }
 
     public function montantFormate(?int $m = null): string

@@ -1,0 +1,15 @@
+{
+    "name": "Mondialito Sports",
+    "short_name": "Mondialito",
+    "description": "Le média qui fait vivre le sport : tournois, résultats en direct, billetterie.",
+    "lang": "fr",
+    "start_url": "/?source=app",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#000A67",
+    "theme_color": "#000A67",
+    "icons": [
+        { "src": "/images/icone-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+        { "src": "/images/icone-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    ]
+}
