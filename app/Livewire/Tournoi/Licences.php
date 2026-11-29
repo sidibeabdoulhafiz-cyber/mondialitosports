@@ -71,12 +71,24 @@ class Licences extends Component
     public function obtenir(PaiementService $paiements)
     {
         $equipe = $this->monEquipe();
-        abort_unless($equipe && $equipe->statut?->value === 'approuve', 403);
+        abort_unless($equipe && $equipe->statut?->value === 'approuve' && auth()->user()->peutGererEquipe(), 403);
 
         $eligibles = $this->joueursDe($equipe)->where('etat', 'aucune')->pluck('id')->all();
         $choix = array_values(array_intersect(array_map('intval', $this->choix), $eligibles));
         if (! $choix) {
             $this->addError('choix', 'Cochez au moins un joueur sans licence.');
+
+            return null;
+        }
+
+        // Plafond de licences payantes fixé par le tournoi : contrôlé avant toute attribution
+        $gratuites = Licence::gratuitesRestantes($equipe, $this->tournoi);
+        $nbPayantes = $gratuites === null ? 0 : max(0, count($choix) - $gratuites);
+        $payantesRestantes = Licence::payantesRestantes($equipe, $this->tournoi);
+        if ($nbPayantes > 0 && (int) $this->tournoi->prix_licence > 0 && $payantesRestantes !== null && $nbPayantes > $payantesRestantes) {
+            $this->addError('choix', $payantesRestantes > 0
+                ? 'Le tournoi autorise encore '.$payantesRestantes.' licence'.($payantesRestantes > 1 ? 's payantes' : ' payante').' pour votre équipe : cochez moins de joueurs.'
+                : 'Le maximum de licences payantes autorisé pour votre équipe est atteint.');
 
             return null;
         }
@@ -129,6 +141,7 @@ class Licences extends Component
             'equipe' => $equipe,
             'joueurs' => $joueurs,
             'gratuites' => $equipe ? Licence::gratuitesRestantes($equipe, $this->tournoi) : null,
+            'payantes' => $equipe ? Licence::payantesRestantes($equipe, $this->tournoi) : null,
             'toutes' => $estAdmin
                 ? Licence::with(['joueur', 'equipe'])->where('tournoi_id', $this->tournoi->id)->get()
                     ->sortBy(fn ($l) => [$l->equipe?->nom, $l->joueur?->nom])->groupBy(fn ($l) => $l->equipe?->nom ?? '-')

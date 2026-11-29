@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,6 +37,24 @@ class UtilisateurResource extends Resource
 
     protected static ?string $modelLabel = 'utilisateur';
 
+    /** Pastille du menu : demandes de présidence à traiter. */
+    public static function getNavigationBadge(): ?string
+    {
+        $n = User::where('demande_president', true)->whereNotIn('role', [RoleUser::Admin->value, RoleUser::President->value])->count();
+
+        return $n > 0 ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Demandes de présidence à traiter';
+    }
+
     public static function canCreate(): bool
     {
         return false;
@@ -51,11 +70,31 @@ class UtilisateurResource extends Resource
                 TextColumn::make('telephone')->label('Téléphone')->placeholder('-')->searchable(),
                 TextColumn::make('equipe.nom')->label('Équipe')->placeholder('-')->toggleable(),
                 TextColumn::make('role')->label('Rôle')->badge(),
+                TextColumn::make('demande')->label('Demande')->badge()->color('warning')
+                    ->state(fn (User $u) => $u->demandePresidenceEnCours() ? 'Président demandé' : null)->placeholder('-'),
                 IconColumn::make('email_verified_at')->label('E-mail vérifié')->boolean()->state(fn (User $u) => (bool) $u->email_verified_at),
                 TextColumn::make('created_at')->label('Inscrit le')->date('d/m/Y')->sortable(),
             ])
-            ->filters([SelectFilter::make('role')->label('Rôle')->options(RoleUser::class)])
+            ->filters([
+                SelectFilter::make('role')->label('Rôle')->options(RoleUser::class),
+                Filter::make('demande')->label('Demandes de présidence')
+                    ->query(fn (Builder $q) => $q->where('demande_president', true)->whereNotIn('role', [RoleUser::Admin->value, RoleUser::President->value])),
+            ])
             ->recordActions([
+                Action::make('accepterPresident')->label('Accepter comme président')->icon(Heroicon::OutlinedCheckCircle)->color('success')
+                    ->visible(fn (User $u) => $u->demandePresidenceEnCours())
+                    ->requiresConfirmation()->modalDescription('Ce compte pourra inscrire une équipe, gérer ses joueurs et acheter des licences.')
+                    ->action(function (User $u) {
+                        $u->forceFill(['role' => RoleUser::President, 'demande_president' => false])->save();
+                        Notification::make()->success()->title($u->name.' est maintenant président d’équipe.')->send();
+                    }),
+                Action::make('refuserPresident')->label('Refuser la demande')->icon(Heroicon::OutlinedXCircle)->color('danger')
+                    ->visible(fn (User $u) => $u->demandePresidenceEnCours())
+                    ->requiresConfirmation()->modalDescription('Le compte reste spectateur. La personne pourra refaire une demande depuis son espace.')
+                    ->action(function (User $u) {
+                        $u->forceFill(['demande_president' => false])->save();
+                        Notification::make()->success()->title('Demande refusée.')->send();
+                    }),
                 Action::make('role')->label('Changer le rôle')->icon(Heroicon::OutlinedKey)->color('gray')
                     ->visible(fn (User $u) => $u->id !== auth()->id())
                     ->fillForm(fn (User $u) => ['role' => $u->role])
@@ -68,7 +107,7 @@ class UtilisateurResource extends Resource
 
                             return;
                         }
-                        $u->forceFill(['role' => $nouveau])->save();
+                        $u->forceFill(['role' => $nouveau, 'demande_president' => false])->save();
                         Notification::make()->success()->title($u->name.' : '.$nouveau->label().'.')->send();
                     }),
             ]);

@@ -108,6 +108,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mon-espace/billets', \App\Livewire\Compte\Billets::class)->name('compte.billets');
     Route::get('/mon-espace/paiements', \App\Livewire\Compte\Paiements::class)->name('compte.paiements');
     Route::get('/mon-espace/equipes', \App\Livewire\Compte\Equipes::class)->name('compte.equipes');
+    Route::get('/mon-espace/equipes/{equipe}/effectif', \App\Livewire\Compte\Effectif::class)->whereNumber('equipe')->name('compte.effectif');
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
     Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
 

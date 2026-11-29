@@ -12,7 +12,7 @@ use Livewire\Component;
 
 /** Équipes que je préside et licences de mes joueurs : recherche (joueur, numéro), licences cachées. */
 #[Layout('layouts.espace')]
-#[Title('Équipes et licences | Mondialito Sports')]
+#[Title('Mon équipe et licences | Mondialito Sports')]
 class Equipes extends Component
 {
     use ListeMasquable;
@@ -27,6 +27,14 @@ class Equipes extends Component
     protected function appartient(int $id): bool
     {
         return Licence::whereKey($id)->whereIn('equipe_id', $this->mesEquipes()->select('id'))->exists();
+    }
+
+    public function mount(): void
+    {
+        // Réservé aux présidents validés et aux administrateurs ; un spectateur fait d'abord sa demande depuis l'accueil de son espace
+        if (! auth()->user()->peutGererEquipe()) {
+            $this->redirectRoute('compte', navigate: true);
+        }
     }
 
     public function render()

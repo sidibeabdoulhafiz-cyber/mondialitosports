@@ -1,5 +1,5 @@
 <div>
-    <x-espace.entete titre="Équipes et licences" sous-titre="Les équipes que vous présidez et les licences de vos joueurs." />
+    <x-espace.entete titre="Mon équipe et licences" sous-titre="Vos joueurs, leurs licences et l’inscription de votre équipe." />
 
     {{-- Équipes --}}
     <section aria-labelledby="t-equipes" class="space-y-3">
@@ -13,7 +13,7 @@
                         <p class="truncate text-lg font-bold">{{ $e->nom }}</p>
                         <p class="truncate text-sm text-ms-gris">{{ $e->tournoi?->nom }}</p>
                     </div>
-                    <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold {{ ['approuve' => 'bg-green-100 text-green-800', 'en_attente' => 'bg-ms-jaune/60 text-ms-navy', 'rejete' => 'bg-red-100 text-red-800'][$e->statut?->value] ?? '' }}">{{ $e->statut_label }}</span>
+                    <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold {{ ['approuve' => 'bg-green-100 text-green-800', 'en_attente' => 'bg-ms-jaune/60 text-ms-navy', 'rejete' => 'bg-red-100 text-red-800', 'disqualifiee' => 'bg-gray-200 text-gray-700'][$e->statut?->value] ?? '' }}">{{ $e->statut_label }}</span>
                 </div>
                 @if ($e->statut?->value === 'approuve')
                     @php $pct = $e->joueurs_count ? round($e->licences_count / $e->joueurs_count * 100) : 0; @endphp
@@ -23,6 +23,9 @@
                     </div>
                 @endif
                 <div class="mt-4 flex flex-wrap gap-2">
+                    @if (in_array($e->statut?->value, ['approuve', 'en_attente'], true))
+                        <a href="{{ route('compte.effectif', $e) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-bleu px-4 text-sm font-bold text-white hover:bg-ms-navy">Gérer mes joueurs ({{ $e->joueurs_count }})</a>
+                    @endif
                     @if ($e->statut?->value === 'approuve' && $e->tournoi)
                         <a href="{{ route('tournois.licences', $e->tournoi) }}" wire:navigate class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu">Gérer les licences</a>
                     @endif

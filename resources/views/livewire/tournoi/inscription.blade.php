@@ -20,6 +20,18 @@
                 <a href="{{ route('compte') }}" wire:navigate class="ms-lien mt-5 inline-block">Voir mon espace</a>
             @endif
         </div>
+    @elseif (! auth()->user()->peutGererEquipe())
+        <div class="ms-carte mt-6 p-6">
+            <p class="text-lg font-bold">Réservé aux présidents d’équipe</p>
+            @if (auth()->user()->demandePresidenceEnCours())
+                <p class="mt-2 text-ms-gris">Votre demande est en cours d’examen : Mondialito Sports vous confirmera dès qu’elle est acceptée. Vous pourrez alors inscrire votre équipe.</p>
+            @else
+                <p class="mt-2 text-ms-gris">Seul le président d’une équipe peut l’inscrire. Faites la demande depuis votre espace : l’organisation la valide, puis vous pourrez inscrire votre équipe.</p>
+            @endif
+            <a href="{{ route('compte') }}" wire:navigate class="ms-focus mt-5 inline-flex rounded-full bg-ms-bleu px-5 py-2.5 font-semibold text-white hover:bg-ms-navy">
+                {{ auth()->user()->demandePresidenceEnCours() ? 'Voir ma demande' : 'Devenir président d’équipe' }}
+            </a>
+        </div>
     @elseif ($tournoi->statut?->value !== 'ouvert')
         <div class="ms-carte mt-6 px-6 py-10 text-center text-ms-gris">Les inscriptions ne sont pas ouvertes pour ce tournoi.</div>
     @elseif ($places === 0)

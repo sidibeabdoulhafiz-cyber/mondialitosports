@@ -108,6 +108,10 @@ class TournoiResource extends Resource
                             ->helperText('Données gratuitement à chaque équipe inscrite.'),
                         TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)
                             ->helperText('Au-delà des licences offertes, le président paie avec Wave depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
+                        TextInput::make('licences_supplementaires_max')->label('Licences payantes au maximum par équipe')->numeric()->minValue(0)->maxValue(500)->nullable()
+                            ->helperText('Nombre de licences supplémentaires que chaque équipe peut acheter après les licences offertes. Vide = pas de plafond.'),
+                        TextInput::make('max_joueurs_equipe')->label('Joueurs au maximum par équipe')->numeric()->minValue(1)->maxValue(500)->nullable()
+                            ->helperText('Plafond de joueurs dans l’effectif (offerts et payants confondus). Vide = pas de plafond.'),
                     ]),
                     \Filament\Forms\Components\FileUpload::make('reglement_pdf')->label('Règlement du tournoi (PDF)')
                         ->acceptedFileTypes(['application/pdf'])->maxSize(10240)

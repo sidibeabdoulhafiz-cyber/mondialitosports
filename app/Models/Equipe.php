@@ -35,6 +35,7 @@ class Equipe extends Model implements \App\Contracts\Payable
             StatutEquipe::EnAttente => 'En attente',
             StatutEquipe::Approuve    => 'Equipe approuvée',
             StatutEquipe::Rejete   => 'Equipe rejetée',
+            StatutEquipe::Disqualifiee => 'Équipe disqualifiée',
         };
     }
 
@@ -54,6 +55,24 @@ class Equipe extends Model implements \App\Contracts\Payable
     public function joueurs()
     {
         return $this->hasMany(Joueur::class);
+    }
+
+    /**
+     * L'équipe est « encore en lice » : inscrite ou en attente, ni disqualifiée ni refusée,
+     * et pas éliminée (non qualifiée une fois les qualifiés connus, ou battue en phase finale).
+     */
+    public function estEnLice(): bool
+    {
+        if (! in_array($this->statut, [StatutEquipe::Approuve, StatutEquipe::EnAttente], true)) {
+            return false;
+        }
+        if (Qualification::where('tournoi_id', $this->tournoi_id)->exists()
+            && ! Qualification::where('tournoi_id', $this->tournoi_id)->where('equipe_id', $this->id)->exists()) {
+            return false;
+        }
+
+        return ! Croisement::where('tournoi_id', $this->tournoi_id)->whereNotNull('gagnant_id')->where('gagnant_id', '!=', $this->id)
+            ->where(fn ($q) => $q->where('equipe1_id', $this->id)->orWhere('equipe2_id', $this->id))->exists();
     }
 
     public function userPresident()
@@ -163,6 +182,7 @@ class Equipe extends Model implements \App\Contracts\Payable
         return match (true) {
             $e->statut === StatutEquipe::Approuve => 'L’équipe est déjà inscrite : contactez Mondialito Sports pour la retirer.',
             $e->statut === StatutEquipe::Rejete => 'Cette inscription a déjà été refusée.',
+            $e->statut === StatutEquipe::Disqualifiee => 'Cette équipe a été disqualifiée.',
             $e->poule_id !== null => 'L’équipe est déjà placée dans une poule.',
             $e->fixturesDomicile()->exists() || $e->fixturesExterieur()->exists() => 'L’équipe a déjà des matchs au calendrier.',
             $e->licences()->exists() => 'Des licences ont déjà été délivrées à cette équipe.',

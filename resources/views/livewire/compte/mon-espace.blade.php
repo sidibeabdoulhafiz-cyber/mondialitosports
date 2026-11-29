@@ -3,6 +3,7 @@
     <div>
         <p class="text-ms-gris">Bonjour {{ \Illuminate\Support\Str::of($u->name)->before(' ') }},</p>
         <h1 class="ms-titre text-[clamp(1.9rem,7vw,2.75rem)] leading-tight">Votre espace Mondialito</h1>
+        <p class="mt-1 text-sm font-semibold text-ms-bleu">{{ $u->libelleRole() }}</p>
     </div>
 
     @if (session('succes'))
@@ -22,6 +23,20 @@
     @if (session('status') === 'verification-link-sent')
         <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">Un nouveau lien de confirmation vient de partir.</p>
     @endif
+
+    {{-- Rôle : devenir président d'équipe --}}
+    @unless ($u->peutGererEquipe())
+        <section class="rounded-3xl bg-white p-5 ring-1 ring-ms-ligne">
+            @if ($u->demandePresidenceEnCours())
+                <p class="font-bold">Demande de présidence en cours</p>
+                <p class="mt-1 text-sm text-ms-gris">Mondialito Sports vérifie votre demande. Une fois acceptée, vous pourrez inscrire votre équipe, gérer vos joueurs et acheter des licences.</p>
+            @else
+                <p class="font-bold">Vous êtes président d’une équipe ?</p>
+                <p class="mt-1 text-sm text-ms-gris">Un compte spectateur achète des billets et vote. Pour inscrire une équipe et gérer ses licences, demandez le rôle de président : l’organisation le valide.</p>
+                <button type="button" wire:click="demanderPresidence" class="ms-focus mt-4 inline-flex min-h-11 items-center rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">Demander à être président d’équipe</button>
+            @endif
+        </section>
+    @endunless
 
     {{-- À faire : achats non réglés --}}
     @if ($aRegler->isNotEmpty())
@@ -59,17 +74,17 @@
         @foreach ([
             [route('compte.billets'), 'Billets valides', $nbBillets],
             [route('compte.paiements'), 'Paiements', $nbPaiements],
-            [route('compte.equipes'), 'Équipes', $nbEquipes],
+            ...($u->peutGererEquipe() ? [[route('compte.equipes'), 'Mon équipe', $nbEquipes]] : [[route('compte.billets'), 'Tous mes billets', null]]),
             [route('profile.edit'), 'Mon profil', null],
         ] as [$lien, $libelle, $n])
             <a href="{{ $lien }}" wire:navigate class="ms-focus flex min-h-24 flex-col justify-between rounded-3xl bg-white p-4 ring-1 ring-ms-ligne transition hover:ring-ms-bleu/40">
                 <span class="text-sm font-semibold text-ms-gris">{{ $libelle }}</span>
-                @if ($n !== null)<span class="ms-score text-3xl">{{ $n }}</span>@else<span class="text-sm font-bold text-ms-bleu">Modifier</span>@endif
+                @if ($n !== null)<span class="ms-score text-3xl">{{ $n }}</span>@else<span class="text-sm font-bold text-ms-bleu">{{ $lien === route('profile.edit') ? 'Modifier' : 'Voir' }}</span>@endif
             </a>
         @endforeach
     </nav>
 
-    @foreach ($ouverts as $t)
+    @foreach ($u->peutGererEquipe() ? $ouverts : [] as $t)
         <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus flex items-center justify-between gap-3 rounded-3xl bg-ms-jaune px-5 py-4 font-bold text-ms-navy hover:brightness-95">
             Inscrire une équipe : {{ $t->nom }}
             <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>

@@ -39,11 +39,17 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         // Le rôle n'est jamais pris dans le formulaire : tout nouveau compte est « spectateur ».
-        return User::create([
+        // La case « Je suis président d'une équipe » ne fait que déposer une demande : l'administration l'accepte ou la refuse.
+        $user = User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'telephone' => $input['telephone'] ?? null,
             'password' => $input['password'],
         ]);
+        if (filter_var($input['je_suis_president'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $user->forceFill(['demande_president' => true])->save();
+        }
+
+        return $user;
     }
 }

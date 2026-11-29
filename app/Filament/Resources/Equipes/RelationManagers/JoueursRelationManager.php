@@ -32,6 +32,6 @@ class JoueursRelationManager extends RelationManager
             ->columns(JoueurResource::colonnes(avecEquipe: false))
             ->defaultSort('dorsard')
             ->headerActions([CreateAction::make()->label('Ajouter un joueur')])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+            ->recordActions([...\App\Filament\Resources\Joueurs\JoueurResource::actionsRetrait(), EditAction::make(), DeleteAction::make()]);
     }
 }

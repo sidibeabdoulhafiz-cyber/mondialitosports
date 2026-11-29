@@ -414,3 +414,19 @@ Tests : **107/107**.
 - Tournoi : en-tête sur l'image de couverture (nom, description, dates, ville, inscription, règlement) ; bandeau court
   sur les autres rubriques ; barre d'une seule ligne sans le nom du tournoi (Site, rubriques, cloche).
 - Tests : 135/135.
+
+## Lot 32 : rôles, effectif du président, plafonds de joueurs et de licences
+- Rôles : case « Je suis président d'une équipe » à l'inscription et bouton « Demander à être président d'équipe »
+  dans Mon espace (users.demande_president). L'admin accepte ou refuse (Utilisateurs : colonne Demande, filtre, pastille).
+  Inscription d'équipe et achat de licences réservés aux présidents validés et aux admins ; un spectateur voit « Réservé aux présidents d'équipe ».
+  Espace selon le rôle : rôle affiché, menu « Mon équipe et licences » seulement pour présidents et admins.
+- Effectif (Compte\Effectif, /mon-espace/equipes/{equipe}/effectif, EffectifService) : le président voit ses joueurs et leurs licences,
+  ajoute et corrige ; « Les règles de l'effectif » en clair. Retrait = demande avec motif ; l'admin accepte ou refuse
+  (Joueurs : colonne, filtre, pastille ; aussi sur la fiche équipe). Joueur avec but ou carton désactivé et licence suspendue, sinon supprimé.
+- Plafonds du tournoi : max_joueurs_equipe (effectif) et licences_supplementaires_max (licences payantes, Licence::payantesRestantes,
+  contrôlé à l'achat et affiché dans Licences).
+- Mercenaires : joueur d'une autre équipe encore en lice refusé (nom et prénom sans accents ni majuscules, date de naissance si connue) ;
+  accepté si son équipe est disqualifiée (nouveau statut « disqualifiée », action admin Disqualifier), refusée ou éliminée.
+- Migration 2026_12_01_090000 : colonnes ci-dessus, fixtures.est_barrage (pour le lot 33), statut d'équipe et choix_derniere_equipe en texte.
+- Tests : 143/143.
+- À suivre : lot 33 (5 systèmes de qualification), lot 34 (schéma du tournoi et tableau vide expliqués).

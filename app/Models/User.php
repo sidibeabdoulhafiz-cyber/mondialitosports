@@ -26,6 +26,7 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
             'role'              => RoleUser::class,
+            'demande_president' => 'boolean',
         ];
     }
 
@@ -65,6 +66,24 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     public function peutControler(): bool
     {
         return $this->estAdmin() || $this->role === RoleUser::Controleur;
+    }
+
+    /** Peut inscrire une équipe, gérer un effectif et acheter des licences : présidents validés et administrateurs. */
+    public function peutGererEquipe(): bool
+    {
+        return $this->estAdmin() || $this->estPresident();
+    }
+
+    /** Le compte a demandé à être président d'équipe et attend la réponse de l'administration. */
+    public function demandePresidenceEnCours(): bool
+    {
+        return (bool) $this->demande_president && ! $this->peutGererEquipe();
+    }
+
+    /** Libellé du rôle affiché dans l'espace. */
+    public function libelleRole(): string
+    {
+        return $this->demandePresidenceEnCours() ? 'Spectateur · demande de présidence en cours' : ($this->role?->label() ?? 'Spectateur');
     }
 
     public function estSpectateur(): bool

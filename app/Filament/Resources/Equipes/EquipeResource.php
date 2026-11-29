@@ -125,6 +125,13 @@ class EquipeResource extends Resource
                         $e->update(['statut' => StatutEquipe::Rejete]);
                         Notification::make()->warning()->title($e->nom.' est refusée.')->send();
                     }),
+                Action::make('disqualifier')->label('Disqualifier')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
+                    ->visible(fn (Equipe $e) => $e->statut === StatutEquipe::Approuve)->requiresConfirmation()
+                    ->modalDescription('L’équipe ne joue plus et son effectif est figé. Ses joueurs peuvent alors être recrutés par une autre équipe (« mercenaires »), selon les règles du tournoi.')
+                    ->action(function (Equipe $e) {
+                        $e->update(['statut' => StatutEquipe::Disqualifiee]);
+                        Notification::make()->warning()->title($e->nom.' est disqualifiée.')->send();
+                    }),
                 Action::make('attente')->label('Remettre à valider')->icon(Heroicon::OutlinedClock)
                     ->visible(fn (Equipe $e) => $e->statut !== StatutEquipe::EnAttente)
                     ->action(fn (Equipe $e) => $e->update(['statut' => StatutEquipe::EnAttente])),

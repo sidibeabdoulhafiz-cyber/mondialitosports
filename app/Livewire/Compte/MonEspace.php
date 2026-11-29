@@ -24,6 +24,16 @@ class MonEspace extends Component
         session()->flash('succes', 'Achat annulé : '.$p->refresh()->libelle().'.');
     }
 
+    /** Le spectateur demande à devenir président d'équipe : l'administration accepte ou refuse. */
+    public function demanderPresidence(): void
+    {
+        $u = auth()->user();
+        if (! $u->peutGererEquipe()) {
+            $u->forceFill(['demande_president' => true])->save();
+            session()->flash('succes', 'Demande envoyée : Mondialito Sports vous confirmera dès qu’elle est acceptée.');
+        }
+    }
+
     public function render()
     {
         $id = auth()->id();

@@ -25,7 +25,7 @@ beforeEach(function () {
         'nom' => 'Coupe de Noël 2026', 'description' => 'Test', 'date_debut' => now()->addDays(20), 'date_fin' => now()->addDays(27),
         'max_equipe' => 8, 'max_equipe_poule' => 4, 'montant_inscription' => 25000, 'statut' => 'ouvert',
     ]);
-    $this->president = User::factory()->create(['telephone' => '0700000001']);
+    $this->president = User::factory()->create(['telephone' => '0700000001', 'role' => 'president']);
 });
 
 function inscrire($test, string $nom = 'Lions de Kokumbo'): Paiement
@@ -128,7 +128,13 @@ test('inscription : tournoi fermé, nom en double, une seule équipe par présid
     Livewire::actingAs($this->president)->test(Inscription::class, ['tournoi' => $this->tournoi])
         ->set('nom', 'Autre équipe')->set('telephone', '0700000001')->set('reglement', true)->call('inscrire')->assertForbidden();
 
-    $autre = User::factory()->create();
+    // Un simple spectateur ne peut pas inscrire d'équipe : il doit d'abord être validé comme président
+    $spectateur = User::factory()->create();
+    Livewire::actingAs($spectateur)->test(Inscription::class, ['tournoi' => $this->tournoi])
+        ->set('nom', 'Les Aigles')->set('telephone', '0700000009')->set('reglement', true)->call('inscrire')->assertForbidden();
+    $this->actingAs($spectateur)->get(route('tournois.inscription', $this->tournoi))->assertOk()->assertSee('Réservé aux présidents d’équipe');
+
+    $autre = User::factory()->create(['role' => 'president']);
     Livewire::actingAs($autre)->test(Inscription::class, ['tournoi' => $this->tournoi])
         ->set('nom', 'Lions de Kokumbo')->set('telephone', '0700000002')->set('reglement', true)->call('inscrire')->assertHasErrors(['nom']);
 

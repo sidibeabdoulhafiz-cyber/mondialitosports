@@ -25,8 +25,20 @@ class Joueur extends Model
         'est_actif',
     ];
 
+    public function scopeActifs($q)
+    {
+        return $q->where(fn ($w) => $w->where('est_actif', true)->orWhereNull('est_actif'));
+    }
+
+    /** Le joueur a déjà marqué ou reçu un carton : on ne le supprime plus, on le désactive. */
+    public function aUnHistorique(): bool
+    {
+        return $this->buts()->exists() || $this->cartons()->exists();
+    }
+
     protected $casts = [
         'date_naissance' => 'datetime',
+        'retrait_demande_at' => 'datetime',
     ];
 
     //relation avec arbitre

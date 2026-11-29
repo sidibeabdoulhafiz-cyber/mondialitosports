@@ -12,7 +12,12 @@ use App\Models\Joueur;
 use App\Support\Avatar;
 use App\Support\TournoiCourant;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Tables\Filters\Filter;
+use App\Services\EffectifService;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -45,6 +50,24 @@ class JoueurResource extends Resource
     protected static ?string $modelLabel = 'joueur';
 
     protected static ?string $pluralModelLabel = 'joueurs';
+
+    /** Pastille du menu : demandes de retrait envoyées par les présidents. */
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Joueur::whereNotNull('retrait_demande_at')->count();
+
+        return $n > 0 ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Demandes de retrait de joueurs à traiter';
+    }
 
     public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string
     {
@@ -110,6 +133,8 @@ class JoueurResource extends Resource
             TextColumn::make('poste.nom')->label('Poste')->placeholder('-'),
             TextColumn::make('buts_count')->label('Buts')->counts(['buts' => fn ($q) => $q->where('type', '!=', 'csc')])->sortable(),
             TextColumn::make('est_actif')->label('Statut')->badge()->formatStateUsing(fn ($state) => $state ? 'Actif' : 'Inactif')->color(fn ($state) => $state ? 'success' : 'gray'),
+            TextColumn::make('retrait_demande_at')->label('Retrait demandé')->badge()->color('warning')
+                ->formatStateUsing(fn ($state) => 'Demandé le '.$state?->format('d/m'))->description(fn (Joueur $j) => $j->retrait_motif)->placeholder('-')->wrap(),
         ]));
     }
 
@@ -123,9 +148,32 @@ class JoueurResource extends Resource
                 FiltreTournoi::make('tournoi', fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($q, $id) => $q->whereHas('equipe', fn ($e) => $e->where('tournoi_id', $id)))),
                 SelectFilter::make('equipe_id')->label('Équipe')->relationship('equipe', 'nom')->searchable()->preload(),
                 TernaryFilter::make('est_actif')->label('Actif'),
+                Filter::make('retrait')->label('Retraits demandés')->query(fn (Builder $q) => $q->whereNotNull('retrait_demande_at')),
             ])
             ->recordUrl(fn (Joueur $j) => static::getUrl('view', ['record' => $j]))
-            ->recordActions([EditAction::make()]);
+            ->recordActions([...static::actionsRetrait(), EditAction::make()]);
+    }
+
+    /** Décision sur une demande de retrait envoyée par le président. */
+    public static function actionsRetrait(): array
+    {
+        return [
+            Action::make('accepterRetrait')->label('Accepter le retrait')->icon(Heroicon::OutlinedCheckCircle)->color('success')
+                ->visible(fn (Joueur $j) => $j->retrait_demande_at !== null)->requiresConfirmation()
+                ->modalDescription(fn (Joueur $j) => 'Motif du président : « '.$j->retrait_motif.' ». Un joueur qui a déjà marqué ou reçu un carton est désactivé (historique conservé, licence suspendue) ; sinon il est supprimé avec sa licence.')
+                ->action(function (Joueur $j) {
+                    $nom = trim($j->prenom.' '.$j->nom);
+                    $r = app(EffectifService::class)->retirer($j);
+                    Notification::make()->success()->title($nom.($r === 'supprime' ? ' est retiré de l’effectif.' : ' est désactivé (historique conservé).'))->send();
+                }),
+            Action::make('refuserRetrait')->label('Refuser')->icon(Heroicon::OutlinedXCircle)->color('danger')
+                ->visible(fn (Joueur $j) => $j->retrait_demande_at !== null)
+                ->schema([Textarea::make('reponse')->label('Réponse au président (facultatif)')->rows(2)->maxLength(250)])
+                ->action(function (Joueur $j, array $data) {
+                    app(EffectifService::class)->refuserRetrait($j, $data['reponse'] ?? null);
+                    Notification::make()->success()->title('Demande refusée : le joueur reste dans l’effectif.')->send();
+                }),
+        ];
     }
 
     public static function getPages(): array

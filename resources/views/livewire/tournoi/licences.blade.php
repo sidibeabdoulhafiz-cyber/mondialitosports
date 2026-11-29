@@ -7,7 +7,9 @@
     <h1 class="ms-titre text-4xl">Licences</h1>
     <p class="mt-2 max-w-2xl text-ms-gris">
         Chaque équipe reçoit {{ $t->licences_gratuites === null ? 'ses licences' : $t->licences_gratuites.' licence'.($t->licences_gratuites > 1 ? 's' : '') }} offerte{{ $t->licences_gratuites === 1 ? '' : 's' }}.
-        @if ($prix > 0) Au-delà, chaque licence coûte <strong class="text-ms-navy">{{ $prixTexte }}</strong>, payable avec Wave. @endif
+        @if ($prix > 0) Au-delà, chaque licence coûte <strong class="text-ms-navy">{{ $prixTexte }}</strong>, payable avec Wave.
+            @if ($t->licences_supplementaires_max !== null) Chaque équipe peut acheter au plus <strong class="text-ms-navy">{{ $t->licences_supplementaires_max }}</strong> licence{{ $t->licences_supplementaires_max > 1 ? 's' : '' }} supplémentaire{{ $t->licences_supplementaires_max > 1 ? 's' : '' }}. @endif
+        @endif
     </p>
 
     @if (session('succes'))
@@ -35,6 +37,7 @@
                     @if ($nbAttente)<div class="rounded-full bg-ms-jaune px-3 py-1 text-ms-navy"><dt class="sr-only">En attente</dt><dd><strong>{{ $nbAttente }}</strong> en attente de paiement</dd></div>@endif
                     <div class="rounded-full bg-white/10 px-3 py-1"><dt class="sr-only">Sans licence</dt><dd><strong>{{ $sans->count() }}</strong> sans licence</dd></div>
                     @if ($gratuites !== null)<div class="rounded-full bg-white/10 px-3 py-1"><dt class="sr-only">Offertes restantes</dt><dd><strong>{{ $gratuites }}</strong> offerte{{ $gratuites > 1 ? 's' : '' }} restante{{ $gratuites > 1 ? 's' : '' }}</dd></div>@endif
+                    @if ($payantes !== null && $prix > 0)<div class="rounded-full bg-white/10 px-3 py-1"><dt class="sr-only">Payantes restantes</dt><dd><strong>{{ $payantes }}</strong> licence{{ $payantes > 1 ? 's' : '' }} payante{{ $payantes > 1 ? 's' : '' }} restante{{ $payantes > 1 ? 's' : '' }}</dd></div>@endif
                 </dl>
             </header>
 

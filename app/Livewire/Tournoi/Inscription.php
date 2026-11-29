@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Tournoi;
 
-use App\Enums\RoleUser;
 use App\Enums\StatutEquipe;
 use App\Models\Equipe;
 use App\Models\Tournoi;
@@ -41,6 +40,8 @@ class Inscription extends Component
 
     public function inscrire(PaiementService $paiements)
     {
+        // Seuls les présidents validés par l'administration (et les administrateurs) inscrivent une équipe
+        abort_unless(auth()->user()->peutGererEquipe(), 403);
         abort_unless($this->tournoi->statut?->value === 'ouvert' && $this->placesRestantes() > 0, 403);
         abort_if($this->monEquipe() !== null, 403);
 
@@ -70,11 +71,7 @@ class Inscription extends Component
             'statut' => StatutEquipe::EnAttente,
         ])->save();
 
-        $maj = ['telephone' => $this->telephone];
-        if (! $user->estAdmin() && ! $user->estPresident()) {
-            $maj['role'] = RoleUser::President;    // le compte devient « président d'équipe »
-        }
-        $user->forceFill($maj)->save();
+        $user->forceFill(['telephone' => $this->telephone])->save();
 
         $montant = (int) round((float) $this->tournoi->montant_inscription);
         if ($montant > 0) {

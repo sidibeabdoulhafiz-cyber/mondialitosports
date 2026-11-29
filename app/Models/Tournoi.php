@@ -41,6 +41,8 @@ class Tournoi extends Model
         'choix_derniere_equipe',
         'montant_inscription',
         'licences_gratuites',
+        'licences_supplementaires_max',
+        'max_joueurs_equipe',
         'prix_licence',
         'reglement_pdf',
         'statut',

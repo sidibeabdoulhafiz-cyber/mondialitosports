@@ -7,6 +7,7 @@ enum StatutEquipe: string implements \Filament\Support\Contracts\HasLabel, \Fila
     case EnAttente = 'en_attente';
     case Approuve = 'approuve';
     case Rejete = 'rejete';
+    case Disqualifiee = 'disqualifiee';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum StatutEquipe: string implements \Filament\Support\Contracts\HasLabel, \Fila
             self::EnAttente => 'À valider',
             self::Approuve => 'Inscrite',
             self::Rejete => 'Refusée',
+            self::Disqualifiee => 'Disqualifiée',
         };
     }
 
@@ -28,6 +30,7 @@ enum StatutEquipe: string implements \Filament\Support\Contracts\HasLabel, \Fila
             self::EnAttente => 'warning',
             self::Approuve => 'success',
             self::Rejete => 'danger',
+            self::Disqualifiee => 'gray',
         };
     }
 }

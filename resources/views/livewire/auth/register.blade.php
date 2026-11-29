@@ -24,6 +24,14 @@
             </div>
             <x-auth.champ nom="password_confirmation" libelle="Confirmer le mot de passe" type="password" required autocomplete="new-password" placeholder="Le même, une seconde fois" />
 
+            <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-ms-ligne bg-[#F3F5FC] p-4 text-sm">
+                <input type="checkbox" name="je_suis_president" value="1" @checked(old('je_suis_president')) class="mt-0.5 size-5 shrink-0 rounded border-ms-ligne text-ms-navy">
+                <span>
+                    <span class="block font-bold text-ms-navy">Je suis président d’une équipe</span>
+                    <span class="mt-0.5 block text-ms-gris">Cochez cette case si vous voulez inscrire une équipe, gérer vos joueurs et acheter des licences. Mondialito Sports valide votre demande ; en attendant, vous avez un compte de spectateur.</span>
+                </span>
+            </label>
+
             <x-auth.bouton attente="Création du compte…" data-test="register-user-button">Créer mon compte</x-auth.bouton>
             <p class="text-center text-xs text-ms-gris">En créant un compte, vous acceptez que Mondialito Sports vous écrive au sujet de vos achats et inscriptions.</p>
         </form>

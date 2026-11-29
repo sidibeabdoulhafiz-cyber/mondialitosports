@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\StatutEquipe;
+use App\Enums\StatutLicence;
+use App\Models\Equipe;
+use App\Models\Joueur;
+use App\Models\Licence;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Effectif d'une équipe : le président (comme l'administrateur) voit, ajoute et corrige ses joueurs ;
+ * un joueur n'est retiré qu'avec l'accord de l'administration.
+ *
+ * Règles du tournoi appliquées ici :
+ *  - plafond de joueurs par équipe (tournois.max_joueurs_equipe) ;
+ *  - un joueur déjà inscrit dans une autre équipe encore en lice est refusé ; il est accepté (« mercenaire »)
+ *    si cette équipe est disqualifiée, refusée ou éliminée, ou s'il vient d'ailleurs (inconnu du tournoi).
+ */
+class EffectifService
+{
+    /** Règles affichées au président, en clair, sur la page de son effectif. */
+    public static function regles(Equipe $equipe): array
+    {
+        $t = $equipe->tournoi;
+        $max = $t?->max_joueurs_equipe;
+        $offertes = $t?->licences_gratuites;
+        $prix = (int) ($t?->prix_licence ?? 0);
+        $sup = $t?->licences_supplementaires_max;
+
+        return array_values(array_filter([
+            'Vous voyez, ajoutez et corrigez vous-même les joueurs de votre équipe (nom, prénom, poste, maillot…).',
+            'Vous ne pouvez pas supprimer un joueur : vous demandez son retrait en expliquant pourquoi, et Mondialito Sports accepte ou refuse. Un joueur qui a déjà joué (but ou carton) reste dans l’historique : il est seulement désactivé.',
+            $max ? 'Votre effectif compte au plus '.$max.' joueurs.' : null,
+            $offertes !== null ? 'Le tournoi offre '.$offertes.' licence'.($offertes > 1 ? 's' : '').' par équipe : elles sont données en premier.' : 'Le tournoi offre les licences de vos joueurs.',
+            $prix > 0
+                ? 'Au-delà, chaque licence coûte '.number_format($prix, 0, ',', ' ').' F CFA'.($sup !== null ? ', dans la limite de '.$sup.' licence'.($sup > 1 ? 's' : '').' supplémentaire'.($sup > 1 ? 's' : '').' par équipe' : '').'.'
+                : 'Les licences supplémentaires ne sont pas en vente pour ce tournoi.',
+            'Un joueur déjà inscrit dans une autre équipe encore en lice est refusé. Il peut vous rejoindre (« mercenaire ») si son équipe est disqualifiée ou éliminée, ou s’il vient d’ailleurs.',
+        ]));
+    }
+
+    public function peutGerer(?User $u, ?Equipe $equipe): bool
+    {
+        return $u && $equipe && ($u->estAdmin() || ($u->estPresident() && (int) $equipe->president_id === (int) $u->id));
+    }
+
+    public function peutModifierEffectif(Equipe $equipe): bool
+    {
+        return in_array($equipe->statut, [StatutEquipe::Approuve, StatutEquipe::EnAttente], true)
+            && $equipe->tournoi?->statut?->value !== 'termine';
+    }
+
+    /** Nombre maximum de joueurs (null = sans limite). */
+    public function plafond(Equipe $equipe): ?int
+    {
+        $max = $equipe->tournoi?->max_joueurs_equipe;
+
+        return $max ? (int) $max : null;
+    }
+
+    public function nombreActifs(Equipe $equipe): int
+    {
+        return Joueur::where('equipe_id', $equipe->id)->actifs()->count();
+    }
+
+    public function placesRestantes(Equipe $equipe): ?int
+    {
+        $max = $this->plafond($equipe);
+
+        return $max === null ? null : max(0, $max - $this->nombreActifs($equipe));
+    }
+
+    /** Nom ou prénom comparé sans accents, majuscules ni espaces en trop. */
+    public static function normaliser(?string $v): string
+    {
+        return Str::of((string) $v)->ascii()->lower()->replaceMatches('/[^a-z0-9]+/', ' ')->trim()->toString();
+    }
+
+    /**
+     * Le même joueur (nom + prénom, et date de naissance quand elle est connue des deux côtés) figure-t-il déjà
+     * dans une autre équipe du tournoi qui est encore en lice ? Retourne cette équipe, sinon null.
+     */
+    public function equipeEnLiceDeCeJoueur(Equipe $equipe, string $nom, string $prenom, $naissance = null, ?int $sauf = null): ?Equipe
+    {
+        $n = self::normaliser($nom);
+        $p = self::normaliser($prenom);
+        $dn = $naissance ? Carbon::parse($naissance)->toDateString() : null;
+
+        $autres = Joueur::with('equipe')->whereHas('equipe', fn ($q) => $q->where('tournoi_id', $equipe->tournoi_id)->whereKeyNot($equipe->id))
+            ->actifs()->when($sauf, fn ($q) => $q->whereKeyNot($sauf))->get();
+
+        foreach ($autres as $j) {
+            if (self::normaliser($j->nom) !== $n || self::normaliser($j->prenom) !== $p) {
+                continue;
+            }
+            $dj = $j->date_naissance?->toDateString();
+            if ($dn !== null && $dj !== null && $dn !== $dj) {
+                continue;   // deux personnes différentes qui portent le même nom
+            }
+            if ($j->equipe && $j->equipe->estEnLice()) {
+                return $j->equipe;
+            }
+        }
+
+        return null;
+    }
+
+    private function verifierAutorisation(User $par, Equipe $equipe): void
+    {
+        abort_unless($this->peutGerer($par, $equipe), 403);
+        if (! $this->peutModifierEffectif($equipe)) {
+            throw ValidationException::withMessages(['nom' => 'L’effectif de cette équipe ne peut plus être modifié (équipe refusée ou disqualifiée, ou tournoi terminé).']);
+        }
+    }
+
+    private function verifierMercenaire(Equipe $equipe, array $d, ?int $sauf = null): void
+    {
+        if ($autre = $this->equipeEnLiceDeCeJoueur($equipe, $d['nom'], $d['prenom'], $d['date_naissance'] ?? null, $sauf)) {
+            throw ValidationException::withMessages(['nom' => 'Ce joueur est déjà inscrit dans l’équipe « '.$autre->nom.' », encore en lice dans ce tournoi. Il ne pourra rejoindre une autre équipe que si la sienne est disqualifiée ou éliminée.']);
+        }
+    }
+
+    /** Ajoute un joueur à l'équipe. */
+    public function ajouter(User $par, Equipe $equipe, array $d): Joueur
+    {
+        $this->verifierAutorisation($par, $equipe);
+        $d = $this->nettoyer($d);
+
+        $restantes = $this->placesRestantes($equipe);
+        if ($restantes !== null && $restantes <= 0) {
+            throw ValidationException::withMessages(['nom' => 'Votre équipe a atteint le maximum de '.$this->plafond($equipe).' joueurs fixé par le tournoi.']);
+        }
+        $this->verifierMercenaire($equipe, $d);
+
+        return Joueur::create(array_merge($d, ['equipe_id' => $equipe->id, 'est_actif' => true]));
+    }
+
+    /** Corrige un joueur (nom, prénom, poste…). */
+    public function corriger(User $par, Joueur $joueur, array $d): Joueur
+    {
+        $equipe = $joueur->equipe;
+        $this->verifierAutorisation($par, $equipe);
+        $d = $this->nettoyer($d);
+        $this->verifierMercenaire($equipe, $d, $joueur->id);
+        $joueur->update($d);
+
+        return $joueur;
+    }
+
+    private function nettoyer(array $d): array
+    {
+        $d['nom'] = trim((string) ($d['nom'] ?? ''));
+        $d['prenom'] = trim((string) ($d['prenom'] ?? ''));
+
+        return collect($d)->only(['nom', 'prenom', 'poste_id', 'dorsard', 'date_naissance', 'taille', 'poids', 'photo'])
+            ->map(fn ($v) => $v === '' ? null : $v)->all();
+    }
+
+    /** Le président demande le retrait d'un joueur : l'administration décide. */
+    public function demanderRetrait(User $par, Joueur $joueur, string $motif): void
+    {
+        abort_unless($this->peutGerer($par, $joueur->equipe), 403);
+        $motif = trim($motif);
+        if (mb_strlen($motif) < 5) {
+            throw ValidationException::withMessages(['motif' => 'Expliquez en quelques mots pourquoi ce joueur doit être retiré.']);
+        }
+        if ($joueur->retrait_demande_at) {
+            throw ValidationException::withMessages(['motif' => 'Une demande de retrait est déjà en attente pour ce joueur.']);
+        }
+        $joueur->forceFill(['retrait_demande_at' => now(), 'retrait_motif' => $motif, 'retrait_reponse' => null])->save();
+    }
+
+    public function annulerDemande(User $par, Joueur $joueur): void
+    {
+        abort_unless($this->peutGerer($par, $joueur->equipe), 403);
+        $joueur->forceFill(['retrait_demande_at' => null, 'retrait_motif' => null])->save();
+    }
+
+    /**
+     * Retrait accepté (ou décidé par l'administration) : un joueur qui a un historique est désactivé et sa licence suspendue,
+     * sinon il est supprimé avec sa licence. Retourne « desactive » ou « supprime ».
+     */
+    public function retirer(Joueur $joueur): string
+    {
+        return DB::transaction(function () use ($joueur) {
+            if ($joueur->aUnHistorique()) {
+                Licence::where('joueur_id', $joueur->id)->update(['statut' => StatutLicence::Suspendus->value]);
+                $joueur->forceFill(['est_actif' => false, 'retrait_demande_at' => null, 'retrait_motif' => null, 'retrait_reponse' => 'Retrait accepté.'])->save();
+
+                return 'desactive';
+            }
+            Licence::where('joueur_id', $joueur->id)->get()->each->delete();
+            $joueur->delete();
+
+            return 'supprime';
+        });
+    }
+
+    public function refuserRetrait(Joueur $joueur, ?string $reponse = null): void
+    {
+        $joueur->forceFill(['retrait_demande_at' => null, 'retrait_motif' => null, 'retrait_reponse' => $reponse ?: 'Demande refusée par Mondialito Sports.'])->save();
+    }
+}

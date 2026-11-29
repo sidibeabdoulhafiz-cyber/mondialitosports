@@ -29,7 +29,7 @@ beforeEach(function () {
         'nom' => 'Coupe de Noël 2026', 'description' => 'Test', 'date_debut' => now()->addDays(20), 'date_fin' => now()->addDays(27),
         'max_equipe' => 8, 'max_equipe_poule' => 4, 'montant_inscription' => 25000, 'statut' => 'ouvert',
     ]);
-    $this->president = User::factory()->create(['telephone' => '0700000001']);
+    $this->president = User::factory()->create(['telephone' => '0700000001', 'role' => 'president']);
 });
 
 function paiementInscription($test): Paiement

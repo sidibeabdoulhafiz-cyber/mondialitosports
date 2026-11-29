@@ -67,6 +67,21 @@ class Licence extends Model
     }
 
     /**
+     * Licences payantes (supplémentaires) encore achetables par l'équipe : plafond « licences_supplementaires_max »
+     * moins celles déjà émises et celles d'une commande en cours de paiement. null = pas de plafond.
+     */
+    public static function payantesRestantes(Equipe $equipe, Tournoi $tournoi): ?int
+    {
+        if ($tournoi->licences_supplementaires_max === null) {
+            return null;
+        }
+        $emises = static::where('tournoi_id', $tournoi->id)->where('equipe_id', $equipe->id)->where('est_gratuit', false)->count();
+        $enCours = (int) CommandeLicence::ouvertes()->where('equipe_id', $equipe->id)->where('tournoi_id', $tournoi->id)->sum('quantite');
+
+        return max(0, (int) $tournoi->licences_supplementaires_max - $emises - $enCours);
+    }
+
+    /**
      * Donne les licences gratuites restantes aux joueurs sans licence (limités à $joueurIds si fourni).
      * $creees reçoit les licences créées (pour l'e-mail des QR codes).
      */

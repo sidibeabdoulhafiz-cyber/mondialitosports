@@ -14,13 +14,13 @@
         ['compte', 'Accueil', 'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10'],
         ['compte.billets', 'Mes billets', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2'],
         ['compte.paiements', 'Mes paiements', 'M3 7h18v10H3zM3 11h18M7 15h3'],
-        ['compte.equipes', 'Équipes et licences', 'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z'],
+        ...($u?->peutGererEquipe() ? [['compte.equipes', 'Mon équipe et licences', 'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z']] : []),
         ['profile.edit', 'Mon profil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'],
         ['security.edit', 'Sécurité', 'M6 10V8a6 6 0 1 1 12 0v2M5 10h14v11H5zM12 14v3'],
     ];
-    $bas = [['compte', 'Accueil'], ['compte.billets', 'Billets'], ['compte.paiements', 'Paiements'], ['compte.equipes', 'Équipes'], ['profile.edit', 'Profil']];
+    $bas = [['compte', 'Accueil'], ['compte.billets', 'Billets'], ['compte.paiements', 'Paiements'], ...($u?->peutGererEquipe() ? [['compte.equipes', 'Équipe']] : []), ['profile.edit', 'Profil']];
     $icones = collect($menu)->mapWithKeys(fn ($m) => [$m[0] => $m[2]]);
-    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
+    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'compte.equipes' && request()->routeIs('compte.effectif')) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
     $initiales = collect(explode(' ', (string) $u?->name))->filter()->take(2)->map(fn ($m) => mb_strtoupper(mb_substr($m, 0, 1)))->implode('');
 @endphp
 <body class="min-h-dvh bg-[#F3F5FC] font-[family-name:var(--font-corps)] text-ms-navy antialiased">
@@ -38,6 +38,7 @@
             <div class="min-w-0">
                 <p class="truncate font-bold">{{ $u?->name }}</p>
                 <p class="truncate text-xs text-ms-gris">{{ $u?->email }}</p>
+                <p class="mt-0.5 truncate text-xs font-semibold text-ms-bleu">{{ $u?->libelleRole() }}</p>
             </div>
         </div>
         <nav class="mt-4 flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Rubriques de mon espace">
