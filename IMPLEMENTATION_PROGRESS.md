@@ -393,3 +393,24 @@ Tests : **107/107**.
 - Outils de compilation mis à jour (npm audit : 8 alertes → 2 mineures).
 - .env.production.example : journal par jour (14 jours), clés VAPID.
 - Audit complet et étude SasPay rédigés en documents (claude.ai).
+
+## Lot 30 : annulation d'un achat par le client
+- Bouton « Annuler cet achat » (avec confirmation) sur la page de paiement et dans Mon espace, pour les paiements en attente ou refusés.
+- Effets (Payable::apresAnnulation) : billets → commande annulée, places libérées ; licences → commande annulée ;
+  votes payants → voix annulées ; inscription d'équipe → équipe retirée (si en attente et sans match), réinscription possible.
+- Impossible une fois le justificatif envoyé (en vérification) ou validé ; seul le propriétaire peut annuler.
+- Paiement::libelle() : libellé affiché même si l'achat a été retiré.
+
+## Lot 31 : espace utilisateur, annulation vérifiée, tournoi mobile first, déconnexion
+- Annulation : Paiement::motifNonAnnulable() + Payable::motifNonAnnulable() (billets émis, licences actives, équipe inscrite,
+  en poule, avec matchs ou licences, tournoi commencé, reçu envoyé, autre paiement en vérification…). Même règle pour afficher
+  le bouton et pour accepter (revérifiée sous verrou).
+- Espace utilisateur : layouts.espace (menu latéral sur ordinateur, onglets en bas sur téléphone), distinct du site et de la connexion.
+  Pages : Accueil (à régler, billet, raccourcis), Mes billets, Mes paiements, Équipes et licences, Profil (photo, coordonnées,
+  déconnexion, suppression), Sécurité (mot de passe, double authentification). Billet, paiement et contrôle dans cette mise en page.
+- Masquer / réafficher billets, paiements, licences (table elements_masques) ; recherche et filtres ; pagination.
+- Anciennes adresses /settings/... redirigées vers /mon-espace/...
+- Déconnexion : menu de l'espace, page Profil, menu compte du site (ordinateur et téléphone).
+- Tournoi : en-tête sur l'image de couverture (nom, description, dates, ville, inscription, règlement) ; bandeau court
+  sur les autres rubriques ; barre d'une seule ligne sans le nom du tournoi (Site, rubriques, cloche).
+- Tests : 135/135.

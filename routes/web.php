@@ -105,6 +105,9 @@ Route::middleware('auth')->get('/dashboard', function () {
 // sans attendre la confirmation de l'adresse e-mail (le back-office, lui, l'exige toujours).
 Route::middleware('auth')->group(function () {
     Route::get('/mon-espace', \App\Livewire\Compte\MonEspace::class)->name('compte');
+    Route::get('/mon-espace/billets', \App\Livewire\Compte\Billets::class)->name('compte.billets');
+    Route::get('/mon-espace/paiements', \App\Livewire\Compte\Paiements::class)->name('compte.paiements');
+    Route::get('/mon-espace/equipes', \App\Livewire\Compte\Equipes::class)->name('compte.equipes');
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
     Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
 
