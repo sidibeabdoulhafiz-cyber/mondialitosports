@@ -1,52 +1,16 @@
-<x-layouts::auth :title="__('Reset password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Reset password')" :description="__('Please enter your new password below')" />
-
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
-
-        <form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-6">
+<x-layouts::auth title="Nouveau mot de passe">
+    <div class="space-y-6">
+        <div>
+            <h1 class="ms-titre text-3xl text-ms-navy">Nouveau mot de passe</h1>
+            <p class="mt-1 text-ms-gris">Choisissez-le, puis connectez-vous avec.</p>
+        </div>
+        <form method="POST" action="{{ route('password.update') }}" class="space-y-5" x-data="{ envoi: false }" x-on:submit="envoi = true" novalidate>
             @csrf
-            <!-- Token -->
             <input type="hidden" name="token" value="{{ request()->route('token') }}">
-
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                value="{{ request('email') }}"
-                :label="__('Email')"
-                type="email"
-                required
-                autocomplete="email"
-            />
-
-            <!-- Password -->
-            <flux:input
-                name="password"
-                :label="__('Password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                :placeholder="__('Password')"
-                viewable
-            />
-
-            <!-- Confirm Password -->
-            <flux:input
-                name="password_confirmation"
-                :label="__('Confirm password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                :placeholder="__('Confirm password')"
-                viewable
-            />
-
-            <div class="flex items-center justify-end">
-                <flux:button type="submit" variant="primary" class="w-full" data-test="reset-password-button">
-                    {{ __('Reset password') }}
-                </flux:button>
-            </div>
+            <x-auth.champ nom="email" libelle="Adresse e-mail" type="email" :valeur="old('email', request('email'))" required autocomplete="email" inputmode="email" autocapitalize="none" />
+            <x-auth.champ nom="password" libelle="Nouveau mot de passe" type="password" required autofocus autocomplete="new-password" placeholder="8 caractères au moins, avec une lettre et un chiffre" />
+            <x-auth.champ nom="password_confirmation" libelle="Confirmer le mot de passe" type="password" required autocomplete="new-password" />
+            <x-auth.bouton attente="Enregistrement…" data-test="reset-password-button">Enregistrer le mot de passe</x-auth.bouton>
         </form>
     </div>
 </x-layouts::auth>

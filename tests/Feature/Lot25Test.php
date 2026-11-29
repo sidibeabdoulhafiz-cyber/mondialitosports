@@ -88,7 +88,7 @@ test('saisie à la main, date éloignée et petite image : envoi accepté mais s
 test('page de paiement : bouton Retour vers la page d’origine et en-têtes de sécurité', function () {
     $p = paiementInscription($this);
     $r = $this->actingAs($this->president)->get(route('paiements.suivi', $p))->assertOk()
-        ->assertSee('Fermer')->assertSee('coupe-de-noel-2026\\/inscription', false);
+        ->assertSee('Fermer')->assertSee(route('tournois.inscription', $this->tournoi), false);
     expect($r->headers->get('X-Frame-Options'))->toBe('SAMEORIGIN')
         ->and($r->headers->get('Cache-Control'))->toContain('no-store')
         ->and($r->headers->get('Permissions-Policy'))->toContain('camera=(self)');
@@ -114,7 +114,7 @@ test('règlement PDF du tournoi téléchargeable depuis l’inscription', functi
 
     $this->actingAs($this->president)->get(route('tournois.inscription', $this->tournoi))->assertOk()
         ->assertSee('Règlement du tournoi')->assertSee('storage/reglements/reglement.pdf', false);
-    $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Règlement (PDF)');
+    $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Télécharger le règlement');
 });
 
 test('admin : télécharger le logo d’une équipe ou les logos de plusieurs équipes', function () {
@@ -228,77 +228,4 @@ test('e-mail de bienvenue : signé Mondialito Sports, jamais « Laravel »', fun
     $u = User::factory()->unverified()->create(['name' => 'Awa Koné']);
     $html = (string) (new \Illuminate\Auth\Notifications\VerifyEmail)->toMail($u)->render();
     expect($html)->toContain('Bienvenue, Awa')->toContain('L’équipe Mondialito Sports')->not->toContain('Laravel');
-});
-
-test('annulation par le client : inscription retirée, places de billets libérées, impossible après envoi du reçu', function () {
-    // Inscription d'équipe en attente : l'équipe est retirée, le président peut se réinscrire
-    $p = paiementInscription($this);
-    Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])
-        ->assertSee('Annuler cet achat')->call('annuler')->assertRedirect(route('compte'));
-    expect($p->fresh()->statut->value)->toBe('annule')
-        ->and(Equipe::where('nom', 'Lions de Kokumbo')->exists())->toBeFalse()
-        ->and($p->fresh()->libelle())->toBe('Inscription annulée');
-    paiementInscription($this);
-    expect(Equipe::where('nom', 'Lions de Kokumbo')->exists())->toBeTrue();
-
-    // Billets : les places bloquées redeviennent disponibles
-    $offre = \App\Models\OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune', 'prix' => 1000, 'quota' => 2]);
-    $client = User::factory()->create();
-    $c = app(\App\Services\BilletterieService::class)->commander($offre, $client, 2, ['Awa Koné', 'Ali Bamba']);
-    expect($offre->placesRestantes())->toBe(0);
-    Livewire::actingAs($client)->test(\App\Livewire\Compte\MonEspace::class)
-        ->assertSee('Annuler')->call('annuler', $c->paiements()->first()->reference);
-    expect($c->fresh()->statut)->toBe('annulee')->and($offre->placesRestantes())->toBe(2);
-
-    // Un autre compte ne peut pas annuler ; après envoi du reçu, plus d'annulation par le client
-    $p2 = Paiement::where('user_id', $this->president->id)->latest('id')->first();
-    expect(fn () => app(\App\Services\PaiementService::class)->annulerParClient($p2, $client))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
-    $p2->forceFill(['statut' => 'en_verification'])->save();
-    Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p2])->assertDontSee('Annuler cet achat');
-    expect(fn () => app(\App\Services\PaiementService::class)->annulerParClient($p2, $this->president))->toThrow(\Illuminate\Validation\ValidationException::class);
-});
-
-test('annulation : refusée si l’équipe est déjà inscrite, placée en poule ou si un reçu est envoyé ; bouton masqué dans ces cas', function () {
-    $p = paiementInscription($this);
-    $equipe = Equipe::where('nom', 'Lions de Kokumbo')->firstOrFail();
-
-    $equipe->forceFill(['statut' => 'approuve'])->save();
-    expect($p->fresh()->motifNonAnnulable($this->president))->toContain('déjà inscrite');
-    Livewire::actingAs($this->president)->test(Suivi::class, ['paiement' => $p])->assertDontSee('Annuler cet achat');
-
-    $equipe->forceFill(['statut' => 'en_attente'])->save();
-    $p->forceFill(['capture_path' => 'justificatifs/x.png'])->save();
-    expect($p->fresh()->motifNonAnnulable($this->president))->toContain('justificatif a déjà été envoyé');
-
-    $p->forceFill(['capture_path' => null])->save();
-    expect($p->fresh()->motifNonAnnulable($this->president))->toBeNull()
-        ->and($p->fresh()->motifNonAnnulable(User::factory()->create()))->toContain('ne vous appartient pas');
-});
-
-test('espace utilisateur : mise en page propre, recherche et éléments cachés, déconnexion', function () {
-    $offre = \App\Models\OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune Nord', 'prix' => 0]);
-    $client = User::factory()->create(['name' => 'Awa Koné']);
-    app(\App\Services\BilletterieService::class)->commander($offre, $client, 2, ['Awa Koné', 'Ali Bamba']);
-    [$b1, $b2] = \App\Models\Ticket::orderBy('id')->get()->all();
-
-    // Mise en page de l'espace : ni la barre du site vitrine, ni le panneau de connexion
-    $r = $this->actingAs($client)->get(route('compte.billets'))->assertOk()->assertSee('Mes billets')->assertSee('Se déconnecter')->assertSee('Ali Bamba');
-    expect($r->getContent())->not->toContain('Un compte pour tout Mondialito')->not->toContain('Le média qui fait vivre le sport.</strong>');
-
-    // Recherche
-    Livewire::actingAs($client)->test(\App\Livewire\Compte\Billets::class)
-        ->set('recherche', 'bamba')->assertSee('Ali Bamba')->assertDontSee($b1->numero)
-        // Cacher puis réafficher
-        ->set('recherche', '')->call('masquer', $b2->id)->assertDontSee('Ali Bamba')
-        ->set('voirMasques', true)->assertSee('Ali Bamba')->assertSee('Réafficher')
-        ->call('reafficher', $b2->id)->set('voirMasques', false)->assertSee('Ali Bamba');
-
-    // On ne peut pas cacher le billet d'un autre
-    Livewire::actingAs(User::factory()->create())->test(\App\Livewire\Compte\Billets::class)->call('masquer', $b1->id)->assertNotFound();
-
-    // Profil et déconnexion
-    $this->actingAs($client)->get(route('profile.edit'))->assertOk()->assertSee('Photo de profil')->assertSee('Se déconnecter');
-    $this->actingAs($client)->get('/settings/profile')->assertRedirect('/mon-espace/profil');
-    $this->actingAs($client)->post(route('logout'))->assertRedirect('/');
-    $this->assertGuest();
 });

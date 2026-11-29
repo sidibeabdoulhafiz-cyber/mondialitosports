@@ -1,15 +1,21 @@
 <?php
 
+use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Security;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
-// Profil et sécurité : dans l'espace utilisateur (/mon-espace/…). Les anciennes adresses /settings/… y renvoient.
-Route::middleware('auth')->group(function () {
-    Route::livewire('mon-espace/profil', Profile::class)->name('profile.edit');
+Route::middleware(['auth'])->group(function () {
+    Route::redirect('settings', 'settings/profile');
 
-    Route::livewire('mon-espace/securite', Security::class)
+    Route::livewire('settings/profile', Profile::class)->name('profile.edit');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::livewire('settings/appearance', Appearance::class)->name('appearance.edit');
+
+    Route::livewire('settings/security', Security::class)
         ->middleware(
             when(
                 Features::canManageTwoFactorAuthentication()
@@ -19,9 +25,4 @@ Route::middleware('auth')->group(function () {
             ),
         )
         ->name('security.edit');
-
-    Route::redirect('settings', '/mon-espace/profil');
-    Route::redirect('settings/profile', '/mon-espace/profil');
-    Route::redirect('settings/security', '/mon-espace/securite');
-    Route::redirect('settings/appearance', '/mon-espace/profil')->name('appearance.edit');
 });

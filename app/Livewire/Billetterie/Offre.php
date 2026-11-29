@@ -49,9 +49,6 @@ class Offre extends Component
 
             return $this->redirectRoute('login');
         }
-        if (! $user->hasVerifiedEmail()) {
-            return $this->redirectRoute('verification.notice');
-        }
 
         $this->updatedQuantite();
         $this->validate([

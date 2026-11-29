@@ -44,7 +44,7 @@ test('security settings page renders without two factor when feature is disabled
         ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('security.edit'))
         ->assertOk()
-        ->assertSee('Changer de mot de passe')
+        ->assertSee('Modifier le mot de passe')
         ->assertDontSee('Double authentification');
 });
 

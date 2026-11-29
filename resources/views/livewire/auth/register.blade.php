@@ -1,78 +1,33 @@
-<x-layouts::auth :title="__('Register')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Create an account')" :description="__('Enter your details below to create your account')" />
+<x-layouts::auth title="Créer un compte">
+    <div class="space-y-6">
+        <x-auth.onglets actif="register" />
 
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
+        <div>
+            <h1 class="ms-titre text-3xl text-ms-navy">Bienvenue chez Mondialito</h1>
+            <p class="mt-1 text-ms-gris">Votre compte est prêt tout de suite : vous êtes connecté dès la fin de l’inscription.</p>
+        </div>
 
-        <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-6">
+        <form method="POST" action="{{ route('register.store') }}" class="space-y-5" x-data="{ envoi: false, mdp: '' }" x-on:submit="envoi = true" novalidate>
             @csrf
-            <!-- Name -->
-            <flux:input
-                name="name"
-                :label="__('Name')"
-                :value="old('name')"
-                type="text"
-                required
-                autofocus
-                autocomplete="name"
-                :placeholder="__('Full name')"
-            />
-
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                :label="__('Email address')"
-                :value="old('email')"
-                type="email"
-                required
-                autocomplete="email"
-                placeholder="email@example.com"
-            />
-
-            <!-- Téléphone (facultatif) -->
-            <flux:input
-                name="telephone"
-                label="Téléphone (facultatif)"
-                :value="old('telephone')"
-                type="tel"
-                inputmode="tel"
-                autocomplete="tel"
-                placeholder="07 00 00 00 00"
-            />
-
-            <!-- Password -->
-            <flux:input
-                name="password"
-                :label="__('Password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                :placeholder="__('Password')"
-                viewable
-            />
-
-            <!-- Confirm Password -->
-            <flux:input
-                name="password_confirmation"
-                :label="__('Confirm password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                :placeholder="__('Confirm password')"
-                viewable
-            />
-
-            <div class="flex items-center justify-end">
-                <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
-                    {{ __('Create account') }}
-                </flux:button>
+            <x-auth.champ nom="name" libelle="Prénom et nom" :valeur="old('name')" required autofocus autocomplete="name" autocapitalize="words" placeholder="Ex. : Awa Koné" />
+            <x-auth.champ nom="email" libelle="Adresse e-mail" type="email" :valeur="old('email')" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="vous@exemple.com"
+                aide="Vos billets et la confirmation de vos paiements y seront envoyés." />
+            <x-auth.champ nom="telephone" libelle="Téléphone (facultatif)" type="tel" :valeur="old('telephone')" inputmode="tel" autocomplete="tel" placeholder="07 00 00 00 00"
+                aide="Utile pour vous joindre le jour du match." />
+            <div>
+                <x-auth.champ nom="password" libelle="Mot de passe" type="password" required autocomplete="new-password" placeholder="8 caractères au moins" x-model="mdp" />
+                <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-live="polite">
+                    <li class="flex items-center gap-1.5" x-bind:class="mdp.length >= 8 ? 'text-green-700' : 'text-ms-gris'"><span x-text="mdp.length >= 8 ? '✓' : '•'">•</span> 8 caractères</li>
+                    <li class="flex items-center gap-1.5" x-bind:class="/[A-Za-zÀ-ÿ]/.test(mdp) ? 'text-green-700' : 'text-ms-gris'"><span x-text="/[A-Za-zÀ-ÿ]/.test(mdp) ? '✓' : '•'">•</span> une lettre</li>
+                    <li class="flex items-center gap-1.5" x-bind:class="/\d/.test(mdp) ? 'text-green-700' : 'text-ms-gris'"><span x-text="/\d/.test(mdp) ? '✓' : '•'">•</span> un chiffre</li>
+                </ul>
             </div>
+            <x-auth.champ nom="password_confirmation" libelle="Confirmer le mot de passe" type="password" required autocomplete="new-password" placeholder="Le même, une seconde fois" />
+
+            <x-auth.bouton attente="Création du compte…" data-test="register-user-button">Créer mon compte</x-auth.bouton>
+            <p class="text-center text-xs text-ms-gris">En créant un compte, vous acceptez que Mondialito Sports vous écrive au sujet de vos achats et inscriptions.</p>
         </form>
 
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-600 dark:text-zinc-400">
-            <span>{{ __('Already have an account?') }}</span>
-            <flux:link :href="route('login')" wire:navigate>{{ __('Log in') }}</flux:link>
-        </div>
+        <p class="text-center text-sm text-ms-gris">Déjà inscrit ? <a href="{{ route('login') }}" class="ms-lien">Se connecter</a></p>
     </div>
 </x-layouts::auth>

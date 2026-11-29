@@ -21,9 +21,7 @@ Mondialito Sports
 {{-- Pied de page --}}
 <x-slot:footer>
 <x-mail::footer>
-**Mondialito Sports** · Promotion et organisation de tournois · Toumodi, Côte d’Ivoire<br>
-[Le site]({{ url('/') }}) · [Actualités]({{ url('/actualites') }}) · [Nous contacter]({{ url('/contact') }})<br>
-<span style="font-size:11.5px;color:#94a3b8;">Vous recevez cet e-mail suite à une action sur votre compte Mondialito Sports.</span>
+Vous recevez cet e-mail suite à une action sur votre compte Mondialito Sports.
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

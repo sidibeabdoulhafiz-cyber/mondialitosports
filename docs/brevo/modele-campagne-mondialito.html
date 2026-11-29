@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Mondialito Sports</title>
+<!--
+  Modèle de campagne Brevo · Mondialito Sports
+  Dans Brevo : Campagnes → Modèles → Nouveau modèle → « Coller votre code » → collez tout ce fichier.
+  À modifier à chaque envoi : le texte d'aperçu, l'image, le titre, le texte, le bouton (texte et lien).
+  {{ contact.PRENOM }}, {{ mirror }} et {{ unsubscribe }} sont remplacés automatiquement par Brevo.
+  Si l'attribut de vos contacts s'appelle autrement (ex. FIRSTNAME), changez « PRENOM » ci-dessous.
+-->
+<style>
+  @media only screen and (max-width: 600px) {
+    .carte { width: 100% !important; }
+    .pad { padding-left: 22px !important; padding-right: 22px !important; }
+    .titre { font-size: 26px !important; }
+    .bouton a { display: block !important; }
+    .col { display: block !important; width: 100% !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#e9edf6;">
+<!-- Texte d'aperçu (affiché à côté de l'objet dans la boîte de réception) -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Inscriptions ouvertes, billets en vente : tout le programme du tournoi.&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9edf6;">
+<tr><td align="center" style="padding:28px 12px;">
+
+  <p style="margin:0 0 12px;font:12px Arial,sans-serif;color:#7d86a6;">L’e-mail ne s’affiche pas bien ? <a href="{{ mirror }}" style="color:#0C00FF;">Ouvrir dans le navigateur</a></p>
+
+  <table role="presentation" class="carte" width="600" cellpadding="0" cellspacing="0" style="width:600px;background:#ffffff;border-radius:18px;overflow:hidden;">
+    <!-- En-tête -->
+    <tr><td align="center" style="background:#000A67;padding:26px 32px 22px;">
+      <a href="https://mondialitosports.com" style="text-decoration:none;"><img src="https://mondialitosports.com/images/logo-email.png" width="176" height="80" alt="Mondialito Sports" style="display:block;border:0;width:176px;height:80px;"></a>
+    </td></tr>
+    <tr><td style="padding:0;line-height:0;font-size:0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td width="70%" style="background:#FEF503;height:6px;font-size:0;line-height:6px;">&nbsp;</td>
+        <td width="30%" style="background:#0C00FF;height:6px;font-size:0;line-height:6px;">&nbsp;</td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Grande image (remplacez l'adresse, 1200 × 630 px conseillé) -->
+    <tr><td style="padding:0;">
+      <img src="https://mondialitosports.com/images/partage-defaut.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+    </td></tr>
+
+    <!-- Contenu -->
+    <tr><td class="pad" style="padding:34px 40px 10px;font-family:Arial,Helvetica,sans-serif;color:#2b3350;">
+      <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#0C00FF;">Bonjour {{ contact.PRENOM | default : "à tous" }},</p>
+      <h1 class="titre" style="margin:0 0 14px;font-size:30px;line-height:1.15;font-weight:800;color:#000A67;">Le titre de votre message</h1>
+      <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Deux ou trois phrases pour l’essentiel : la date, le lieu, ce que le lecteur doit faire. Restez court, le bouton fait le reste.</p>
+    </td></tr>
+
+    <!-- Bouton -->
+    <tr><td class="pad bouton" align="center" style="padding:8px 40px 30px;">
+      <a href="https://mondialitosports.com/tournoi-actif" style="display:inline-block;background:#0C00FF;color:#ffffff;font:800 16px Arial,Helvetica,sans-serif;text-decoration:none;padding:15px 34px;border-radius:999px;">Voir le tournoi</a>
+    </td></tr>
+
+    <!-- Deux encadrés (facultatif : supprimez ce bloc si inutile) -->
+    <tr><td class="pad" style="padding:0 40px 30px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td class="col" width="50%" valign="top" style="padding:0 6px 12px 0;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1fb;border-left:5px solid #FEF503;border-radius:0 12px 12px 0;"><tr><td style="padding:16px 18px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 4px;font-size:15px;font-weight:800;color:#000A67;">Billetterie</p>
+            <p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#2b3350;">Billets avec QR code, payés avec Wave.</p>
+            <a href="https://mondialitosports.com/billetterie" style="font-size:14px;font-weight:700;color:#0C00FF;">Réserver</a>
+          </td></tr></table>
+        </td>
+        <td class="col" width="50%" valign="top" style="padding:0 0 12px 6px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1fb;border-left:5px solid #FEF503;border-radius:0 12px 12px 0;"><tr><td style="padding:16px 18px;font-family:Arial,sans-serif;">
+            <p style="margin:0 0 4px;font-size:15px;font-weight:800;color:#000A67;">Votes</p>
+            <p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#2b3350;">Élisez les meilleurs joueurs du tournoi.</p>
+            <a href="https://mondialitosports.com/votes" style="font-size:14px;font-weight:700;color:#0C00FF;">Voter</a>
+          </td></tr></table>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Pied -->
+    <tr><td align="center" style="background:#000A67;padding:26px 32px 24px;font-family:Arial,Helvetica,sans-serif;">
+      <p style="margin:0 0 6px;font-size:17px;font-weight:800;color:#FEF503;">Mondialito Sports</p>
+      <p style="margin:0 0 6px;font-size:13px;color:#c9cfe8;">Le média qui fait vivre le sport · Toumodi, Côte d’Ivoire</p>
+      <p style="margin:0;font-size:13px;">
+        <a href="https://mondialitosports.com" style="color:#ffffff;text-decoration:none;font-weight:600;">Le site</a>&nbsp;&nbsp;<span style="color:#c9cfe8;">·</span>&nbsp;&nbsp;<a href="https://wa.me/2250545198376" style="color:#ffffff;text-decoration:none;font-weight:600;">WhatsApp</a>&nbsp;&nbsp;<span style="color:#c9cfe8;">·</span>&nbsp;&nbsp;<a href="https://www.facebook.com/MondialitoToumodi" style="color:#ffffff;text-decoration:none;font-weight:600;">Facebook</a>
+      </p>
+    </td></tr>
+  </table>
+
+  <p style="margin:16px 0 0;font:11.5px/1.5 Arial,sans-serif;color:#7d86a6;max-width:560px;">Vous recevez cet e-mail car vous êtes inscrit aux nouvelles de Mondialito Sports.<br><a href="{{ unsubscribe }}" style="color:#7d86a6;">Se désinscrire</a></p>
+
+</td></tr>
+</table>
+</body>
+</html>

@@ -16,12 +16,12 @@ test('new users can register', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'John Doe',
         'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'motdepasse1',
+        'password_confirmation' => 'motdepasse1',
     ]);
 
     $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('compte', absolute: false));   // connecté tout de suite, sans attendre la confirmation
 
     $this->assertAuthenticated();
 });
