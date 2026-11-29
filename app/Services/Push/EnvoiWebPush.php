@@ -16,20 +16,39 @@ class EnvoiWebPush implements EnvoiPush
         return filled(config('mondialito.push.cle_publique')) && filled(config('mondialito.push.cle_privee'));
     }
 
+    /**
+     * Client d'envoi. Version 11 de minishlink/web-push : le 3e argument est un client HTTP (PSR-18),
+     * plus un délai en secondes (passer « 20 » faisait échouer chaque envoi). Le délai est réglé sur le client.
+     */
+    public function creerWebPush(): WebPush
+    {
+        $client = new \Symfony\Component\HttpClient\Psr18Client(\Symfony\Component\HttpClient\HttpClient::create(['timeout' => 20]));
+        // Sans les extensions PHP GMP ou BCMath, la bibliothèque émet un simple avis (« calculs plus lents ») que
+        // Laravel transformerait en erreur : on l'ignore ici, l'envoi fonctionne quand même.
+        set_error_handler(fn (int $type, string $message) => $type === E_USER_NOTICE && str_contains($message, 'GMP or BCMath'), E_USER_NOTICE);
+        try {
+            $webPush = new WebPush([
+                'VAPID' => [
+                    'subject' => config('mondialito.push.contact'),
+                    'publicKey' => config('mondialito.push.cle_publique'),
+                    'privateKey' => config('mondialito.push.cle_privee'),
+                ],
+            ], ['TTL' => 86400, 'urgency' => 'normal'], $client);
+        } finally {
+            restore_error_handler();
+        }
+        $webPush->setReuseVAPIDHeaders(true);
+
+        return $webPush;
+    }
+
     public function envoyer(Collection $abonnements, array $chargeUtile): array
     {
         if (! $this->estConfigure() || $abonnements->isEmpty()) {
             return $abonnements->mapWithKeys(fn ($a) => [$a->id => 'echec'])->all();
         }
 
-        $webPush = new WebPush([
-            'VAPID' => [
-                'subject' => config('mondialito.push.contact'),
-                'publicKey' => config('mondialito.push.cle_publique'),
-                'privateKey' => config('mondialito.push.cle_privee'),
-            ],
-        ], ['TTL' => 86400, 'urgency' => 'normal'], 20);
-        $webPush->setReuseVAPIDHeaders(true);
+        $webPush = $this->creerWebPush();
 
         $json = json_encode($chargeUtile, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $parEndpoint = [];

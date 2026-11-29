@@ -19,8 +19,12 @@ return new class extends Migration
         Schema::table('paiements', function (Blueprint $table) {
             if (! Schema::hasColumn('paiements', 'paye_at')) {
                 $table->dateTime('paye_at')->nullable()->after('telephone');
-                $table->json('lecture_auto')->nullable()->after('paye_at');
-                $table->string('soumis_ip', 45)->nullable()->after('soumis_at');
+            }
+            if (! Schema::hasColumn('paiements', 'lecture_auto')) {
+                $table->json('lecture_auto')->nullable();
+            }
+            if (! Schema::hasColumn('paiements', 'soumis_ip')) {
+                $table->string('soumis_ip', 45)->nullable();
             }
         });
 
@@ -40,7 +44,9 @@ return new class extends Migration
             Schema::table('villes', fn (Blueprint $table) => $table->string('cle', 150)->nullable()->after('nom'));
         }
         $this->fusionnerVilles();
-        Schema::table('villes', fn (Blueprint $table) => $table->unique('cle'));
+        if (! Schema::hasIndex('villes', 'villes_cle_unique')) {
+            Schema::table('villes', fn (Blueprint $table) => $table->unique('cle'));
+        }
 
         if (! Schema::hasTable('suivis_tournois')) {
             Schema::create('suivis_tournois', function (Blueprint $table) {

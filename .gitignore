@@ -24,3 +24,4 @@ yarn-error.log
 # Paquets de livraison (zip/bat) déposés dans le dossier
 /mondialito-*.zip
 /mondialito-*.bat
+migration-lot*.txt
