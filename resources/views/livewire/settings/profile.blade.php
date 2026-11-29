@@ -50,10 +50,11 @@
             <x-espace.champ nom="name" libelle="Prénom et nom" autocomplete="name" autocapitalize="words" required />
             <div>
                 <x-espace.champ nom="email" libelle="Adresse e-mail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required
-                    aide="Si vous la changez, un lien de confirmation part à la nouvelle adresse." />
+                    aide="Si vous la changez, un code de confirmation part à la nouvelle adresse." />
                 @if ($this->hasUnverifiedEmail)
                     <p class="mt-2 rounded-2xl bg-ms-ciel px-4 py-3 text-sm">Adresse non confirmée.
-                        <button type="button" wire:click="resendVerificationNotification" class="ms-lien">Renvoyer le lien</button></p>
+                        <a href="{{ route('email.code') }}" class="ms-lien">Saisir mon code</a> ·
+                        <button type="button" wire:click="resendVerificationNotification" class="ms-lien">Recevoir un nouveau code</button></p>
                 @endif
             </div>
             <x-espace.champ nom="telephone" libelle="Téléphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07 00 00 00 00" aide="Pour vous joindre le jour du match ou au sujet d’un paiement." />

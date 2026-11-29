@@ -536,3 +536,14 @@ Tests : **107/107**.
 - Sécurité : boutons « Mon profil » et « Tournoi en cours » (Profil : « Mon espace » et « Tournoi en cours »), plus la croix.
 - Pied de page : vraies icônes YouTube, X et WhatsApp.
 - Tests : 187/187.
+
+## Lot 42 : inscription confirmée par un code à 6 chiffres
+- À l'inscription : compte créé et connecté, code à 6 chiffres envoyé par e-mail (CodeVerificationService, mail CodeVerification),
+  page « Dernière étape » (/confirmer-mon-adresse, Auth\VerifierCode) ; plus de lien à cliquer.
+- Code chiffré en base, valable 30 minutes, 5 essais, renvoi après 60 secondes, limite de tentatives par appareil.
+- Code juste : adresse confirmée, connexion automatique (même depuis un autre appareil, via le lien de l'e-mail qui pré-remplit l'adresse),
+  bandeau « Merci et bienvenue {prénom} ! Votre compte est confirmé. » (x-ms.bienvenue, sur le site, le tournoi et l'espace)
+  et retour à la page d'origine (billet, vote…), sinon Mon espace.
+- Cas rare où la connexion échoue : page de connexion avec l'adresse pré-remplie (le mot de passe n'est jamais pré-rempli, par sécurité).
+- Mon espace et Mon profil : « Saisir mon code » / « Recevoir un nouveau code » à la place de « Renvoyer le lien ».
+- Vérifié dans un navigateur (téléphone). Tests : 191/191.

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['name', 'email', 'telephone', 'photo', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'email_code'])]
 class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\Contracts\FilamentUser, \Filament\Models\Contracts\HasName, \Filament\Models\Contracts\HasAvatar
 {
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -27,6 +27,8 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
             'password'          => 'hashed',
             'role'              => RoleUser::class,
             'demande_president' => 'boolean',
+            'email_code_expire_at' => 'datetime',
+            'email_code_envoye_at' => 'datetime',
         ];
     }
 
@@ -66,6 +68,12 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     public function peutControler(): bool
     {
         return $this->estAdmin() || $this->role === RoleUser::Controleur;
+    }
+
+    /** Confirmation de l'adresse : un code à 6 chiffres par e-mail (plus de lien à cliquer). */
+    public function sendEmailVerificationNotification(): void
+    {
+        app(\App\Services\CodeVerificationService::class)->envoyer($this);
     }
 
     /** Peut inscrire une équipe, gérer un effectif et acheter des licences : présidents validés et administrateurs. */

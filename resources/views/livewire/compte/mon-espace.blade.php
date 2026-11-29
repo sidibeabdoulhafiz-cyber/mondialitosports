@@ -21,16 +21,10 @@
 
     @unless ($u->hasVerifiedEmail())
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-ms-ciel px-5 py-4 ring-1 ring-ms-bleu/15">
-            <p class="text-sm"><strong>Confirmez votre adresse e-mail</strong> : cliquez sur le lien reçu à {{ $u->email }}. Elle sert à recevoir vos billets et à voter.</p>
-            <form method="POST" action="{{ route('verification.send') }}">
-                @csrf
-                <button type="submit" class="ms-focus min-h-10 rounded-full bg-white px-4 text-sm font-semibold text-ms-navy ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">Renvoyer le lien</button>
-            </form>
+            <p class="text-sm"><strong>Confirmez votre adresse e-mail</strong> : saisissez le code à 6 chiffres reçu à {{ $u->email }}. Elle sert à recevoir vos billets et à voter.</p>
+            <a href="{{ route('email.code') }}" class="ms-focus inline-flex min-h-10 items-center rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu">Saisir mon code</a>
         </div>
     @endunless
-    @if (session('status') === 'verification-link-sent')
-        <p class="rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">Un nouveau lien de confirmation vient de partir.</p>
-    @endif
 
     {{-- Espace administrateur : décisions en attente --}}
     @if ($u->estAdmin())

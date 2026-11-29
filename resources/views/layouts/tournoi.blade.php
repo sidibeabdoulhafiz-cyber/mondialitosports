@@ -20,6 +20,7 @@
     @endif
 
     <main id="contenu" class="flex-1">
+        <div class="px-4 sm:px-6"><x-ms.bienvenue /></div>
         {{ $slot }}
     </main>
 

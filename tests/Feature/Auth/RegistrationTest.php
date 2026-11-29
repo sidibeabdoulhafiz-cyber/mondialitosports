@@ -21,7 +21,7 @@ test('new users can register', function () {
     ]);
 
     $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('compte', absolute: false));   // connecté tout de suite, sans attendre la confirmation
+        ->assertRedirect(route('email.code', absolute: false));   // connecté tout de suite, dernière étape : le code reçu par e-mail
 
     $this->assertAuthenticated();
 });

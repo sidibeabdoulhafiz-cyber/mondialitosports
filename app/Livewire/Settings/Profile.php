@@ -89,7 +89,7 @@ class Profile extends Component
         if (! $user->hasVerifiedEmail()) {
             $user->sendEmailVerificationNotification();
         }
-        $this->dispatch('ms-annonce', message: 'Un nouveau lien de confirmation vient de partir.');
+        $this->dispatch('ms-annonce', message: 'Un nouveau code de confirmation vient de partir.');
     }
 
     #[Computed]

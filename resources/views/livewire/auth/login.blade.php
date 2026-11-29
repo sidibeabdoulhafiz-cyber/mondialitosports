@@ -13,7 +13,7 @@
 
         <form method="POST" action="{{ route('login.store') }}" class="space-y-5" x-data="{ envoi: false }" x-on:submit="envoi = true" novalidate>
             @csrf
-            <x-auth.champ nom="email" libelle="Adresse e-mail" type="email" :valeur="old('email')" required autofocus autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="vous@exemple.com" />
+            <x-auth.champ nom="email" libelle="Adresse e-mail" type="email" :valeur="old('email', request('email'))" required autofocus autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="vous@exemple.com" />
 
             <x-auth.champ nom="password" libelle="Mot de passe" type="password" required autocomplete="current-password" placeholder="Votre mot de passe">
                 @if (Route::has('password.request'))

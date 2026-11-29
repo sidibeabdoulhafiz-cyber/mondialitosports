@@ -33,6 +33,9 @@ Route::get('/se-connecter', function (\Illuminate\Http\Request $r) {
     return redirect()->route($r->boolean('creer') ? 'register' : 'login');
 })->middleware('guest')->name('connexion');
 
+// Code de confirmation de l'adresse e-mail, aussi depuis un autre appareil (lien de l'e-mail)
+Route::get('/confirmer-mon-adresse', fn () => auth()->user()?->hasVerifiedEmail() ? redirect()->route('compte') : view('livewire.auth.verify-email'))->name('email.code');
+
 // Pages légales
 Route::get('/confidentialite', \App\Livewire\Public\PageLegale::class)->defaults('page', 'confidentialite')->name('legal.confidentialite');
 Route::get('/conditions-utilisation', \App\Livewire\Public\PageLegale::class)->defaults('page', 'conditions')->name('legal.conditions');

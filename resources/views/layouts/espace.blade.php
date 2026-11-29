@@ -112,6 +112,7 @@
 
     <main id="contenu" class="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12 lg:pl-72">
         <div class="mx-auto w-full max-w-4xl px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10">
+            <x-ms.bienvenue />
             {{ $slot }}
         </div>
     </main>
