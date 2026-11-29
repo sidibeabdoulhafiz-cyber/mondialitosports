@@ -83,6 +83,10 @@ class TournoiResource extends Resource
                             ->options(ChoixDerniereEquipe::class)->native(false)->live()
                             ->default(ChoixDerniereEquipe::Best4e->value)->required()
                             ->helperText(fn (Get $get) => ($c = $get('choix_derniere_equipe')) ? (ChoixDerniereEquipe::tryFrom($c instanceof ChoixDerniereEquipe ? $c->value : (string) $c)?->explication()) : null),
+                        Select::make('systeme_croisement')->label('Affrontements après les poules (premier tour du tableau final)')
+                            ->options(\App\Enums\SystemeCroisement::class)->native(false)->live()
+                            ->default(\App\Enums\SystemeCroisement::Rotation->value)->required()
+                            ->helperText(fn (Get $get) => ($c = $get('systeme_croisement')) ? \App\Enums\SystemeCroisement::tryFrom($c instanceof \App\Enums\SystemeCroisement ? $c->value : (string) $c)?->explication() : null),
                         Text::make(function (Get $get) {
                             $max = max(0, (int) $get('max_equipe'));
                             $parPoule = max(1, (int) $get('max_equipe_poule'));

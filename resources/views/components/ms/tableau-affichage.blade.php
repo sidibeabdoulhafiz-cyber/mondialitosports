@@ -28,6 +28,9 @@
                 <div class="text-center">
                     @if ($joue)
                         <p class="ms-score text-5xl leading-none text-ms-jaune sm:text-6xl">{{ $match->score_domicile }}<span class="mx-1 text-white/40">-</span>{{ $match->score_exterieur }}</p>
+                        @if ($match->texteTirsAuBut())
+                            <p class="mt-1 text-xs font-semibold text-white/90 sm:text-sm">Tirs au but : {{ $match->texteTirsAuBut() }}</p>
+                        @endif
                         @if ($match->date_planifie)
                             <p class="mt-2 text-xs text-white/70 sm:text-sm">{{ ucfirst($match->date_planifie->translatedFormat('l j F')) }} · {{ $match->date_planifie->format('H:i') }}</p>
                         @endif

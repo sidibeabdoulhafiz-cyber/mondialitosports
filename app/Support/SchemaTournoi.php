@@ -23,7 +23,8 @@ class SchemaTournoi
         $systeme = $t->choix_derniere_equipe ?? ChoixDerniereEquipe::Best4e;
 
         $graines = self::graines($poules, $parQualifies, $libres, $places);
-        $tours = self::tours($places, $graines);
+        $croisement = $t->systeme_croisement ?? \App\Enums\SystemeCroisement::Rotation;
+        $tours = self::tours($places, self::premierTour($croisement, $graines));
 
         return [
             'poules' => $poules,
@@ -32,6 +33,7 @@ class SchemaTournoi
             'places' => $places,
             'libres' => $libres,
             'systeme' => $systeme,
+            'croisement' => $croisement,
             'tours' => $tours,
             'nbMatchsFinale' => $places - 1,
             'nbToursFinale' => count($tours),
@@ -51,6 +53,7 @@ class SchemaTournoi
             count($s['poules']).' poule'.(count($s['poules']) > 1 ? 's' : '').' : les '.$s['parQualifies'].' premier'.($s['parQualifies'] > 1 ? 's' : '').' de chaque poule passent, tableau final de '.$s['places'].' équipes ('.mb_strtolower($s['premierTour']).').',
             $s['libres'] ? $s['libres'].' place'.($s['libres'] > 1 ? 's' : '').' de repêchage, attribuée'.($s['libres'] > 1 ? 's' : '').' par '.$s['systeme']->court().'.' : null,
             'Victoire 3 points, nul 1 point. Dans le tableau final, un match nul se termine aux tirs au but.',
+            'Affrontements après les poules : '.$s['croisement']->court().'.',
             ($offertes !== null ? $offertes.' licence'.($offertes > 1 ? 's' : '').' offerte'.($offertes > 1 ? 's' : '') : 'Licences offertes')
                 .($prix > 0 ? ', puis '.number_format($prix, 0, ',', ' ').' F CFA la licence'.($t->licences_supplementaires_max !== null ? ' ('.$t->licences_supplementaires_max.' au plus)' : '') : '')
                 .($t->max_joueurs_equipe ? ' ; '.$t->max_joueurs_equipe.' joueurs au plus par équipe' : '').'.',
@@ -98,15 +101,15 @@ class SchemaTournoi
     {
         $g = [];
         for ($r = 1; $r <= $parQualifies; $r++) {
-            foreach ($poules as $p) {
+            foreach ($poules as $o => $p) {
                 if ($r <= $p['equipes']) {
-                    $g[] = ['libelle' => self::ordinal($r).' '.$p['lettre'], 'poule' => $p['lettre'], 'repeche' => false];
+                    $g[] = ['libelle' => self::ordinal($r).' '.$p['lettre'], 'poule' => $p['lettre'], 'ordrePoule' => $o, 'rang' => $r, 'repeche' => false];
                 }
             }
         }
         $g = array_slice($g, 0, $places - $libres);
         for ($i = 1; $i <= $libres; $i++) {
-            $g[] = ['libelle' => 'Repêché '.$i, 'poule' => null, 'repeche' => true];
+            $g[] = ['libelle' => 'Repêché '.$i, 'poule' => null, 'ordrePoule' => 99 + $i, 'rang' => $parQualifies + 1, 'repeche' => true];
         }
 
         return $g;
@@ -116,24 +119,32 @@ class SchemaTournoi
      * Tours du tableau final. Premier tour : la meilleure place contre la moins bonne (1 contre n, 2 contre n-1…),
      * jamais deux équipes de la même poule ; ensuite « Vainqueur M1 » contre « Vainqueur M2 »…
      */
-    private static function tours(int $places, array $graines): array
+    /**
+     * Duels du premier tour selon le système d'affrontement du tournoi (mêmes règles que l'administration).
+     * Système avec tirage ou choix : les adversaires tirés au sort sont indiqués comme tels.
+     */
+    private static function premierTour(\App\Enums\SystemeCroisement $s, array $graines): array
     {
-        $n = count($graines);
-        $duels = [];
-        for ($i = 0; $i < intdiv($n, 2); $i++) {
-            $duels[] = [$graines[$i], $graines[$n - 1 - $i]];
+        $vide = fn (string $l) => ['libelle' => $l, 'repeche' => false, 'poule' => null];
+        if ($s === \App\Enums\SystemeCroisement::Libre) {
+            return array_fill(0, intdiv(count($graines), 2), [$vide('Fixé par l’organisation'), $vide('Fixé par l’organisation')]);
         }
-        // Jamais deux équipes de la même poule au premier tour : on échange l'adversaire avec un autre duel
-        foreach ($duels as $i => [$a, $b]) {
-            if ($a['poule'] !== null && $a['poule'] === $b['poule']) {
-                foreach ($duels as $k => [$c, $d]) {
-                    if ($k !== $i && $a['poule'] !== $d['poule'] && $c['poule'] !== $b['poule']) {
-                        [$duels[$i][1], $duels[$k][1]] = [$d, $b];
-                        break;
-                    }
-                }
-            }
+        if ($s === \App\Enums\SystemeCroisement::Tirage) {
+            return array_fill(0, intdiv(count($graines), 2), [$vide('Tiré au sort'), $vide('Tiré au sort')]);
         }
+        $places = array_map(fn ($g, $i) => ['id' => $i, 'poule' => $g['poule'], 'ordrePoule' => $g['ordrePoule'], 'rang' => $g['rang'], 'cle' => [0, 0, 0]],
+            $graines, array_keys($graines));
+        $paires = app(\App\Services\SystemesCroisement::class)->paires($s, $places, 1);
+        $duels = array_map(fn ($d) => [$graines[$d[0]], $graines[$d[1]]], $paires);
+        if ($s === \App\Enums\SystemeCroisement::TetesDeSerie) {
+            $duels = array_map(fn ($d) => [$d[0], $vide('Adversaire tiré au sort')], $duels);
+        }
+
+        return $duels;
+    }
+
+    private static function tours(int $places, array $duels): array
+    {
 
         $noms = [16 => 'Seizièmes de finale', 8 => 'Huitièmes de finale', 4 => 'Quarts de finale', 2 => 'Demi-finales', 1 => 'Finale'];
         $tours = [];

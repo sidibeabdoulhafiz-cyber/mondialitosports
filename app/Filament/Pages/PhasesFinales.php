@@ -96,13 +96,11 @@ class PhasesFinales extends Page
                 ->disabled(fn () => ! $this->tournoiId || ! Qualification::where('tournoi_id', $this->tournoiId)->exists())
                 ->visible(fn () => ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
                 ->modalWidth('2xl')->modalSubmitActionLabel('Générer')
+                ->fillForm(fn () => ['type' => $this->tournoi()?->systeme_croisement?->value ?? 'rotation'])
                 ->schema([
-                    Radio::make('type')->label('Méthode')->required()->live()->options([
-                        'poules' => '1er d’une poule contre 2e d’une autre poule',
-                        'classement' => 'Meilleur qualifié contre moins bon qualifié',
-                        'tirage' => 'Tirage au sort',
-                        'libre' => 'Libre : je compose les duels',
-                    ]),
+                    Radio::make('type')->label('Système d’affrontement')->required()->live()
+                        ->options(collect(\App\Enums\SystemeCroisement::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all())
+                        ->descriptions(collect(\App\Enums\SystemeCroisement::cases())->mapWithKeys(fn ($c) => [$c->value => $c->explication()])->all()),
                     Repeater::make('paires')->label('Duels')->visible(fn (Get $get) => $get('type') === 'libre')
                         ->schema([Grid::make(2)->schema([
                             Select::make('a')->label('Équipe 1')->options(fn () => $this->optionsQualifies())->required()->distinct()->searchable(),
@@ -110,10 +108,20 @@ class PhasesFinales extends Page
                         ])])->addActionLabel('Ajouter un duel')->minItems(1)->defaultItems(1),
                 ])
                 ->action(function (array $data) {
-                    $type = ['poules' => TypeCroisementEliminatoire::Poule, 'classement' => TypeCroisementEliminatoire::Classement,
-                        'tirage' => TypeCroisementEliminatoire::Tirage, 'libre' => TypeCroisementEliminatoire::Libre][$data['type']];
-                    $paires = collect($data['paires'] ?? [])->map(fn ($p) => [(int) $p['a'], (int) $p['b']])->all();
-                    $r = (new CroisementService)->genererCroisements($this->tournoi(), $type, $paires);
+                    $systeme = \App\Enums\SystemeCroisement::from($data['type']);
+                    $t = $this->tournoi();
+                    // Libre : les duels saisis ; sinon les duels calculés selon la règle du système choisi
+                    $paires = $systeme === \App\Enums\SystemeCroisement::Libre
+                        ? collect($data['paires'] ?? [])->map(fn ($p) => [(int) $p['a'], (int) $p['b']])->all()
+                        : app(\App\Services\SystemesCroisement::class)->paires($systeme, app(\App\Services\SystemesCroisement::class)->places($t));
+                    $t->update(['systeme_croisement' => $systeme]);
+                    $type = match ($systeme) {
+                        \App\Enums\SystemeCroisement::Tirage => TypeCroisementEliminatoire::Tirage,
+                        \App\Enums\SystemeCroisement::Classement => TypeCroisementEliminatoire::Classement,
+                        \App\Enums\SystemeCroisement::Rotation => TypeCroisementEliminatoire::Poule,
+                        default => TypeCroisementEliminatoire::Libre,
+                    };
+                    $r = (new CroisementService)->genererCroisements($t, $type, $paires, $systeme !== \App\Enums\SystemeCroisement::Libre);
                     if (! ($r['success'] ?? false)) {
                         Notification::make()->danger()->title($r['titre'] ?? 'Erreur')->body($r['message'] ?? '')->send();
 

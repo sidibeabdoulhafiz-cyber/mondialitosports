@@ -75,9 +75,43 @@ class FeuilleMatch extends Page
                 Notification::make()->success()->title('Match '.mb_strtolower(StatutFixture::from($valeur)->label()).'.')->send();
             });
 
+        // Match du tableau final ou barrage terminé sur un nul : les tirs au but désignent le vainqueur
+        $tab = fn () => $this->record->exigeVainqueur() && $this->record->estNul();
+        $champsTab = fn () => [
+            \Filament\Schemas\Components\Grid::make(2)->schema([
+                TextInput::make('tab_domicile')->label('Tirs au but : '.($this->record->equipeDomicile?->nom ?? 'domicile'))
+                    ->numeric()->integer()->minValue(0)->maxValue(50)->required(),
+                TextInput::make('tab_exterieur')->label('Tirs au but : '.($this->record->equipeExterieur?->nom ?? 'extérieur'))
+                    ->numeric()->integer()->minValue(0)->maxValue(50)->required()->different('tab_domicile')
+                    ->validationMessages(['different' => 'Il faut un vainqueur : les tirs au but ne peuvent pas être à égalité.']),
+            ]),
+        ];
+
         return [
             $statut('demarrer', 'Démarrer', 'encours', Heroicon::OutlinedPlay, 'success'),
-            $statut('terminer', 'Terminer le match', 'termine', Heroicon::OutlinedFlag, 'primary', 'Le score affiché devient le résultat final et compte au classement.'),
+            Action::make('terminer')->label('Terminer le match')->icon(Heroicon::OutlinedFlag)->color('primary')
+                ->visible(fn () => in_array($this->record->statut?->value, self::DEPUIS['terminer'], true))
+                ->requiresConfirmation()
+                ->modalDescription(fn () => $tab()
+                    ? 'Match nul : ce match doit avoir un vainqueur. Saisissez le résultat des tirs au but.'
+                    : 'Le score affiché devient le résultat final et compte au classement.')
+                ->fillForm(fn () => ['tab_domicile' => $this->record->tab_domicile, 'tab_exterieur' => $this->record->tab_exterieur])
+                ->schema(fn () => $tab() ? $champsTab() : [])
+                ->action(function (array $data) use ($tab) {
+                    $nul = $tab();
+                    $this->record->update(['statut' => 'termine',
+                        'tab_domicile' => $nul ? (int) $data['tab_domicile'] : null, 'tab_exterieur' => $nul ? (int) $data['tab_exterieur'] : null]);
+                    Notification::make()->success()->title($nul ? 'Match terminé aux tirs au but ('.$this->record->texteTirsAuBut().').' : 'Match terminé.')->send();
+                }),
+            Action::make('tirsAuBut')->label('Tirs au but')->icon(Heroicon::OutlinedHandRaised)->color('warning')
+                ->visible(fn () => $this->record->statut?->value === 'termine' && $tab())
+                ->fillForm(fn () => ['tab_domicile' => $this->record->tab_domicile, 'tab_exterieur' => $this->record->tab_exterieur])
+                ->modalDescription('Corrigez le résultat des tirs au but : il désigne le vainqueur du match.')
+                ->schema($champsTab)
+                ->action(function (array $data) {
+                    $this->record->update(['tab_domicile' => (int) $data['tab_domicile'], 'tab_exterieur' => (int) $data['tab_exterieur']]);
+                    Notification::make()->success()->title('Tirs au but enregistrés : '.$this->record->texteTirsAuBut().'.')->send();
+                }),
             $statut('rouvrir', 'Rouvrir le match', 'encours', Heroicon::OutlinedArrowUturnLeft, 'gray', 'Le match repasse « en cours » pour corriger la feuille ; il ne compte plus au classement tant qu’il n’est pas terminé.'),
             Action::make('image')->label('Image')->icon(Heroicon::OutlinedPhoto)->color('gray')
                 ->fillForm(fn () => ['image' => $this->record->image])

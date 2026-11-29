@@ -15,7 +15,11 @@ use Illuminate\Support\Collection;
 class CroisementService
 {
     //generation de des croisements
-    public function genererCroisements(Tournoi $tournoi, TypeCroisementEliminatoire $typeCroisement, ?array $equipesCroisementLibre = [])
+    /**
+     * $pairesImposees : les duels ont déjà été calculés (systèmes d'affrontement du lot 36, App\Services\SystemesCroisement)
+     * et sont enregistrés tels quels, dans cet ordre ; $typeCroisement ne sert alors qu'à mémoriser la famille de méthode.
+     */
+    public function genererCroisements(Tournoi $tournoi, TypeCroisementEliminatoire $typeCroisement, ?array $equipesCroisementLibre = [], bool $pairesImposees = false)
     {
         //recuperation de la phase propice
         $resultat = $this->trouverPhasePropice($tournoi);
@@ -69,6 +73,16 @@ class CroisementService
                 'ordre' => $ordre,
                 'type_croisement' => $typeCroisement->value,
             ]);
+        }
+
+        if ($pairesImposees) {
+            if (count($equipesCroisementLibre ?? []) * 2 !== (int) $nombrequipes) {
+                $phaseCree->delete();
+
+                return ['success' => false, 'titre' => 'Duels incomplets', 'message' => 'Les duels calculés ne couvrent pas tous les qualifiés.'];
+            }
+
+            return (new TypeCroisementService)->croisementLibre($tournoi, $equipesCroisementLibre, $position_croisement, $phaseCree, $nomPhase);
         }
 
         if ($typeCroisement === TypeCroisementEliminatoire::Libre) {

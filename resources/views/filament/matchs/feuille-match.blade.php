@@ -19,6 +19,11 @@
             </p>
             <p class="truncate text-base font-bold sm:text-2xl">{{ $m->equipeExterieur?->nom ?? 'À définir' }}</p>
         </div>
+        @if ($m->texteTirsAuBut())
+            <p class="-mt-3 pb-4 text-center text-sm font-semibold text-[#FEF503]">Tirs au but : {{ $m->texteTirsAuBut() }}</p>
+        @elseif ($s === 'encours' && $m->exigeVainqueur() && $m->estNul())
+            <p class="-mt-3 pb-4 text-center text-xs text-white/70">Match à élimination directe : en cas de nul à la fin, les tirs au but seront demandés.</p>
+        @endif
         @if ($s === 'planifie')
             <p class="border-t border-white/10 px-5 py-3 text-center text-sm text-white/80">Appuyez sur « Démarrer » au coup d’envoi, puis notez les buts et cartons en touchant le joueur.</p>
         @endif

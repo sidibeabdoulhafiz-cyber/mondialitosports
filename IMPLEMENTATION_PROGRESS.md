@@ -466,3 +466,17 @@ Tests : **107/107**.
   contrôleur (« Contrôle à l'entrée » en premier, onglet Contrôle sur téléphone), administrateur (« À traiter » : demandes de présidence,
   retraits de joueurs, paiements à vérifier, lien vers l'administration). Demande de présidence réservée aux spectateurs.
 - Tests : 166/166.
+
+## Lot 36 : tirs au but, 8 systèmes d'affrontement après les poules
+- Tirs au but (fixtures.tab_domicile / tab_exterieur) pour les matchs qui exigent un vainqueur (tableau final, barrages : Fixture::exigeVainqueur).
+  Feuille de match : « Terminer le match » sur un nul demande les tirs au but (obligatoires, pas d'égalité) ; action « Tirs au but » pour corriger.
+  Fixture::vainqueurId() : au score, sinon aux tirs au but ; utilisé par la phase finale (vainqueur automatique) et les barrages.
+  Affichage « Tirs au but : 4 tab 3 » : feuille admin, Phases finales, cartes de match, tableau, fiche du match. Match de poule nul : rien de demandé.
+- Systèmes d'affrontement (enum SystemeCroisement, App\Services\SystemesCroisement), réglage tournois.systeme_croisement avec explication :
+  poule suivante (1er A - 2e B…), poules jumelées (A avec B, retours dans l'autre moitié), poules en miroir (A avec la dernière),
+  classement général (meilleur contre moins bon), tableau protégé (les 2 meilleurs ne se croisent qu'en finale), tirage avec têtes de série
+  (1ers contre non-1ers), tirage intégral, libre. Jamais deux équipes de la même poule au premier tour (ni en barrage). Repêchés gérés.
+  Phases finales : choix du système avec sa règle, duels calculés puis enregistrés dans l'ordre du tableau.
+- Schéma du tournoi : premier tour selon le système (ou « Adversaire tiré au sort »), encadré « Affrontements » et questions fréquentes mises à jour ;
+  « L'essentiel du règlement » indique le système.
+- Migration 2026_12_02_090000. Tests : 175/175.

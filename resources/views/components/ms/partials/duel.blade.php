@@ -28,6 +28,8 @@
             @if ($s === 'reporte') <span class="font-semibold text-orange-700">Reporté</span> · @endif
             {{ ucfirst($f->date_planifie->translatedFormat('D j M')) }} à {{ $f->date_planifie->format('H:i') }}
         </p>
+    @elseif ($f?->texteTirsAuBut())
+        <p class="border-t border-ms-ligne/70 px-3 py-1.5 text-xs font-semibold text-ms-gris">Tirs au but : {{ $f->texteTirsAuBut() }}</p>
     @elseif ($s === 'encours')
         <p class="flex items-center gap-1.5 border-t border-ms-ligne/70 px-3 py-1.5 text-xs font-bold"><span class="ms-direct-point size-1.5 rounded-full bg-ms-direct"></span>En direct</p>
     @endif

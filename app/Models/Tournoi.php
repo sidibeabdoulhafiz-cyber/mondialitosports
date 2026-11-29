@@ -39,6 +39,7 @@ class Tournoi extends Model
         'max_equipe_poule',
         'nbr_equipe_qualifie_poule',
         'choix_derniere_equipe',
+        'systeme_croisement',
         'montant_inscription',
         'licences_gratuites',
         'licences_supplementaires_max',
@@ -51,6 +52,7 @@ class Tournoi extends Model
     protected $casts = [
         'statut'      => StatutTournoi::class,
         'choix_derniere_equipe'      => ChoixDerniereEquipe::class,
+        'systeme_croisement' => \App\Enums\SystemeCroisement::class,
         'est_mondialito' => 'boolean',
         'mis_en_avant' => 'boolean',
         'est_epingle' => 'boolean',

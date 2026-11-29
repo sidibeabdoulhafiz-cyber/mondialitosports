@@ -54,12 +54,12 @@ class PhaseFinaleService
             if (! $f || $f->statut?->value !== 'termine' || $f->score_domicile === null) {
                 continue;
             }
-            if ($f->score_domicile === $f->score_exterieur) {
+            // Au score, sinon aux tirs au but ; nul sans tirs au but : l'organisation départage
+            $gagnant = $f->vainqueurId();
+            if (! $gagnant) {
                 $aDepartager[] = $c->id;
                 continue;
             }
-            $domicileGagne = $f->score_domicile > $f->score_exterieur;
-            $gagnant = $domicileGagne ? $f->equipe_domicile_id : $f->equipe_exterieur_id;
             $c->update(['gagnant_id' => $gagnant]);
         }
 

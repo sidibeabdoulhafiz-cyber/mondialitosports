@@ -61,6 +61,8 @@ class Fixture extends Model
         'statut',
         'num_match',
         'est_barrage',
+        'tab_domicile',
+        'tab_exterieur',
     ];
     protected $casts = [
 
@@ -125,6 +127,44 @@ class Fixture extends Model
             null, 'groupes' => 'groupes',
             default => 'elimination',
         };
+    }
+
+    /** Match qui doit forcément avoir un vainqueur : tableau final ou barrage (pas de nul possible). */
+    public function exigeVainqueur(): bool
+    {
+        return (bool) $this->est_barrage || ! in_array($this->typePhase(), [null, 'groupes'], true);
+    }
+
+    public function estNul(): bool
+    {
+        return $this->score_domicile !== null && $this->score_exterieur !== null && (int) $this->score_domicile === (int) $this->score_exterieur;
+    }
+
+    public function aTirsAuBut(): bool
+    {
+        return $this->tab_domicile !== null && $this->tab_exterieur !== null && (int) $this->tab_domicile !== (int) $this->tab_exterieur;
+    }
+
+    /** Vainqueur d'un match terminé : au score, sinon aux tirs au but. null = pas encore de vainqueur. */
+    public function vainqueurId(): ?int
+    {
+        if ($this->statut?->value !== 'termine' || $this->score_domicile === null || $this->score_exterieur === null) {
+            return null;
+        }
+        if (! $this->estNul()) {
+            return (int) ($this->score_domicile > $this->score_exterieur ? $this->equipe_domicile_id : $this->equipe_exterieur_id);
+        }
+        if ($this->exigeVainqueur() && $this->aTirsAuBut()) {
+            return (int) ($this->tab_domicile > $this->tab_exterieur ? $this->equipe_domicile_id : $this->equipe_exterieur_id);
+        }
+
+        return null;
+    }
+
+    /** « 4 tab 3 » (tirs au but, dans l'ordre domicile - extérieur), ou null. */
+    public function texteTirsAuBut(): ?string
+    {
+        return $this->estNul() && $this->exigeVainqueur() && $this->aTirsAuBut() ? $this->tab_domicile.' tab '.$this->tab_exterieur : null;
     }
 
     /** Libellé principal (« Finale », « Demi-finales », « Poule A ») et précision éventuelle. */

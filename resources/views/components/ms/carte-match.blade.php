@@ -8,8 +8,11 @@
     $s = $match->statut?->value ?? $match->statut;
     $joue = in_array($s, ['termine', 'encours']) && $match->score_domicile !== null;
     $dom = $match->equipeDomicile; $ext = $match->equipeExterieur;
-    $gD = $joue && $s === 'termine' && $match->score_domicile > $match->score_exterieur;
-    $gE = $joue && $s === 'termine' && $match->score_exterieur > $match->score_domicile;
+    // Vainqueur au score, ou aux tirs au but pour un match qui exige un vainqueur
+    $vainqueur = $joue && $s === 'termine' && method_exists($match, 'vainqueurId') ? $match->vainqueurId() : null;
+    $gD = $vainqueur !== null && $vainqueur === (int) $match->equipe_domicile_id;
+    $gE = $vainqueur !== null && $vainqueur === (int) $match->equipe_exterieur_id;
+    $tab = method_exists($match, 'texteTirsAuBut') ? $match->texteTirsAuBut() : null;
     $niveau = $match->niveauPhase();
     $finale = $niveau === 'finale';
     $proche = $match->finaleProche();
@@ -75,6 +78,9 @@
                 @endif
             </div>
         @endforeach
+        @if ($tab)
+            <p class="col-span-2 pt-1 text-xs font-semibold text-ms-gris">Tirs au but : {{ $tab }}</p>
+        @endif
     </div>
 
     <footer class="flex items-center justify-between gap-3 border-t px-4 py-2 text-xs {{ $proche ? 'border-ms-navy/15 text-ms-navy/80' : 'border-ms-ligne/70 text-ms-gris' }}">

@@ -72,8 +72,14 @@
         <h2 id="sch-tableau" class="ms-titre text-2xl">Le tableau final</h2>
         <p class="mt-1 text-sm text-ms-gris">
             {{ $s['places'] }} équipes, {{ $s['nbMatchsFinale'] }} matchs numérotés de M1 à M{{ $s['nbMatchsFinale'] }}. Les noms des équipes s’afficheront ici à la fin des poules.
-            Affiches indicatives : l’organisation les fixe après les poules (classement ou tirage au sort).
         </p>
+        <div class="mt-3 rounded-3xl bg-ms-ciel p-4 text-sm ring-1 ring-ms-bleu/15">
+            <p class="font-bold">Affrontements : {{ $s['croisement']->court() }}</p>
+            <p class="mt-1">{{ $s['croisement']->explication() }}</p>
+            @if ($s['libres'] && ! $s['croisement']->aleatoire())
+                <p class="mt-1 text-ms-gris">Les repêchés sont placés selon leur classement : « Repêché 1 » est le mieux classé.</p>
+            @endif
+        </div>
         <p class="mt-3 text-xs font-semibold text-ms-bleu sm:hidden" aria-hidden="true">Faites glisser le tableau vers la gauche pour voir la suite →</p>
         <div class="mt-3 overflow-x-auto pb-2">
             <div class="flex min-w-max gap-3 lg:gap-5">
@@ -113,10 +119,11 @@
                 @foreach (array_filter([
                     ['Pourquoi le tableau compte-t-il '.$s['places'].' équipes ?', 'Un tableau à élimination directe a besoin de 2, 4, 8, 16 ou 32 équipes pour que chaque match ait un vainqueur qui avance. '.$s['directs'].' équipes sont qualifiées directement'.($s['libres'] ? ' : les '.$s['libres'].' places restantes sont attribuées par '.$systeme->court().'.' : '.')],
                     $s['libres'] ? ['Qui peut être repêché ?', 'Les équipes classées juste après les qualifiés de chaque poule ('.$ord($s['parQualifies'] + 1).'). '.$systeme->explication()] : null,
-                    ['Pourquoi deux équipes d’une même poule ne se retrouvent-elles pas au premier tour ?', 'Elles se sont déjà affrontées en poule. Le tableau croise les poules : le 1er d’une poule joue une équipe d’une autre poule. Les meilleures équipes rencontrent les moins bien classées.'],
-                    ['Que se passe-t-il en cas de match nul dans le tableau final ?', 'Il faut un vainqueur : l’équipe qui gagne les tirs au but avance, et l’organisation l’enregistre.'],
+                    ['Comment sont choisis les adversaires du premier tour ?', 'Système « '.$s['croisement']->court().' » : '.$s['croisement']->explication()],
+                    ['Pourquoi deux équipes d’une même poule ne se retrouvent-elles pas au premier tour ?', 'Elles se sont déjà affrontées en poule. Le tableau croise les poules : une équipe joue toujours une équipe d’une autre poule au premier tour.'],
+                    ['Que se passe-t-il en cas de match nul dans le tableau final ?', 'Il faut un vainqueur : on tire des tirs au but tout de suite après le match. Le score des tirs au but est enregistré et affiché, par exemple « 1-1 (4 tab 3) », et le vainqueur avance.'],
                     ['Deux équipes ont les mêmes points en poule : qui passe devant ?', 'D’abord la meilleure différence de buts, puis le plus de buts marqués, puis le moins de cartons jaunes. Si tout est égal pour une place qualificative, l’organisation départage.'],
-                    ['Quand connaîtra-t-on les vraies affiches ?', 'À la fin des poules. L’organisation tire les croisements et les noms remplacent « 1er A », « 2e B »… dans la rubrique Phase finale.'],
+                    ['Quand connaîtra-t-on les vraies affiches ?', 'À la fin des poules'.($s['croisement']->aleatoire() ? ', après le tirage. ' : '. ').'Les noms remplaceront « 1er A », « 2e B »… dans la rubrique Phase finale.'],
                 ]) as [$q, $r])
                     <details class="group px-5 py-4">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">

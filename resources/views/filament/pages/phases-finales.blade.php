@@ -39,7 +39,7 @@
                     @foreach ($barrages as $f)
                         <li class="flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 ring-1 ring-gray-950/5 dark:ring-white/10">
                             <span class="flex-1 font-semibold">{{ $f->equipeDomicile?->nom }} <span class="text-gray-500">contre</span> {{ $f->equipeExterieur?->nom }}</span>
-                            <span class="tabular-nums">{{ $f->score_domicile ?? '-' }} : {{ $f->score_exterieur ?? '-' }}</span>
+                            <span class="tabular-nums">{{ $f->score_domicile ?? '-' }} : {{ $f->score_exterieur ?? '-' }}@if ($f->texteTirsAuBut()) <span class="text-xs text-gray-500">({{ $f->texteTirsAuBut() }})</span>@endif</span>
                             <x-filament::link :href="$urlMatch($f)" size="sm">Feuille de match</x-filament::link>
                         </li>
                     @endforeach
@@ -77,9 +77,12 @@
                                     @if ($joue)<span class="ms-score w-8 text-right text-xl">{{ $score }}</span>@endif
                                 </div>
                             @endforeach
+                            @if ($f?->texteTirsAuBut())
+                                <p class="border-t border-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600 dark:border-white/5 dark:text-gray-300">Tirs au but : {{ $f->texteTirsAuBut() }}</p>
+                            @endif
                             @if ($egalite && ! $c->gagnant_id)
                                 <div class="flex items-center justify-between gap-2 border-t border-gray-100 bg-warning-50 px-3 py-2 text-xs text-warning-700 dark:border-white/5 dark:bg-warning-500/10 dark:text-warning-300">
-                                    Égalité : désignez le vainqueur (tirs au but). {{ ($this->vainqueurAction)(['duel' => $c->id]) }}
+                                    Nul sans tirs au but : saisissez-les dans la feuille de match, ou désignez le vainqueur. {{ ($this->vainqueurAction)(['duel' => $c->id]) }}
                                 </div>
                             @elseif ($f && $f->statut?->value === 'termine')
                                 <div class="border-t border-gray-100 px-3 py-1.5 text-right dark:border-white/5">{{ ($this->vainqueurAction)(['duel' => $c->id]) }}</div>

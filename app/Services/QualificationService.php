@@ -238,9 +238,25 @@ class QualificationService
             $e = array_values($r['equipes']);
             DB::transaction(function () use ($t, $phase, $e, $manquantes) {
                 $numero = (int) Fixture::where('tournoi_id', $t->id)->count();
+                // Meilleur contre moins bon ; jamais deux équipes de la même poule (échange avec un autre barrage)
+                $duels = [];
                 for ($i = 0; $i < $manquantes; $i++) {
+                    $duels[] = [$e[$i], $e[2 * $manquantes - 1 - $i]];
+                }
+                $meme = fn ($a, $b) => ($a['poule']['id'] ?? null) !== null && ($a['poule']['id'] ?? null) === ($b['poule']['id'] ?? null);
+                foreach ($duels as $i => [$a, $b]) {
+                    if ($meme($a, $b)) {
+                        foreach ($duels as $k => [$c, $d]) {
+                            if ($k !== $i && ! $meme($a, $d) && ! $meme($c, $b)) {
+                                [$duels[$i][1], $duels[$k][1]] = [$d, $b];
+                                break;
+                            }
+                        }
+                    }
+                }
+                foreach ($duels as [$a, $b]) {
                     Fixture::create(['tournoi_id' => $t->id, 'phase_id' => $phase->id, 'est_barrage' => true, 'statut' => 'planifie',
-                        'equipe_domicile_id' => $e[$i]['equipe_id'], 'equipe_exterieur_id' => $e[2 * $manquantes - 1 - $i]['equipe_id'],
+                        'equipe_domicile_id' => $a['equipe_id'], 'equipe_exterieur_id' => $b['equipe_id'],
                         'num_match' => (string) (++$numero)]);
                 }
             });
@@ -257,7 +273,10 @@ class QualificationService
         $vainqueurs = [];
         $nuls = [];
         foreach ($matchs as $f) {
-            if ($f->score_domicile === $f->score_exterieur) {
+            if ($f->score_domicile === $f->score_exterieur && ($tab = $f->vainqueurId())) {
+                $gagnant = $tab;
+                $type = 'barrage';
+            } elseif ($f->score_domicile === $f->score_exterieur) {
                 $gagnant = in_array((int) $f->equipe_domicile_id, $choix, true) ? $f->equipe_domicile_id
                     : (in_array((int) $f->equipe_exterieur_id, $choix, true) ? $f->equipe_exterieur_id : null);
                 if (! $gagnant) {
