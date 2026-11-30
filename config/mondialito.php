@@ -11,6 +11,19 @@ return [
     'email' => env('MONDIALITO_EMAIL', 'mondialitosports@gmail.com'),
     'ville' => env('MONDIALITO_VILLE', 'Toumodi, Côte d’Ivoire'),
 
+    /*
+    | Paiement en ligne SasPay (Wave, Orange Money, MTN, Moov, carte) : page de paiement SasPay, confirmation automatique.
+    | Tant que SASPAY_SECRET_KEY est vide, l'ancien parcours (lien Wave + justificatif) reste utilisé.
+    | Test : clé sk_test_… (aucune transaction réelle). Production : clé sk_live_….
+    */
+    'saspay' => [
+        'cle' => env('SASPAY_SECRET_KEY'),
+        'secret_webhook' => env('SASPAY_WEBHOOK_SECRET'),
+        'pays' => env('SASPAY_PAYS', 'CI'),
+        // ADD_ON : frais ajoutés au prix payé par le client ; DEDUCTED : frais déduits de ce que vous recevez ; vide : réglage du compte
+        'frais' => env('SASPAY_FRAIS'),
+    ],
+
     // Lien marchand Wave Business (https://pay.wave.com/m/…). Le montant exact est ajouté automatiquement.
     'wave_link' => env('WAVE_LINK', ''),
 

@@ -64,8 +64,13 @@ final class Guide
                 'etapes' => [
                     ['Ouvrez « Billetterie »', 'Choisissez l’offre (tribune, match, tout le tournoi) et le nombre de places.'],
                     ['Indiquez le nom de chaque personne', 'Chaque billet est nominatif : une personne, un QR code.'],
-                    ['Payez avec Wave', 'Le montant exact s’affiche. Payez, puis envoyez la capture de votre reçu.'],
-                    ['Recevez vos billets', 'Dès que Mondialito confirme votre paiement, vos billets arrivent par e-mail et dans « Mes billets ».'],
+                    ...(\App\Services\SasPay::estConfigure() ? [
+                        ['Payez en ligne', 'Wave, Orange Money, MTN MoMo, Moov Money ou carte bancaire, sur la page de paiement sécurisée.'],
+                        ['Recevez vos billets', 'Dès le paiement confirmé, vos billets arrivent tout de suite par e-mail et dans « Mes billets ».'],
+                    ] : [
+                        ['Payez avec Wave', 'Le montant exact s’affiche. Payez, puis envoyez la capture de votre reçu.'],
+                        ['Recevez vos billets', 'Dès que Mondialito confirme votre paiement, vos billets arrivent par e-mail et dans « Mes billets ».'],
+                    ]),
                     ['Le jour du match', 'Montrez le QR code à l’entrée. Il ne sert qu’une fois.'],
                 ],
                 'astuce' => 'Vous pouvez transférer chaque QR code par WhatsApp à la personne concernée.',

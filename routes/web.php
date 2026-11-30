@@ -145,6 +145,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/mon-espace/equipes/{equipe}/regles', \App\Livewire\Compte\ReglesEquipe::class)->whereNumber('equipe')->name('compte.regles');
     Route::get('/mon-espace/inscrire/{tournoi:slug}', \App\Livewire\Tournoi\Inscription::class)->name('compte.inscription');
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
+    // Retour de la page de paiement SasPay : on redemande le statut à SasPay, puis on affiche le suivi
+    Route::get('/paiement/{paiement}/retour', function (\App\Models\Paiement $paiement, \App\Services\SasPay $saspay) {
+        abort_unless($paiement->user_id === auth()->id() || auth()->user()?->estAdmin(), 404);
+        $statut = $saspay->verifier($paiement);
+        session()->flash($statut === 'PAID' ? 'succes' : 'info', $statut === 'PAID'
+            ? 'Paiement reçu, merci ! '.$paiement->refresh()->libelle().' : c’est confirmé.'
+            : 'Nous attendons encore la confirmation de votre paiement. Cette page se met à jour toute seule.');
+
+        return redirect()->route('paiements.suivi', $paiement);
+    })->name('paiements.retour');
     Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
 
     // Contrôle à l'entrée (administrateurs et comptes « contrôleur ») : le QR code du billet ouvre cette page
@@ -161,3 +171,14 @@ Route::middleware(['auth', 'verified', 'admin'])
     ->name('admin.paiements.capture');
 
 require __DIR__ . '/settings.php';
+
+// Notifications de paiement SasPay (signées) : https://votre-site/webhooks/saspay à déclarer dans le tableau de bord SasPay
+Route::post('/webhooks/saspay', function (\Illuminate\Http\Request $request, \App\Services\SasPay $saspay) {
+    $corps = $request->getContent();
+    if (! \App\Services\SasPay::signatureValide($corps, $request->header('X-Webhook-Signature'), $request->header('X-Webhook-Timestamp'))) {
+        return response()->json(['ok' => false], 401);
+    }
+    $saspay->traiterNotification(json_decode($corps, true) ?: []);
+
+    return response()->json(['ok' => true]);
+})->middleware('throttle:120,1')->name('webhooks.saspay');

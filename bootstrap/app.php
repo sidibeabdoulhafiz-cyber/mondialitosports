@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [\App\Http\Middleware\EnTetesSecurite::class]);
         // Renouvellement d'abonnement envoyé par le service worker (pas de jeton CSRF possible) :
         // il faut connaître l'ancienne adresse secrète de l'abonnement, sinon rien ne se passe.
-        $middleware->validateCsrfTokens(except: ['notifications/renouveler']);
+        $middleware->validateCsrfTokens(except: ['notifications/renouveler', 'webhooks/saspay']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

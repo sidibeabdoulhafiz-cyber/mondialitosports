@@ -132,6 +132,25 @@ class Suivi extends Component
         $this->reset(['transaction_id', 'montant_declare', 'capture', 'paye_at', 'lu', 'texteLu']);
     }
 
+    /** Paiement en ligne SasPay : on crée la page de paiement et on y envoie le client. */
+    public function payerEnLigne(\App\Services\SasPay $saspay)
+    {
+        abort_unless($this->paiement->user_id === auth()->id() && $this->paiement->peutRecevoirJustificatif(), 403);
+        try {
+            return $this->redirect($saspay->creerSession($this->paiement));
+        } catch (\RuntimeException $e) {
+            $this->addError('enligne', $e->getMessage());
+        }
+    }
+
+    /** Retour sur la page : on revérifie auprès de SasPay (le client a peut-être payé). */
+    public function verifierEnLigne(\App\Services\SasPay $saspay): void
+    {
+        if ($this->paiement->saspay_session_id && $this->paiement->statut === \App\Enums\StatutPaiement::EnAttente) {
+            $saspay->verifier($this->paiement);
+        }
+    }
+
     /** Le client renonce à cet achat (tant qu'il n'a pas envoyé de justificatif). */
     public function annuler(PaiementService $service)
     {
@@ -147,6 +166,7 @@ class Suivi extends Component
 
         return view('livewire.paiements.suivi', [
             'lienWave' => Wave::lien($this->paiement->montant_attendu),
+            'enLigne' => \App\Services\SasPay::estConfigure(),
         ])->title('Paiement '.$this->paiement->reference.' | Mondialito Sports');
     }
 }

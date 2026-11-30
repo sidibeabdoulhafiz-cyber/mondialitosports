@@ -611,3 +611,9 @@ Tests : **107/107**.
 - Formulaire déjà rempli : type (Actualité ou Annonce), titre (« Changement de date – … »), texte (ancienne et nouvelle date, lieu, motif, « Merci de prendre note »), élément concerné, anciennes et nouvelles dates, statut Publié / Brouillon, image facultative.
 - Sans image : visuel Mondialito créé automatiquement. Actualité (catégorie Communiqués) ou annonce (encart accueil + tournoi, jusqu'au lendemain du match), liées au tournoi et au match.
 - Côté public : bloc « Information sur ce match » sur la page du match, « Information du tournoi » sur l'accueil du tournoi. Une annonce liée à un tournoi n'apparaît jamais sur un autre tournoi.
+
+## Lot 53 : paiement en ligne SasPay
+- Page de paiement SasPay (Wave, Orange Money, MTN, Moov, carte) pour billets, inscriptions, licences et voix : bouton « Payer », le client paie, l'achat est confirmé automatiquement (billets, licences, voix délivrés une seule fois), sans reçu à vérifier.
+- Sécurité : clé secrète seulement sur le serveur ; chaque confirmation est revérifiée auprès de SasPay ; notifications signées (HMAC-SHA256, 5 minutes de tolérance) sur /webhooks/saspay ; vérification automatique toutes les 5 minutes des paiements en attente.
+- Réglages .env : SASPAY_SECRET_KEY (sk_test_… = bac à sable, sk_live_… = réel), SASPAY_WEBHOOK_SECRET, SASPAY_FRAIS (ADD_ON / DEDUCTED). Sans clé, l'ancien parcours Wave + justificatif reste actif.
+- Test : admin > Paramètres > « Faire un paiement de test (100 F) », ou « php artisan saspay:test 100 ».

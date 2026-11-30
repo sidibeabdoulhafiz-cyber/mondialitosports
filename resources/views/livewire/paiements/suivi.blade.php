@@ -1,9 +1,11 @@
 @php
     $p = $paiement;
     $s = $p->statut->value;
-    $etapes = [['Paiement Wave', in_array($s, ['en_verification', 'valide'])], ['Justificatif envoyé', in_array($s, ['en_verification', 'valide'])], ['Validé par Mondialito', $s === 'valide']];
+    $etapes = $enLigne
+        ? [['Choix du moyen', true], ['Paiement', $s === 'valide'], ['Confirmé', $s === 'valide']]
+        : [['Paiement Wave', in_array($s, ['en_verification', 'valide'])], ['Justificatif envoyé', in_array($s, ['en_verification', 'valide'])], ['Validé par Mondialito', $s === 'valide']];
 @endphp
-<div @if ($s === 'en_verification') wire:poll.30s.visible @endif>
+<div @if ($s === 'en_verification') wire:poll.30s.visible @elseif ($enLigne && $p->saspay_session_id && $s === 'en_attente') wire:poll.10s.visible="verifierEnLigne" @endif>
     <div class="mx-auto max-w-xl">
         <x-ms.retour :secours="$p->pagePrecedente()" fermer class="mb-5" />
         <p class="text-sm text-ms-gris">Paiement {{ $p->reference }}</p>
@@ -26,7 +28,7 @@
         @if ($s === 'valide')
             <div class="mt-5 rounded-2xl bg-green-50 p-5 text-green-900 ring-1 ring-green-200">
                 <p class="font-bold">Paiement validé</p>
-                <p class="mt-1 text-sm">Merci ! Votre paiement a été vérifié le {{ $p->verifie_at?->translatedFormat('j F à H:i') }}.</p>
+                <p class="mt-1 text-sm">Merci ! Votre paiement a été {{ $p->fournisseur === 'saspay' ? 'confirmé' : 'vérifié' }} le {{ $p->verifie_at?->translatedFormat('j F à H:i') }}.</p>
             </div>
             @if ($p->payable instanceof \App\Models\CommandeBillet)
                 <a href="{{ route('compte.billets') }}" wire:navigate class="ms-focus mt-4 flex w-full justify-center rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy">Voir mes billets</a>
@@ -41,6 +43,33 @@
                 <p class="mt-1 text-sm text-ms-gris">Nous comparons votre reçu avec notre compte Wave. Vous recevrez un e-mail dès que c’est validé (en général dans la journée).</p>
                 <p class="mt-3 text-sm">Transaction : <span class="font-semibold">{{ $p->transaction_id }}</span></p>
             </div>
+        @elseif ($s !== 'annule' && $enLigne)
+            {{-- Paiement en ligne : Wave, Orange Money, MTN, Moov ou carte, confirmé automatiquement --}}
+            <section class="ms-carte mt-5 p-5" aria-labelledby="etape-enligne">
+                <h2 id="etape-enligne" class="text-lg font-bold">Payez en ligne</h2>
+                <p class="mt-1 text-sm text-ms-gris">Choisissez Wave, Orange Money, MTN MoMo, Moov Money ou une carte bancaire sur la page de paiement sécurisée. Votre achat est confirmé automatiquement, sans reçu à envoyer.</p>
+                <div class="mt-3 flex flex-wrap gap-1.5" aria-hidden="true">
+                    @foreach (['Wave' => 'bg-[#1DC8FF] text-[#002B5C]', 'Orange Money' => 'bg-[#FF7900] text-white', 'MTN MoMo' => 'bg-[#FFCC00] text-black', 'Moov Money' => 'bg-[#0066B3] text-white', 'Carte' => 'bg-ms-navy text-white'] as $nom => $cls)
+                        <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $cls }}">{{ $nom }}</span>
+                    @endforeach
+                </div>
+                <button type="button" wire:click="payerEnLigne" wire:loading.attr="disabled"
+                    class="ms-focus mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-ms-jaune px-6 py-3.5 font-bold text-ms-navy hover:brightness-95 disabled:opacity-60">
+                    <span wire:loading.remove wire:target="payerEnLigne">Payer {{ $p->montantFormate() }}</span>
+                    <span wire:loading wire:target="payerEnLigne">Ouverture de la page de paiement…</span>
+                </button>
+                @error('enligne')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
+                @if ($p->saspay_session_id)
+                    <p class="mt-3 rounded-xl bg-ms-ciel p-3 text-sm">Vous avez déjà ouvert la page de paiement. Si vous avez payé, la confirmation arrive ici toute seule dans quelques instants.</p>
+                @endif
+                @if (\App\Services\SasPay::estTest())
+                    <p class="mt-3 text-center text-xs font-semibold text-orange-700">Mode test : aucun argent réel n’est débité.</p>
+                @endif
+            </section>
+            @php $motifAnnulation = $p->motifNonAnnulable(); @endphp
+            @if ($motifAnnulation === null)
+                <x-ms.annuler-achat :paiement="$p" class="mt-4" />
+            @endif
         @elseif ($s !== 'annule')
             @if ($s === 'refuse')
                 <div class="mt-5 rounded-2xl bg-orange-50 p-5 text-orange-900 ring-1 ring-orange-200">

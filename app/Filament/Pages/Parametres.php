@@ -55,7 +55,37 @@ class Parametres extends Page
         $url = fn (string $cle, string $label, string $exemple) => TextInput::make($cle)->label($label)->url()->maxLength(255)->placeholder($exemple);
 
         return $schema->statePath('data')->components([
-            Section::make('Paiement Wave')->icon(Heroicon::OutlinedBanknotes)
+            Section::make('Paiement en ligne SasPay')->icon(Heroicon::OutlinedCreditCard)
+                ->description('Wave, Orange Money, MTN, Moov et carte bancaire sur la page de paiement SasPay. Les achats sont confirmés automatiquement, sans reçu à vérifier.')
+                ->schema([
+                    Text::make(fn () => new HtmlString(\App\Services\SasPay::estConfigure()
+                        ? '<strong>Activé</strong> · mode '.(\App\Services\SasPay::estTest() ? '<strong>test</strong> (aucun argent réel)' : '<strong>production</strong> (argent réel)')
+                            .(filled(config('mondialito.saspay.secret_webhook')) ? ' · notifications signées activées' : ' · <span class="text-warning-600">secret des notifications manquant (SASPAY_WEBHOOK_SECRET)</span>')
+                            .'<br>Adresse des notifications à déclarer dans SasPay : <code>'.e(route('webhooks.saspay')).'</code>'
+                        : 'Pas encore activé : ajoutez <code>SASPAY_SECRET_KEY=sk_test_…</code> (test) ou <code>sk_live_…</code> (production) dans le fichier .env du serveur. En attendant, le paiement Wave avec justificatif ci-dessous reste utilisé.')),
+                    \Filament\Schemas\Components\Actions::make([
+                        Action::make('testerSasPay')->label('Faire un paiement de test (100 F)')->icon(Heroicon::OutlinedPlay)->color('gray')
+                            ->visible(fn () => \App\Services\SasPay::estConfigure())
+                            ->requiresConfirmation()->modalHeading('Paiement de test SasPay')
+                            ->modalDescription(fn () => \App\Services\SasPay::estTest()
+                                ? 'Une page de paiement de 100 F s’ouvre en mode test : aucun argent réel n’est débité.'
+                                : 'Attention : mode production, ce paiement de 100 F sera réel.')
+                            ->action(function () {
+                                $r = \Illuminate\Support\Facades\Http::baseUrl(\App\Services\SasPay::urlApi())->withToken((string) config('mondialito.saspay.cle'))->acceptJson()->asJson()->timeout(30)
+                                    ->post('/checkout-sessions/', ['amount' => '100.00', 'currency' => 'XOF', 'country' => config('mondialito.saspay.pays'), 'description' => 'Test Mondialito Sports',
+                                        'customer_email' => auth()->user()->email, 'customer_name' => auth()->user()->name, 'return_url' => url('/admin'), 'metadata' => ['test' => true]]);
+                                $url = $r->json('data.checkout_url') ?? $r->json('checkout_url');
+                                if (! $r->successful() || ! $url) {
+                                    Notification::make()->danger()->title('SasPay ne répond pas ('.$r->status().')')->body($r->json('error.message') ?? 'Vérifiez la clé dans le .env.')->send();
+
+                                    return;
+                                }
+                                Notification::make()->success()->title('Connexion SasPay réussie')->body('La page de paiement de test s’ouvre dans un nouvel onglet.')->send();
+                                $this->js('window.open('.json_encode($url).', "_blank")');
+                            }),
+                    ])->key('saspay_actions'),
+                ]),
+            Section::make('Paiement Wave (justificatif)')->icon(Heroicon::OutlinedBanknotes)
                 ->description('Lien marchand de votre compte Wave Business. Le montant exact est ajouté automatiquement à chaque paiement.')
                 ->schema([
                     TextInput::make('wave_link')->label('Lien de paiement Wave')->maxLength(255)
