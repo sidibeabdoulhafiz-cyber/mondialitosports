@@ -94,8 +94,18 @@ class ClassementService
             $stats[$extId]['but_marque']   += $sExt;
             $stats[$extId]['but_encaisse'] += $sDom;
 
-            // Résultat
-            if ($sDom > $sExt) {
+            // Résultat (double forfait : les deux perdent, sauf vainqueur désigné par l'organisation)
+            if (($fixture->forfait ?? null) === 'double') {
+                $v = (int) $fixture->forfait_vainqueur_id;
+                foreach ([$domId, $extId] as $e) {
+                    if ($v && (int) $e === $v) {
+                        $stats[$e]['gagne']++;
+                        $stats[$e]['points'] += 3;
+                    } else {
+                        $stats[$e]['defaite']++;
+                    }
+                }
+            } elseif ($sDom > $sExt) {
                 // Domicile gagne
                 $stats[$domId]['gagne']++;
                 $stats[$domId]['points']  += 3;

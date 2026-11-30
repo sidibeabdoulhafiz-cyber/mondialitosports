@@ -21,6 +21,8 @@ class FicheMatch extends Component
     {
         $this->ouvrirTournoi($tournoi);
         abort_unless($fixture->tournoi_id === $tournoi->id, 404);
+        // Match privé : visible de l'administration seulement
+        abort_if($fixture->est_publie === false && ! auth()->user()?->estAdmin(), 404);
         $this->match = $fixture;
     }
 

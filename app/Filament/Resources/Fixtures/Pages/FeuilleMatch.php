@@ -88,6 +88,8 @@ class FeuilleMatch extends Page
         ];
 
         return [
+            \App\Filament\Resources\Fixtures\FixtureResource::actionForfait(fn () => $this->record),
+            \App\Filament\Resources\Fixtures\FixtureResource::actionAnnulerForfait(fn () => $this->record),
             $statut('demarrer', 'Démarrer', 'encours', Heroicon::OutlinedPlay, 'success'),
             Action::make('terminer')->label('Terminer le match')->icon(Heroicon::OutlinedFlag)->color('primary')
                 ->visible(fn () => in_array($this->record->statut?->value, self::DEPUIS['terminer'], true))

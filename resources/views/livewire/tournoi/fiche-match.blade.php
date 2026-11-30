@@ -10,7 +10,7 @@
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-ms-gris">
             @if ($m->date_planifie){{ ucfirst($m->date_planifie->translatedFormat('l j F Y à H\hi')) }}@else Date à confirmer @endif
-            @if ($m->num_match) · match n° {{ $m->num_match }}@endif
+            @if (! $m->poule_id) · {{ $m->libelleTour() }}@endif
         </p>
         <x-partage :url="route('tournois.match', [$tournoi, $m->id])" :titre="$titre" texte="Le match sur Mondialito Sports" libelle="Partager" />
     </div>

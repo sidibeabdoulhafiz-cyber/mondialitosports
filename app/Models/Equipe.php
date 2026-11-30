@@ -52,6 +52,23 @@ class Equipe extends Model implements \App\Contracts\Payable
         return $this->belongsTo(Tournoi::class);
     }
 
+    /** Une poule ne dépasse jamais le nombre d'équipes fixé par le tournoi (max_equipe_poule), même depuis l'administration. */
+    protected static function booted(): void
+    {
+        static::saving(function (Equipe $e) {
+            if (! $e->poule_id || ! $e->isDirty('poule_id')) {
+                return;
+            }
+            $poule = Poule::with('tournoi')->find($e->poule_id);
+            $max = (int) ($poule?->tournoi?->max_equipe_poule ?? 0);
+            if ($poule && $max > 0 && static::where('poule_id', $poule->id)->whereKeyNot($e->id)->count() >= $max) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'poule_id' => $poule->nom.' est complète : '.$max.' équipes au maximum selon le règlement du tournoi.',
+                ]);
+            }
+        });
+    }
+
     public function joueurs()
     {
         return $this->hasMany(Joueur::class);

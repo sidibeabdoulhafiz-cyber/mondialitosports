@@ -71,7 +71,7 @@
     <section aria-labelledby="sch-tableau">
         <h2 id="sch-tableau" class="ms-titre text-2xl">Le tableau final</h2>
         <p class="mt-1 text-sm text-ms-gris">
-            {{ $s['places'] }} équipes, {{ $s['nbMatchsFinale'] }} matchs numérotés de M1 à M{{ $s['nbMatchsFinale'] }}. Les noms des équipes s’afficheront ici à la fin des poules.
+            {{ $s['places'] }} équipes, {{ $s['nbMatchsFinale'] }} matchs, du {{ mb_strtolower($s['premierTour']) }} à la finale. Les noms des équipes s’afficheront ici à la fin des poules.
         </p>
         <div class="mt-3 rounded-3xl bg-ms-ciel p-4 text-sm ring-1 ring-ms-bleu/15">
             <p class="font-bold">Affrontements : {{ $s['croisement']->court() }}</p>
@@ -89,7 +89,7 @@
                         <div class="flex flex-1 flex-col justify-around gap-3">
                             @foreach ($tour['matchs'] as $m)
                                 <div class="rounded-2xl bg-white ring-1 {{ $loop->parent->last ? 'ring-2 ring-ms-jaune' : 'ring-ms-ligne' }}">
-                                    <p class="border-b border-ms-ligne/70 px-3 py-1 text-[11px] font-bold text-ms-bleu">M{{ $m['numero'] }}</p>
+                                    <p class="border-b border-ms-ligne/70 px-3 py-1 text-[11px] font-bold text-ms-bleu">{{ $m['libelle'] }}</p>
                                     @foreach ([[$m['a'], $m['repecheA']], [$m['b'], $m['repecheB']]] as [$equipe, $repeche])
                                         <p class="truncate px-3 py-1.5 text-sm {{ ! $loop->last ? 'border-b border-ms-ligne/70' : '' }} {{ $repeche ? 'italic text-ms-bleu' : (str_starts_with($equipe, 'Vainqueur') ? 'text-ms-gris' : 'font-semibold') }}">{{ $equipe }}</p>
                                     @endforeach
@@ -103,7 +103,7 @@
                     <div class="flex flex-1 flex-col justify-center">
                         <div class="rounded-2xl bg-ms-navy p-4 text-center text-white">
                             <svg class="mx-auto size-8 text-ms-jaune" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
-                            <p class="mt-2 text-sm">Vainqueur M{{ $s['nbMatchsFinale'] }}</p>
+                            <p class="mt-2 text-sm">Vainqueur de la finale</p>
                         </div>
                     </div>
                 </div>

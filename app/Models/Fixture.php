@@ -63,6 +63,9 @@ class Fixture extends Model
         'est_barrage',
         'tab_domicile',
         'tab_exterieur',
+        'est_publie',
+        'forfait',
+        'forfait_vainqueur_id',
     ];
     protected $casts = [
 
@@ -70,6 +73,7 @@ class Fixture extends Model
         'date_reelle' => 'datetime',
         'statut' => StatutFixture::class,
         'est_barrage' => 'boolean',
+        'est_publie' => 'boolean',
     ];
 
 
@@ -154,6 +158,9 @@ class Fixture extends Model
         if (! $this->estNul()) {
             return (int) ($this->score_domicile > $this->score_exterieur ? $this->equipe_domicile_id : $this->equipe_exterieur_id);
         }
+        if ($this->forfait === 'double') {
+            return $this->forfait_vainqueur_id ? (int) $this->forfait_vainqueur_id : null;
+        }
         if ($this->exigeVainqueur() && $this->aTirsAuBut()) {
             return (int) ($this->tab_domicile > $this->tab_exterieur ? $this->equipe_domicile_id : $this->equipe_exterieur_id);
         }
@@ -161,23 +168,74 @@ class Fixture extends Model
         return null;
     }
 
-    /** « 4 tab 3 » (tirs au but, dans l'ordre domicile - extérieur), ou null. */
+    /** « Pen 4-3 » (tirs au but, dans l'ordre domicile - extérieur), ou null. */
     public function texteTirsAuBut(): ?string
     {
-        return $this->estNul() && $this->exigeVainqueur() && $this->aTirsAuBut() ? $this->tab_domicile.' tab '.$this->tab_exterieur : null;
+        return $this->estNul() && $this->exigeVainqueur() && $this->aTirsAuBut() && ! $this->forfait ? 'Pen '.$this->tab_domicile.'-'.$this->tab_exterieur : null;
     }
 
     /** Libellé principal (« Finale », « Demi-finales », « Poule A ») et précision éventuelle. */
     public function libellesPhase(): array
     {
         if ($this->est_barrage) {
-            return ['Barrage', 'Place qualificative pour la phase finale'];
+            return [$this->libelleTour(), 'Place qualificative pour la phase finale'];
         }
         if ($this->poule) {
             return [$this->poule->nom, $this->phase?->nom ?? 'Phase de groupes'];
         }
 
-        return [$this->phase?->nom ?? 'Match', null];
+        return [$this->libelleTour(), null];
+    }
+
+    /** Matchs visibles sur le site (un match peut être rendu privé par l'administration). */
+    public function scopePublics($q)
+    {
+        return $q->where(fn ($w) => $w->where('est_publie', true)->orWhereNull('est_publie'));
+    }
+
+    /**
+     * Nom du match à la place de son numéro : « Finale », « 2e demi-finale », « 3e quart de finale », « Barrage 1 »…
+     * Rang = ordre du match dans sa phase (ordre du tableau).
+     */
+    public function libelleTour(): string
+    {
+        $type = $this->est_barrage ? 'barrage' : $this->typePhase();
+        $freres = static::where('tournoi_id', $this->tournoi_id)
+            ->when($this->est_barrage, fn ($q) => $q->where('est_barrage', true), fn ($q) => $q->where('phase_id', $this->phase_id)->where('est_barrage', false))
+            ->orderBy('id')->pluck('id');
+        $rang = max(1, (int) $freres->search($this->id) + 1);
+        $seul = $freres->count() <= 1;
+        $ord = fn (int $n, bool $fem) => $n === 1 ? ($fem ? '1re' : '1er') : $n.'e';
+
+        if ($type === 'barrage') {
+            return $seul ? 'Barrage' : 'Barrage '.$rang;
+        }
+        if (in_array($type, ['troisieme_place', 'petite_finale'], true)) {
+            return 'Match pour la 3e place';
+        }
+        if (in_array($type, [null, 'groupes'], true)) {
+            return $this->phase?->nom ?? 'Match';
+        }
+
+        // Le tour se déduit du nombre de matchs de la phase : 1 finale, 2 demies, 4 quarts, 8 huitièmes, 16 seizièmes
+        return match (true) {
+            $freres->count() <= 1 => 'Finale',
+            $freres->count() <= 2 => $ord($rang, true).' demi-finale',
+            $freres->count() <= 4 => $ord($rang, false).' quart de finale',
+            $freres->count() <= 8 => $ord($rang, false).' huitième de finale',
+            default => $ord($rang, false).' seizième de finale',
+        };
+    }
+
+    /** Forfait : « Forfait de X », « Double forfait », ou null. */
+    public function texteForfait(): ?string
+    {
+        return match ($this->forfait) {
+            'domicile' => 'Forfait de '.($this->equipeDomicile?->nom ?? 'l’équipe à domicile'),
+            'exterieur' => 'Forfait de '.($this->equipeExterieur?->nom ?? 'l’équipe à l’extérieur'),
+            'double' => 'Double forfait',
+            default => null,
+        };
     }
 
     /** Finale à venir dans les 7 jours (ou en cours) : carte dorée et compte à rebours. */

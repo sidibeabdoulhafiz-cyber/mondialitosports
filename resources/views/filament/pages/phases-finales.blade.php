@@ -78,7 +78,7 @@
                                 </div>
                             @endforeach
                             @if ($f?->texteTirsAuBut())
-                                <p class="border-t border-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600 dark:border-white/5 dark:text-gray-300">Tirs au but : {{ $f->texteTirsAuBut() }}</p>
+                                <p class="border-t border-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600 dark:border-white/5 dark:text-gray-300">Fin du match · {{ $f->texteTirsAuBut() }}</p>
                             @endif
                             @if ($egalite && ! $c->gagnant_id)
                                 <div class="flex items-center justify-between gap-2 border-t border-gray-100 bg-warning-50 px-3 py-2 text-xs text-warning-700 dark:border-white/5 dark:bg-warning-500/10 dark:text-warning-300">

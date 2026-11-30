@@ -58,7 +58,7 @@ class Matchs extends Component
         $type = $this->groupe[0] ?? null;
         $id = (int) substr($this->groupe, 1);
 
-        $base = fn () => Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule', 'tournoi:id,slug'])
+        $base = fn () => Fixture::publics()->with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule', 'tournoi:id,slug'])
             ->where('tournoi_id', $this->tournoiId)
             ->when($type === 'p', fn ($q) => $q->where('phase_id', $id))
             ->when($type === 'g', fn ($q) => $q->where('poule_id', $id));
@@ -80,7 +80,7 @@ class Matchs extends Component
         $onglet = $this->vue ?: ($aVenir->isNotEmpty() ? 'a_venir' : 'resultats');
 
         // Aucun match au calendrier (quel que soit le filtre) : la page montre le schéma complet du tournoi
-        $aucunMatch = ! \App\Models\Fixture::where('tournoi_id', $this->tournoiId)->exists();
+        $aucunMatch = ! \App\Models\Fixture::publics()->where('tournoi_id', $this->tournoiId)->exists();
 
         return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi', 'onglet', 'aucunMatch'))
             ->title('Matchs et résultats | '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);

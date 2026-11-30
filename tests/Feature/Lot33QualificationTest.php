@@ -123,7 +123,7 @@ test('barrage : matchs créés (meilleur contre moins bon), vainqueurs qualifié
     expect($m)->toHaveCount(2)
         ->and([$m[0]->equipeDomicile->nom, $m[0]->equipeExterieur->nom])->toBe(['3e A', '4e B'])
         ->and([$m[1]->equipeDomicile->nom, $m[1]->equipeExterieur->nom])->toBe(['3e B', '3e C'])
-        ->and($m[0]->libellesPhase()[0])->toBe('Barrage');
+        ->and($m[0]->libellesPhase()[0])->toBe('Barrage 1')->and($m[1]->libellesPhase()[0])->toBe('Barrage 2');
 
     // Pas encore joués
     expect($s->determinerQualifies($t)['success'])->toBeFalse();

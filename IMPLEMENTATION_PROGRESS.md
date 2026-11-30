@@ -558,3 +558,12 @@ Tests : **107/107**.
   sauf exception cochée par l'admin (offres_billets.visible_autres_tournois, section « Aussi en vente »).
   La page d'une offre s'ouvre dans l'espace de son tournoi (barre, onglets, retour vers sa billetterie). Bouton « Mes billets ».
 - Tests : 193/193.
+
+## Lot 44 : matchs dans l'administration
+- Forfait (simple ou double) avec vainqueur facultatif, obligatoire en phase finale ; score de forfait réglable par tournoi (3-0 par défaut) ; annulation possible.
+- Matchs privés (« Sur le site ») : masqués partout sur le site public, visibles par l'admin ; action « Rendre privés les matchs sans date ».
+- Programmation en masse : période, jours de match, plusieurs heures par jour, terrain, une équipe ne joue pas deux fois le même jour.
+- Suppression en masse des matchs ; publication / masquage en masse.
+- Poules : impossible de dépasser le nombre maximum d'équipes, y compris dans l'administration.
+- Noms des matchs : « 2e demi-finale », « 1er quart de finale », « Match pour la 3e place » au lieu des numéros.
+- Scores de phase finale : « Fin du match · Pen 3-2 ».

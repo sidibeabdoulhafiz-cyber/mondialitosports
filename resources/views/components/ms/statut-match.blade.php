@@ -7,7 +7,11 @@
         </span>
         @break
     @case('termine')
-        <span {{ $attributes->merge(['class' => 'text-xs font-semibold text-ms-gris']) }}>Terminé</span>
+        @if ($match->forfait ?? null)
+            <span {{ $attributes->merge(['class' => 'rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700 ring-1 ring-red-200']) }}>{{ $match->forfait === 'double' ? 'Double forfait' : 'Forfait' }}</span>
+        @else
+            <span {{ $attributes->merge(['class' => 'text-xs font-semibold text-ms-gris']) }}>Fin du match</span>
+        @endif
         @break
     @case('reporte')
         <span {{ $attributes->merge(['class' => 'rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700 ring-1 ring-orange-200']) }}>Reporté</span>

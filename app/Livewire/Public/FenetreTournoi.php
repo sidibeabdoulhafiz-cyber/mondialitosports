@@ -26,7 +26,7 @@ class FenetreTournoi extends Component
             return view('livewire.public.fenetre-tournoi', ['tournoi' => null]);
         }
 
-        $q = fn () => Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])->where('tournoi_id', $tournoi->id);
+        $q = fn () => Fixture::publics()->with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule'])->where('tournoi_id', $tournoi->id);
         $direct = $q()->where('statut', 'encours')->first();
         $match = $direct
             ?? $q()->where('statut', 'planifie')->whereNotNull('date_planifie')->orderBy('date_planifie')->first()

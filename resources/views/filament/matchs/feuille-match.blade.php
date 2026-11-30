@@ -9,7 +9,7 @@
             <img src="{{ asset('storage/'.$m->image) }}" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-30">
         @endif
         <div class="flex items-center justify-between px-5 pt-4 text-sm">
-            <span class="font-semibold text-white/80">{{ $m->poule?->nom ?? $m->phase?->nom }}@if ($m->num_match) · n° {{ $m->num_match }}@endif</span>
+            <span class="font-semibold text-white/80">{{ $m->poule?->nom ?? $m->libelleTour() }}</span>
             <x-filament::badge :color="$m->statut?->getColor()">{{ $m->statut?->label() }}</x-filament::badge>
         </div>
         <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-6 sm:gap-8 sm:px-8">
@@ -20,7 +20,7 @@
             <p class="truncate text-base font-bold sm:text-2xl">{{ $m->equipeExterieur?->nom ?? 'À définir' }}</p>
         </div>
         @if ($m->texteTirsAuBut())
-            <p class="-mt-3 pb-4 text-center text-sm font-semibold text-[#FEF503]">Tirs au but : {{ $m->texteTirsAuBut() }}</p>
+            <p class="-mt-3 pb-4 text-center text-sm font-semibold text-[#FEF503]">Fin du match · {{ $m->texteTirsAuBut() }}</p>
         @elseif ($s === 'encours' && $m->exigeVainqueur() && $m->estNul())
             <p class="-mt-3 pb-4 text-center text-xs text-white/70">Match à élimination directe : en cas de nul à la fin, les tirs au but seront demandés.</p>
         @endif

@@ -17,6 +17,16 @@ use App\Support\TournoiCourant;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Tables\Columns\ToggleColumn;
+use Illuminate\Support\Collection;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -96,7 +106,8 @@ class FixtureResource extends Resource
             ImageColumn::make('image')->label('')->disk('public')->imageHeight(36)->imageWidth(56)->toggleable(),
             TextColumn::make('date_planifie')->label('Quand')->sortable()
                 ->formatStateUsing(fn ($state) => $state?->translatedFormat('D j M'))
-                ->description(fn (Fixture $f) => ($f->date_planifie?->format('H\hi') ?? '').($f->num_match ? ' · n° '.$f->num_match : '')),
+                ->placeholder('Sans date')
+                ->description(fn (Fixture $f) => $f->date_planifie?->format('H\hi')),
             TextColumn::make('rencontre')->label('Rencontre')->weight('semibold')
                 ->state(function (Fixture $f) {
                     $score = $f->score_domicile !== null && in_array($f->statut?->value, ['encours', 'termine'], true)
@@ -104,11 +115,12 @@ class FixtureResource extends Resource
 
                     return ($f->equipeDomicile?->nom ?? 'À définir').$score.($f->equipeExterieur?->nom ?? 'À définir');
                 })
-                ->description(fn (Fixture $f) => trim(($f->poule?->nom ?? $f->phase?->nom ?? '').($f->terrain ? ' · '.$f->terrain : ''), ' ·'))
+                ->description(fn (Fixture $f) => trim(($f->poule?->nom ?? $f->libelleTour()).($f->terrain ? ' · '.$f->terrain : '').($f->forfait ? ' · '.$f->texteForfait() : '').($f->texteTirsAuBut() ? ' · '.$f->texteTirsAuBut() : ''), ' ·'))
                 ->searchable(query: fn (Builder $query, string $search) => $query->where(fn ($q) => $q->whereHas('equipeDomicile', fn ($e) => $e->where('nom', 'like', "%$search%"))
                     ->orWhereHas('equipeExterieur', fn ($e) => $e->where('nom', 'like', "%$search%")))),
             $avecTournoi ? TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(isToggledHiddenByDefault: true) : null,
             TextColumn::make('statut')->badge(),
+            ToggleColumn::make('est_publie')->label('Sur le site')->tooltip('Décochez pour rendre le match privé (masqué du site).'),
         ]));
     }
 
@@ -139,6 +151,8 @@ class FixtureResource extends Resource
                 $statut('terminer', 'Terminer le match', 'termine', Heroicon::OutlinedFlag, 'Le score affiché devient le résultat final et compte au classement.'),
                 $statut('reporter', 'Reporter', 'reporte', Heroicon::OutlinedClock),
                 $statut('annuler', 'Annuler le match', 'annule', Heroicon::OutlinedXCircle, 'Le match ne comptera pas au classement.'),
+                static::actionForfait(),
+                static::actionAnnulerForfait(),
                 EditAction::make()->label('Modifier (date, terrain, image…)'),
                 Action::make('voirSite')->label('Voir sur le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->visible(fn (Fixture $f) => $f->tournoi?->estPublic())
@@ -146,6 +160,73 @@ class FixtureResource extends Resource
                 DeleteAction::make()->label('Supprimer'),
             ]),
         ];
+    }
+
+    /** Forfait d'une équipe ou des deux, avec vainqueur à désigner (facultatif, obligatoire si le match exige un vainqueur). */
+    public static function actionForfait(?\Closure $match = null): Action
+    {
+        $m = fn (?Fixture $f = null) => $match ? $match() : $f;
+
+        return Action::make('forfait')->label('Déclarer un forfait')->icon(Heroicon::OutlinedFlag)->color('danger')
+            ->visible(fn (?Fixture $record = null) => ($f = $m($record)) && $f->equipe_domicile_id && $f->equipe_exterieur_id && ! $f->forfait
+                && in_array($f->statut?->value, ['planifie', 'encours', 'reporte'], true))
+            ->modalDescription(fn (?Fixture $record = null) => 'Selon le règlement, l’équipe forfait perd '.(($m($record))->tournoi?->score_forfait ?? 3).'-0. Le classement et le tableau sont mis à jour.')
+            ->modalSubmitActionLabel('Enregistrer le forfait')
+            ->schema(fn (?Fixture $record = null) => [
+                Radio::make('qui')->label('Qui déclare forfait ?')->required()->live()->options([
+                    'domicile' => ($m($record))->equipeDomicile?->nom ?? 'Équipe à domicile',
+                    'exterieur' => ($m($record))->equipeExterieur?->nom ?? 'Équipe à l’extérieur',
+                    'double' => 'Les deux équipes (double forfait)',
+                ]),
+                Select::make('vainqueur')->label('Vainqueur désigné par l’organisation')
+                    ->visible(fn (Get $get) => $get('qui') === 'double')
+                    ->required(fn () => ($m($record))->exigeVainqueur())
+                    ->helperText(fn () => ($m($record))->exigeVainqueur() ? 'Obligatoire : ce match doit avoir un vainqueur.' : 'Facultatif : sans vainqueur, les deux équipes perdent (0 point).')
+                    ->options(fn () => array_filter([($f = $m($record))->equipe_domicile_id => $f->equipeDomicile?->nom, $f->equipe_exterieur_id => $f->equipeExterieur?->nom])),
+            ])
+            ->action(function (array $data, ?Fixture $record = null) use ($m) {
+                $f = $m($record);
+                app(\App\Services\ForfaitService::class)->declarer($f, $data['qui'], ($data['vainqueur'] ?? null) ? (int) $data['vainqueur'] : null);
+                Notification::make()->success()->title($f->fresh()->texteForfait().' enregistré.')->send();
+            });
+    }
+
+    public static function actionAnnulerForfait(?\Closure $match = null): Action
+    {
+        $m = fn (?Fixture $f = null) => $match ? $match() : $f;
+
+        return Action::make('annulerForfait')->label('Annuler le forfait')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
+            ->visible(fn (?Fixture $record = null) => (bool) $m($record)?->forfait)->requiresConfirmation()
+            ->modalDescription('Le match redevient « à venir », sans score.')
+            ->action(function (?Fixture $record = null) use ($m) {
+                app(\App\Services\ForfaitService::class)->annuler($m($record));
+                Notification::make()->success()->title('Forfait annulé.')->send();
+            });
+    }
+
+    /** Formulaire de la programmation en masse (période, jours de match, heures). */
+    public static function champsProgrammation(): array
+    {
+        return [
+            \Filament\Schemas\Components\Grid::make(2)->schema([
+                DatePicker::make('du')->label('Du')->required()->native(false)->displayFormat('d/m/Y')->default(now()->toDateString()),
+                DatePicker::make('au')->label('Au')->required()->native(false)->displayFormat('d/m/Y')->default(now()->addWeeks(2)->toDateString()),
+            ]),
+            CheckboxList::make('jours')->label('Jours de match')->required()->columns(4)->gridDirection('row')->default([6, 7])
+                ->options([1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche']),
+            TagsInput::make('heures')->label('Heures des matchs')->required()->default(['15:00', '17:00'])->placeholder('Ajouter une heure (ex. 16:30)')
+                ->helperText('Plusieurs heures = plusieurs matchs le même jour. Format 15:00.'),
+            TextInput::make('terrain')->label('Terrain (facultatif)')->maxLength(120),
+            Toggle::make('un_par_jour')->label('Une équipe ne joue pas deux fois le même jour')->default(true),
+        ];
+    }
+
+    public static function programmer(Collection $matchs, array $data): void
+    {
+        $r = app(\App\Services\ProgrammationService::class)->programmer($matchs, $data['du'], $data['au'], $data['jours'], $data['heures'],
+            $data['terrain'] ?? null, (bool) ($data['un_par_jour'] ?? true));
+        $n = Notification::make()->title($r['programmes'].' match'.($r['programmes'] > 1 ? 's programmés' : ' programmé').'.');
+        $r['restants'] ? $n->warning()->body($r['restants'].' match(s) sans créneau : allongez la période ou ajoutez des heures.')->send() : $n->success()->send();
     }
 
     public static function table(Table $table): Table
@@ -164,6 +245,26 @@ class FixtureResource extends Resource
             ])
             ->recordUrl(fn (Fixture $f) => static::getUrl('feuille', ['record' => $f]))
             ->recordActions(static::actions())
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('programmer')->label('Programmer (dates et heures)')->icon(Heroicon::OutlinedCalendarDays)
+                        ->modalDescription('Les matchs cochés reçoivent une date et une heure, du premier au dernier jour, seulement les jours de match, aux heures indiquées.')
+                        ->schema(static::champsProgrammation())->modalSubmitActionLabel('Programmer')
+                        ->action(fn (Collection $records, array $data) => static::programmer($records, $data))->deselectRecordsAfterCompletion(),
+                    BulkAction::make('publier')->label('Afficher sur le site')->icon(Heroicon::OutlinedEye)
+                        ->action(function (Collection $records) {
+                            Fixture::whereKey($records->modelKeys())->update(['est_publie' => true]);
+                            Notification::make()->success()->title($records->count().' match(s) affiché(s) sur le site.')->send();
+                        })->deselectRecordsAfterCompletion(),
+                    BulkAction::make('masquer')->label('Rendre privés (masqués du site)')->icon(Heroicon::OutlinedEyeSlash)
+                        ->action(function (Collection $records) {
+                            Fixture::whereKey($records->modelKeys())->update(['est_publie' => false]);
+                            Notification::make()->success()->title($records->count().' match(s) rendu(s) privé(s).')->send();
+                        })->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make()->label('Supprimer')
+                        ->modalDescription('Les matchs cochés sont supprimés avec leurs buts et cartons. Les classements sont recalculés.'),
+                ]),
+            ])
             ->poll('60s')
             ->emptyStateHeading('Aucun match dans cette liste')
             ->emptyStateDescription('Les matchs de poule se créent en une fois depuis « Poules et tirage » → « Générer les matchs ».');

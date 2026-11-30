@@ -79,7 +79,10 @@
             </div>
         @endforeach
         @if ($tab)
-            <p class="col-span-2 pt-1 text-xs font-semibold text-ms-gris">Tirs au but : {{ $tab }}</p>
+            <p class="col-span-2 pt-1 text-xs font-semibold text-ms-gris">Fin du match · {{ $tab }}</p>
+        @endif
+        @if ($match->forfait ?? null)
+            <p class="col-span-2 pt-1 text-xs font-semibold text-red-700">{{ $match->texteForfait() }}</p>
         @endif
     </div>
 

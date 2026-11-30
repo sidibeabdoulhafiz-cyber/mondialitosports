@@ -40,6 +40,7 @@ class Tournoi extends Model
         'nbr_equipe_qualifie_poule',
         'choix_derniere_equipe',
         'systeme_croisement',
+        'score_forfait',
         'montant_inscription',
         'licences_gratuites',
         'licences_supplementaires_max',

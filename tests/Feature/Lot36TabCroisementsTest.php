@@ -140,7 +140,7 @@ test('tirs au but : obligatoires sur un nul du tableau final, ils désignent le 
 
     Livewire::test(FeuilleMatch::class, ['record' => $f->id])->callAction('terminer', ['tab_domicile' => 3, 'tab_exterieur' => 4])->assertHasNoActionErrors();
     $f->refresh();
-    expect($f->statut->value)->toBe('termine')->and($f->texteTirsAuBut())->toBe('3 tab 4')->and($f->vainqueurId())->toBe((int) $f->equipe_exterieur_id);
+    expect($f->statut->value)->toBe('termine')->and($f->texteTirsAuBut())->toBe('Pen 3-4')->and($f->vainqueurId())->toBe((int) $f->equipe_exterieur_id);
 
     app(PhaseFinaleService::class)->determinerVainqueurs($c->phase);
     expect($c->fresh()->gagnant_id)->toBe((int) $f->equipe_exterieur_id);
@@ -150,7 +150,7 @@ test('tirs au but : obligatoires sur un nul du tableau final, ils désignent le 
     expect($f->fresh()->vainqueurId())->toBe((int) $f->equipe_domicile_id);
 
     // Affiché sur le site
-    $this->get(route('tournois.match', [$t, $f->id]))->assertOk()->assertSee('Tirs au but : 5 tab 4');
+    $this->get(route('tournois.match', [$t, $f->id]))->assertOk()->assertSee('Fin du match · Pen 5-4');
 });
 
 test('match de poule nul : pas de tirs au but demandés', function () {

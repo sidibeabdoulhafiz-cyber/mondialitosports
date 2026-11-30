@@ -64,6 +64,11 @@ class EquipeResource extends Resource
                 Select::make('president_id')->label('Président (compte)')->relationship('userPresident', 'name')->searchable()->preload()
                     ->helperText('Le compte qui gère l’équipe sur le site (facultatif).'),
                 Select::make('poule_id')->label('Poule')->relationship('poule', 'nom', fn (Builder $query, $get) => $query->where('tournoi_id', $get('tournoi_id')))
+                    // Poule complète selon le règlement (équipes par poule) : impossible d'y ajouter une équipe
+                    ->disableOptionWhen(fn ($value, $get, ?Equipe $record) => (int) $value !== (int) $record?->poule_id
+                        && ($max = (int) \App\Models\Tournoi::find($get('tournoi_id'))?->max_equipe_poule) > 0
+                        && Equipe::where('poule_id', (int) $value)->count() >= $max)
+                    ->helperText('Les poules complètes (selon le nombre d’équipes par poule du tournoi) ne peuvent pas recevoir d’équipe.')
                     ->helperText('Se règle aussi depuis « Poules et tirage ».'),
                 Select::make('statut')->options(StatutEquipe::class)->default(StatutEquipe::Approuve->value)->required()->native(false),
                 ChampImage::carre('logo', 'logos/equipes'),

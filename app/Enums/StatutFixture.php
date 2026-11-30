@@ -15,7 +15,7 @@ enum StatutFixture: string implements \Filament\Support\Contracts\HasLabel, \Fil
         return match ($this) {
             self::Planifier => 'À venir',
             self::Encours => 'En cours',
-            self::Terminer => 'Terminé',
+            self::Terminer => 'Fin du match',
             self::Reporter => 'Reporté',
             self::Annuler => 'Annulé',
         };

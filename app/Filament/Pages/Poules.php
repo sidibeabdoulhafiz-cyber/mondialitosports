@@ -136,13 +136,24 @@ class Poules extends Page
     public function placerAction(): Action
     {
         return Action::make('placer')->label('Ajouter une équipe')->icon(Heroicon::OutlinedPlus)->size('sm')->link()
+            ->disabled(fn (array $arguments) => ($max = (int) \App\Models\Tournoi::find($this->tournoiId)?->max_equipe_poule) > 0
+                && Equipe::where('poule_id', (int) ($arguments['poule'] ?? 0))->count() >= $max)
+            ->tooltip(fn (array $arguments) => Equipe::where('poule_id', (int) ($arguments['poule'] ?? 0))->count() >= (int) \App\Models\Tournoi::find($this->tournoiId)?->max_equipe_poule ? 'Poule complète selon le règlement' : null)
             ->modalWidth('sm')
             ->schema(fn (array $arguments) => [
                 Select::make('equipe_id')->label('Équipe')->required()->searchable()
                     ->options(Equipe::where('tournoi_id', $this->tournoiId)->where('statut', 'approuve')->whereNull('poule_id')->orderBy('nom')->pluck('nom', 'id')),
             ])
             ->action(function (array $data, array $arguments) {
-                Equipe::where('tournoi_id', $this->tournoiId)->whereKey($data['equipe_id'])->update(['poule_id' => (int) $arguments['poule']]);
+                // Passe par le modèle : une poule ne dépasse jamais le nombre d'équipes du règlement
+                $e = Equipe::where('tournoi_id', $this->tournoiId)->findOrFail($data['equipe_id']);
+                try {
+                    $e->update(['poule_id' => (int) $arguments['poule']]);
+                } catch (\Illuminate\Validation\ValidationException $ex) {
+                    Notification::make()->danger()->title(collect($ex->errors())->flatten()->first())->send();
+
+                    return;
+                }
                 $this->recalculer();
             });
     }

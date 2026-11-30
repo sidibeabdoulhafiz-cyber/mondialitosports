@@ -20,7 +20,7 @@ test('schéma : 3 poules de 4, 2 qualifiés : tableau de 8 avec 2 repêchés, 7 
         ->and($s['nbMatchsFinale'])->toBe(7)->and(array_column($s['tours'], 'nom'))->toBe(['Quarts de finale', 'Demi-finales', 'Finale']);
 
     $premier = $s['tours'][0]['matchs'];
-    expect($premier)->toHaveCount(4)->and($s['tours'][1]['matchs'][0]['a'])->toBe('Vainqueur M1')
+    expect($premier)->toHaveCount(4)->and($s['tours'][1]['matchs'][0]['a'])->toBe('Vainqueur 1er quart')
         ->and($s['tours'][2]['matchs'][0]['numero'])->toBe(7);
     $labels = collect($premier)->flatMap(fn ($m) => [$m['a'], $m['b']]);
     expect($labels->sort()->values()->all())->toBe(['1er A', '1er B', '1er C', '2e A', '2e B', '2e C', 'Repêché 1', 'Repêché 2']);
@@ -41,7 +41,7 @@ test('page Matchs sans match : schéma complet avec les explications', function 
     $t = tournoiVide();
     $this->get(route('tournois.matchs', $t))->assertOk()
         ->assertSee('Le calendrier n’est pas encore publié.')->assertSee('Le parcours')->assertSee('Les poules')
-        ->assertSee('Le tableau final')->assertSee('Questions fréquentes')->assertSee('Repêché 1')->assertSee('Vainqueur M7')
+        ->assertSee('Le tableau final')->assertSee('Questions fréquentes')->assertSee('Repêché 1')->assertSee('Vainqueur de la finale')->assertSee('1er quart de finale')->assertSee('2e demi-finale')
         ->assertSee('Qui peut être repêché ?')->assertSee('match de barrage');
 });
 
@@ -53,7 +53,7 @@ test('page Matchs avec des matchs : « Comment se joue le tournoi » repliable ;
 
     $vide = tournoiVide();
     $this->get(route('tournois.phase-finale', $vide))->assertOk()
-        ->assertSee('Le tableau est prêt : il attend ses équipes.')->assertSee('M1')->assertSee('Vainqueur M7')->assertDontSee('Questions fréquentes');
+        ->assertSee('Le tableau est prêt : il attend ses équipes.')->assertSee('1er quart de finale')->assertSee('Vainqueur de la finale')->assertDontSee('Questions fréquentes');
 });
 
 test('espace président : l’essentiel du règlement du tournoi en cours, pas pour un spectateur', function () {

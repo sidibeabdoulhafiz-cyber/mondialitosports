@@ -117,7 +117,7 @@ class SchemaTournoi
 
     /**
      * Tours du tableau final. Premier tour : la meilleure place contre la moins bonne (1 contre n, 2 contre n-1…),
-     * jamais deux équipes de la même poule ; ensuite « Vainqueur M1 » contre « Vainqueur M2 »…
+     * jamais deux équipes de la même poule ; ensuite « Vainqueur 1er quart » contre « Vainqueur 2e quart »…
      */
     /**
      * Duels du premier tour selon le système d'affrontement du tournoi (mêmes règles que l'administration).
@@ -143,6 +143,34 @@ class SchemaTournoi
         return $duels;
     }
 
+    /** « Finale », « 2e demi-finale », « 3e quart de finale »… selon le nombre de matchs du tour. */
+    public static function nomMatch(int $nbMatchs, int $rang): string
+    {
+        $ord = fn (bool $fem) => $rang === 1 ? ($fem ? '1re' : '1er') : $rang.'e';
+
+        return match (true) {
+            $nbMatchs <= 1 => 'Finale',
+            $nbMatchs <= 2 => $ord(true).' demi-finale',
+            $nbMatchs <= 4 => $ord(false).' quart de finale',
+            $nbMatchs <= 8 => $ord(false).' huitième de finale',
+            default => $ord(false).' seizième de finale',
+        };
+    }
+
+    /** Version courte pour « Vainqueur 1er quart », « Vainqueur 2e demie ». */
+    private static function nomCourt(int $nbMatchs, int $rang): string
+    {
+        $ord = fn (bool $fem) => $rang === 1 ? ($fem ? '1re' : '1er') : $rang.'e';
+
+        return match (true) {
+            $nbMatchs <= 1 => 'de la finale',
+            $nbMatchs <= 2 => $ord(true).' demie',
+            $nbMatchs <= 4 => $ord(false).' quart',
+            $nbMatchs <= 8 => $ord(false).' huitième',
+            default => $ord(false).' seizième',
+        };
+    }
+
     private static function tours(int $places, array $duels): array
     {
 
@@ -155,15 +183,17 @@ class SchemaTournoi
             $matchs = [];
             for ($i = 0; $i < $nbMatchs; $i++) {
                 $numero++;
+                // Nom du match à la place d'un numéro : « 1er quart de finale », « 2e demi-finale », « Finale »
+                $libelle = self::nomMatch($nbMatchs, $i + 1);
                 if (! $precedents) {
                     [$a, $b] = $duels[$i] ?? [['libelle' => 'À déterminer', 'repeche' => false], ['libelle' => 'À déterminer', 'repeche' => false]];
-                    $matchs[] = ['numero' => $numero, 'a' => $a['libelle'], 'b' => $b['libelle'], 'repecheA' => $a['repeche'], 'repecheB' => $b['repeche']];
+                    $matchs[] = ['numero' => $numero, 'libelle' => $libelle, 'a' => $a['libelle'], 'b' => $b['libelle'], 'repecheA' => $a['repeche'], 'repecheB' => $b['repeche']];
                 } else {
-                    $matchs[] = ['numero' => $numero, 'a' => 'Vainqueur M'.$precedents[2 * $i], 'b' => 'Vainqueur M'.$precedents[2 * $i + 1], 'repecheA' => false, 'repecheB' => false];
+                    $matchs[] = ['numero' => $numero, 'libelle' => $libelle, 'a' => 'Vainqueur '.$precedents[2 * $i], 'b' => 'Vainqueur '.$precedents[2 * $i + 1], 'repecheA' => false, 'repecheB' => false];
                 }
             }
             $tours[] = ['nom' => $noms[$nbMatchs] ?? 'Tour', 'matchs' => $matchs];
-            $precedents = array_column($matchs, 'numero');
+            $precedents = array_map(fn ($k) => self::nomCourt($nbMatchs, $k), range(1, $nbMatchs));
             $nbMatchs = intdiv($nbMatchs, 2);
         }
 

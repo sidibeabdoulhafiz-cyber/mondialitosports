@@ -112,6 +112,8 @@ class TournoiResource extends Resource
                             ->helperText('Au-delà des licences offertes, le président paie avec Wave depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
                         TextInput::make('licences_supplementaires_max')->label('Licences payantes au maximum par équipe')->numeric()->minValue(0)->maxValue(500)->nullable()
                             ->helperText('Nombre de licences supplémentaires que chaque équipe peut acheter après les licences offertes. Vide = pas de plafond.'),
+                        TextInput::make('score_forfait')->label('Score d’un forfait')->numeric()->minValue(1)->maxValue(20)->default(3)->required()->suffix('-0')
+                            ->helperText('L’équipe qui déclare forfait perd sur ce score.'),
                         TextInput::make('max_joueurs_equipe')->label('Joueurs au maximum par équipe')->numeric()->minValue(1)->maxValue(500)->nullable()
                             ->helperText('Plafond de joueurs dans l’effectif (offerts et payants confondus). Vide = pas de plafond.'),
                     ]),

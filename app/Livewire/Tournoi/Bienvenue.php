@@ -26,7 +26,7 @@ class Bienvenue extends Component
         $tournoi = $this->tournoi->loadMissing('ville')->loadCount(['equipes' => fn ($q) => $q->where('statut', 'approuve'), 'fixtures']);
 
         $avec = ['equipeDomicile', 'equipeExterieur', 'phase', 'poule'];
-        $base = fn () => Fixture::with($avec)->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id));
+        $base = fn () => Fixture::publics()->with($avec)->when($tournoi, fn ($q) => $q->where('tournoi_id', $tournoi->id));
 
         $enDirect = $base()->where('statut', 'encours')->orderBy('date_planifie')->first();
         $prochainsMatchs = $base()->whereIn('statut', ['planifie', 'reporte'])
