@@ -130,7 +130,7 @@ class SasPay
             return 'PAID';
         }
         // Page expirée, annulée ou paiement échoué : on l'oublie, le client pourra en ouvrir une neuve
-        if (in_array($statut, ['EXPIRED', 'CANCELLED', 'CANCELED', 'FAILED'], true) || strtoupper((string) ($d['transaction_status'] ?? '')) === 'FAILED') {
+        if (in_array($statut, ['EXPIRED', 'CANCELLED'], true) || strtoupper((string) ($d['transaction_status'] ?? '')) === 'FAILED') {
             $p->forceFill(['saspay_session_id' => null, 'checkout_url' => null])->save();
         }
 
