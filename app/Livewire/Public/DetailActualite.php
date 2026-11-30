@@ -33,6 +33,7 @@ class DetailActualite extends Component
         })->take(3)->values();
 
         Seo::page($a->extrait, $a->image, 'article');
+        Seo::visuel(route('visuels.actualite', [$a->id, 'lien', 'v' => substr(md5((string) $a->updated_at), 0, 8)]));
         Seo::jsonLd(array_filter([
             '@type' => 'NewsArticle',
             'headline' => Str::limit($a->titre, 110),

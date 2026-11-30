@@ -20,6 +20,9 @@ Route::get('/actualites', ListeActualites::class)->name('actualites');
 Route::get('/actualites/sujet/{sujet}', ListeActualites::class)->name('actualites.sujet');
 Route::get('/actualites/flux.xml', [SeoController::class, 'flux'])->name('actualites.flux');
 Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show');
+// Visuels de partage aux couleurs Mondialito (miniature des liens + affiche à télécharger)
+Route::get('/visuels/match/{fixture}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'match'])->whereNumber('fixture')->whereIn('format', ['lien', 'affiche'])->name('visuels.match');
+Route::get('/visuels/actualite/{actualite}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'actualite'])->whereNumber('actualite')->whereIn('format', ['lien', 'affiche'])->name('visuels.actualite');
 Route::get('/a-propos', Apropos::class)->name('apropos');
 Route::get('/contact', Contact::class)->name('contact');
 

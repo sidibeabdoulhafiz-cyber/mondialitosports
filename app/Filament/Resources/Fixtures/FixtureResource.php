@@ -102,6 +102,17 @@ class FixtureResource extends Resource
             Section::make('Image du match')->columnSpan(['lg' => 1])->schema([
                 ChampImage::paysage('image', 'matchs')->label('Affiche ou photo'),
             ]),
+            Section::make('Visuel à partager')->columnSpan(['lg' => 1])
+                ->description('Le site crée tout seul un visuel aux couleurs Mondialito (équipes, date, score). Ajoutez une photo pour le rendre plus fort.')
+                ->schema([
+                    ChampImage::paysage('photo_vedette', 'matchs')->label('Photo des adversaires ou d’un joueur phare (facultatif)')
+                        ->helperText('Grande photo au centre de l’affiche à télécharger.'),
+                    TextInput::make('legende_vedette')->label('Légende de la photo (facultatif)')->maxLength(42)
+                        ->placeholder('Ex. : Koné Ibrahim, meilleur buteur'),
+                    \Filament\Schemas\Components\Text::make(fn (?Fixture $record) => $record
+                        ? new \Illuminate\Support\HtmlString('<a class="font-semibold text-primary-600 underline" target="_blank" href="'.e(route('visuels.match', [$record->id, 'affiche', 'v' => now()->timestamp])).'">Voir l’affiche</a> · <a class="font-semibold text-primary-600 underline" target="_blank" href="'.e(route('visuels.match', [$record->id, 'lien', 'v' => now()->timestamp])).'">Voir la miniature des liens</a>')
+                        : 'Le visuel sera disponible après l’enregistrement du match.'),
+                ]),
         ]);
     }
 

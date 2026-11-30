@@ -11,7 +11,7 @@ class Fixture extends Model
     use \App\Models\Concerns\NettoieImages;
 
     /** Images effacées du disque quand on les remplace ou supprime l'élément. */
-    protected array $colonnesImages = ['image'];
+    protected array $colonnesImages = ['image', 'photo_vedette'];
 
     /**
      * Le classement de la poule suit toujours les résultats : il est recalculé dès qu'un match de poule
@@ -86,6 +86,8 @@ class Fixture extends Model
         'forfait',
         'forfait_vainqueur_id',
         'motif_report',
+        'photo_vedette',
+        'legende_vedette',
     ];
     protected $casts = [
 

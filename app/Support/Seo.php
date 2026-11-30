@@ -21,6 +21,9 @@ class Seo
 
     protected static ?string $image = null;
 
+    /** Largeur et hauteur de l'image de partage quand elles sont connues (visuels générés). */
+    protected static ?array $tailleImage = null;
+
     protected static string $type = 'website';
 
     protected static bool $indexable = true;
@@ -32,8 +35,21 @@ class Seo
     {
         static::$description = $description;
         static::$image = $image;
+        static::$tailleImage = null;
         static::$type = $type;
         static::$indexable = $indexable;
+    }
+
+    /** Image de partage générée (1200 × 630) : les réseaux l'affichent en grand sans attendre. */
+    public static function visuel(string $url, int $largeur = 1200, int $hauteur = 630): void
+    {
+        static::$image = $url;
+        static::$tailleImage = [$largeur, $hauteur];
+    }
+
+    public static function tailleImage(): ?array
+    {
+        return static::$tailleImage;
     }
 
     /** Ajoute un bloc de données structurées schema.org (SportsEvent, NewsArticle…). */

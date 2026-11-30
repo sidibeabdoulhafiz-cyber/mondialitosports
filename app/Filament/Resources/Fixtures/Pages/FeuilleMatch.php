@@ -122,6 +122,8 @@ class FeuilleMatch extends Page
                     $this->record->update(['image' => $data['image'] ?? null]);
                     Notification::make()->success()->title('Image du match enregistrée.')->send();
                 }),
+            Action::make('visuel')->label('Visuel à partager')->icon(Heroicon::OutlinedShare)->color('gray')
+                ->url(fn () => route('visuels.match', [$this->record->id, 'affiche', 'telecharger' => 1, 'v' => now()->timestamp])),
             Action::make('modifier')->label('Modifier')->icon(Heroicon::OutlinedPencil)->color('gray')
                 ->url(fn () => FixtureResource::getUrl('edit', ['record' => $this->record])),
             Action::make('voirSite')->label('Voir sur le site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')

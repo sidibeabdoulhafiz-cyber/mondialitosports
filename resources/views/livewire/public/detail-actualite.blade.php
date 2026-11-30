@@ -108,7 +108,13 @@
                         </svg>
                         Retour aux actualités
                     </a>
-                    <x-partage :titre="$actualite->titre" texte="À lire sur Mondialito Sports" />
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-partage :titre="$actualite->titre" texte="À lire sur Mondialito Sports" />
+                        <a href="{{ route('visuels.actualite', [$actualite->id, 'affiche', 'telecharger' => 1, 'v' => substr(md5((string) $actualite->updated_at), 0, 8)]) }}" class="ms-focus inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ms-navy ring-1 ring-ms-ligne hover:bg-ms-fond">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+                            Télécharger le visuel
+                        </a>
+                    </div>
                 </div>
             </article>
 

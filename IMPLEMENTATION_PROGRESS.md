@@ -572,3 +572,11 @@ Tests : **107/107**.
 - Sous chaque montant de l'admin (billet, inscription, licence, voix) : frais d'encaissement et de retrait, net retiré, prix conseillé pour recevoir le montant voulu, 2 prix ronds applicables d'un clic, alerte petit montant, conseil.
 - Taux réglables dans config/mondialito.php (« frais »).
 - Match ou tournoi dont la date change : « Reporté au… », « Avancé au… », « Horaire modifié », « nouvelle date à venir », avec la date d'origine et un motif facultatif. Revenir à la date d'origine efface la mention.
+
+## Lot 46 : visuels de partage (matchs et actualités)
+- Visuels JPEG générés automatiquement aux couleurs Mondialito (GD + police Barlow embarquée dans resources/fonts) :
+  miniature des liens 1200×630 (Facebook, WhatsApp, X) et affiche 1080×1350 à télécharger.
+- Match : équipes (logo ou initiales), phase, score ou heure, « Fin du match · Pen », forfait, report, terrain. Photo des adversaires / joueur phare + légende facultatives (admin > match > Visuel à partager).
+- Actualité : photo, catégorie, titre, date.
+- Bouton « Télécharger le visuel » sur la page du match et de l'actualité ; action « Visuel à partager » sur la feuille de match.
+- Cache disque (storage/app/public/visuels), régénéré dès que le match ou l'article change.

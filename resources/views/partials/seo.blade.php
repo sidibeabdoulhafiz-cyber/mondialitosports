@@ -19,6 +19,11 @@
 <meta property="og:url" content="{{ $seoUrl }}">
 <meta property="og:image" content="{{ $seoImage }}">
 <meta property="og:image:alt" content="{{ $seoTitre }}">
+@if ($taille = \App\Support\Seo::tailleImage())
+<meta property="og:image:width" content="{{ $taille[0] }}">
+<meta property="og:image:height" content="{{ $taille[1] }}">
+<meta property="og:image:type" content="image/jpeg">
+@endif
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ $seoTitre }}">

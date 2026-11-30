@@ -35,6 +35,8 @@ class FicheMatch extends Component
         $score = $m->score_domicile !== null && in_array($m->statut?->value, ['encours', 'termine'], true) ? ' ('.$m->score_domicile.'-'.$m->score_exterieur.')' : '';
 
         Seo::page($titre.$score.' · '.$this->tournoi->nom.($m->date_planifie ? ', '.$m->date_planifie->translatedFormat('j F Y à H\hi') : '').'.', $m->image);
+        // Miniature de partage : le visuel du match (score ou affiche), régénéré à chaque changement
+        Seo::visuel(route('visuels.match', [$m->id, 'lien', 'v' => substr(app(\App\Services\VisuelPartage::class)->empreinteMatch($m), 0, 8)]));
 
         return view('livewire.tournoi.fiche-match', ['m' => $m, 'titre' => $titre])
             ->title($titre.$score.' | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
