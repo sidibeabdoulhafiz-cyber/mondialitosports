@@ -4,7 +4,20 @@
     $listes = ['a_venir' => $aVenir, 'resultats' => $resultats];
 @endphp
 <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10" @if ($direct->isNotEmpty()) wire:poll.30s.visible @endif>
-    <h1 class="ms-titre text-3xl sm:text-4xl">Matchs</h1>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <h1 class="ms-titre text-3xl sm:text-4xl">Matchs</h1>
+        @if (\App\Models\Fixture::publics()->where('tournoi_id', $tournoi->id)->whereNotNull('poule_id')->exists())
+            {{-- Calendrier des poules à garder ou partager --}}
+            <div class="flex items-center gap-2 text-sm">
+                <span class="hidden font-semibold text-ms-gris sm:inline">Calendrier des poules</span>
+                <a href="{{ route('tournois.calendrier.pdf', [$tournoi, 'telecharger' => 1]) }}" class="ms-focus inline-flex min-h-10 items-center gap-1.5 rounded-full bg-ms-navy px-3.5 font-semibold text-white hover:bg-ms-bleu">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+                    <span class="sm:hidden">Calendrier</span> PDF
+                </a>
+                <a href="{{ route('tournois.calendrier.image', [$tournoi, 'telecharger' => 1]) }}" class="ms-focus inline-flex min-h-10 items-center rounded-full bg-white px-3.5 font-semibold text-ms-navy ring-1 ring-ms-ligne hover:bg-ms-fond">Image</a>
+            </div>
+        @endif
+    </div>
 
     {{-- En direct : toujours en haut, impossible à manquer --}}
     @if ($direct->isNotEmpty())

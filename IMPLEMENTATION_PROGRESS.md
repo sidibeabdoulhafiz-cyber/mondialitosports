@@ -580,3 +580,8 @@ Tests : **107/107**.
 - Actualité : photo, catégorie, titre, date.
 - Bouton « Télécharger le visuel » sur la page du match et de l'actualité ; action « Visuel à partager » sur la feuille de match.
 - Cache disque (storage/app/public/visuels), régénéré dès que le match ou l'article change.
+
+## Lot 47 : affiche du calendrier des poules (image, PDF, e-mail)
+- Affiche A4 épurée aux couleurs Mondialito : en-tête bleu, matchs groupés par poule (date, heure, équipes, score si joué, terrain, mention Reporté). Plusieurs pages si besoin.
+- Téléchargement en image (JPEG) et en PDF (générateur PDF maison, sans dépendance) : page Matchs du tournoi et admin > Poules et tirage > Calendrier des poules.
+- « Envoyer aux présidents » : e-mail à chaque président d'équipe approuvée avec le PDF et l'image en pièces jointes.

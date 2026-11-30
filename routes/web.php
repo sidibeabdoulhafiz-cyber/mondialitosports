@@ -67,6 +67,8 @@ Route::prefix('tournois/{tournoi:slug}')->group(function () {
     Route::get('/', Bienvenue::class)->name('tournois.show');
     Route::get('/matchs', Matchs::class)->name('tournois.matchs');
     Route::get('/matchs/{fixture}', \App\Livewire\Tournoi\FicheMatch::class)->whereNumber('fixture')->name('tournois.match');
+    Route::get('/calendrier-poules.jpg', [\App\Http\Controllers\CalendrierController::class, 'image'])->name('tournois.calendrier.image');
+    Route::get('/calendrier-poules.pdf', [\App\Http\Controllers\CalendrierController::class, 'pdf'])->name('tournois.calendrier.pdf');
     Route::get('/classements', ClassementsPoule::class)->name('tournois.classements');
     Route::get('/phase-finale', PhaseFinale::class)->name('tournois.phase-finale');
     Route::get('/equipes', Equipes::class)->name('tournois.equipes');

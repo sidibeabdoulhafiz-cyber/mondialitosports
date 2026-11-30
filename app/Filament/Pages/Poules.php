@@ -118,6 +118,25 @@ class Poules extends Page
                     $this->recalculer();
                     Notification::make()->{$r['success'] ? 'success' : 'danger'}()->title($r['message'])->send();
                 }),
+            \Filament\Actions\ActionGroup::make([
+                Action::make('calendrierPdf')->label('Télécharger en PDF')->icon(Heroicon::OutlinedDocumentArrowDown)
+                    ->url(fn () => $this->tournoiId ? route('tournois.calendrier.pdf', [\App\Models\Tournoi::find($this->tournoiId), 'telecharger' => 1]) : null, shouldOpenInNewTab: true),
+                Action::make('calendrierImage')->label('Voir l’image')->icon(Heroicon::OutlinedPhoto)
+                    ->url(fn () => $this->tournoiId ? route('tournois.calendrier.image', \App\Models\Tournoi::find($this->tournoiId)) : null, shouldOpenInNewTab: true),
+                Action::make('calendrierEnvoyer')->label('Envoyer aux présidents')->icon(Heroicon::OutlinedEnvelope)
+                    ->requiresConfirmation()->modalHeading('Envoyer le calendrier des poules')
+                    ->modalDescription(fn () => 'Chaque président d’une équipe approuvée reçoit par e-mail le calendrier en PDF et en image ('
+                        .\App\Models\Equipe::where('tournoi_id', $this->tournoiId)->where('statut', 'approuve')->whereNotNull('president_id')->count().' équipe(s)).')
+                    ->modalSubmitActionLabel('Envoyer')
+                    ->action(function () {
+                        $r = app(\App\Services\EnvoiCalendrier::class)->envoyer(\App\Models\Tournoi::findOrFail($this->tournoiId));
+                        Notification::make()->{$r['envoyes'] ? 'success' : 'warning'}()
+                            ->title($r['envoyes'] ? 'Calendrier envoyé à '.$r['envoyes'].' président(s).' : 'Aucun e-mail envoyé.')
+                            ->body(collect([$r['echecs'] ? $r['echecs'].' envoi(s) en échec.' : null, $r['sansAdresse'] ? $r['sansAdresse'].' président(s) sans adresse e-mail.' : null])->filter()->implode(' ') ?: null)
+                            ->send();
+                    }),
+            ])->label('Calendrier des poules')->icon(Heroicon::OutlinedCalendar)->button()->color('gray')
+                ->visible(fn () => $this->tournoiId && \App\Models\Fixture::where('tournoi_id', $this->tournoiId)->whereNotNull('poule_id')->exists()),
             Action::make('vider')->label('Vider les poules')->icon(Heroicon::OutlinedArrowPath)->color('gray')->disabled($sansTournoi)
                 ->requiresConfirmation()->modalDescription('Les équipes sont retirées des poules (les poules restent).')
                 ->action(function () {
