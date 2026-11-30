@@ -14,6 +14,20 @@ return [
     // Lien marchand Wave Business (https://pay.wave.com/m/…). Le montant exact est ajouté automatiquement.
     'wave_link' => env('WAVE_LINK', ''),
 
+    /*
+    | Frais Mobile Money en Côte d'Ivoire (Wave, Orange Money, MTN MoMo, Moov Money), pour l'aide au calcul
+    | sous les montants de l'administration. Encaissement : payé à chaque paiement. Retrait : payé quand
+    | l'argent est envoyé vers votre compte (le fixe n'est payé qu'une fois par retrait groupé).
+    */
+    'frais' => [
+        'encaissement_taux' => 3.9,
+        'encaissement_min' => 8,
+        'encaissement_min_des' => 200,
+        'retrait_taux' => 3.2,
+        'retrait_fixe' => 50,
+        'petit_montant' => 1500,
+    ],
+
     'reseaux' => [
         'Facebook' => env('MONDIALITO_FACEBOOK', 'https://www.facebook.com/MondialitoToumodi'),
         'Instagram' => env('MONDIALITO_INSTAGRAM'),

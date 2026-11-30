@@ -89,7 +89,12 @@ class FixtureResource extends Resource
                 TextInput::make('num_match')->label('N° du match')->maxLength(20),
                 Select::make('equipe_domicile_id')->label('Équipe 1 (domicile)')->options($equipes)->searchable()->different('equipe_exterieur_id'),
                 Select::make('equipe_exterieur_id')->label('Équipe 2 (extérieur)')->options($equipes)->searchable(),
-                DateTimePicker::make('date_planifie')->label('Date et heure')->native(false)->seconds(false)->displayFormat('d/m/Y H:i')->required(),
+                DateTimePicker::make('date_planifie')->label('Date et heure')->native(false)->seconds(false)->displayFormat('d/m/Y H:i')->live(onBlur: true)
+                    ->helperText(fn (?Fixture $record) => $record?->date_planifie ? 'Changer la date d’un match déjà programmé affiche « Reporté » ou « Avancé » sur le site. Vide = nouvelle date à venir.' : 'Vide si la date n’est pas encore connue.'),
+                TextInput::make('motif_report')->label('Motif du changement de date (facultatif)')->maxLength(255)
+                    ->placeholder('Ex. : terrain impraticable après la pluie')
+                    ->helperText(fn (?Fixture $record) => $record?->changementDate() ? 'Affiché sur le site : « '.$record->changementDate()['texte'].' ».' : 'Affiché sur le site à côté de la nouvelle date.')
+                    ->visible(fn (Get $get, ?Fixture $record) => $record && ($record->date_initiale || ($record->date_planifie && (string) $get('date_planifie') !== $record->date_planifie->format('Y-m-d H:i:s')))),
                 TextInput::make('terrain')->label('Terrain')->maxLength(120)->placeholder('Ex. : Stade municipal de Toumodi'),
                 Select::make('arbitre_id')->label('Arbitre')->relationship('arbitre', 'nom')->preload()->searchable(),
                 Select::make('statut')->options(StatutFixture::class)->default(StatutFixture::Planifier->value)->required()->native(false),
@@ -107,7 +112,7 @@ class FixtureResource extends Resource
             TextColumn::make('date_planifie')->label('Quand')->sortable()
                 ->formatStateUsing(fn ($state) => $state?->translatedFormat('D j M'))
                 ->placeholder('Sans date')
-                ->description(fn (Fixture $f) => $f->date_planifie?->format('H\hi')),
+                ->description(fn (Fixture $f) => trim($f->date_planifie?->format('H\hi').($f->changementDate() ? ' · '.$f->changementDate()['titre'] : ''), ' ·')),
             TextColumn::make('rencontre')->label('Rencontre')->weight('semibold')
                 ->state(function (Fixture $f) {
                     $score = $f->score_domicile !== null && in_array($f->statut?->value, ['encours', 'termine'], true)

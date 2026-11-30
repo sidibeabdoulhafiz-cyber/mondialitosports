@@ -68,6 +68,10 @@ class TournoiResource extends Resource
                         \App\Filament\Support\ChampVille::make()->required(),
                         DatePicker::make('date_debut')->label('Début')->required()->native(false)->displayFormat('d/m/Y'),
                         DatePicker::make('date_fin')->label('Fin')->required()->native(false)->displayFormat('d/m/Y')->afterOrEqual('date_debut'),
+                        TextInput::make('motif_report')->label('Motif du changement de dates (facultatif)')->maxLength(255)->columnSpanFull()
+                            ->placeholder('Ex. : report à la demande de la mairie')
+                            ->helperText(fn (?Tournoi $record) => $record?->changementDate() ? 'Affiché sur le site : « '.$record->changementDate()['texte'].' ».' : 'Si vous changez la date de début, le site affiche « Reporté » ou « Avancé » avec ce motif.')
+                            ->visible(fn (?Tournoi $record) => (bool) $record),
                     ]),
                 ]),
 
@@ -104,12 +108,14 @@ class TournoiResource extends Resource
 
                 Section::make('Inscriptions')->schema([
                     Grid::make(2)->schema([
-                        TextInput::make('montant_inscription')->label('Frais d’inscription')->numeric()->minValue(0)->suffix('F CFA')->default(0)
-                            ->helperText('Payés avec Wave au moment de l’inscription en ligne. 0 = gratuit.'),
+                        TextInput::make('montant_inscription')->label('Frais d’inscription')->numeric()->minValue(0)->suffix('F CFA')->default(0)->live(debounce: 500)
+                            ->helperText('Payés au moment de l’inscription en ligne. 0 = gratuit.'),
+                        \App\Filament\Support\AideFrais::sous('montant_inscription'),
                         TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->numeric()->minValue(0)->default(10)
                             ->helperText('Données gratuitement à chaque équipe inscrite.'),
-                        TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)
-                            ->helperText('Au-delà des licences offertes, le président paie avec Wave depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
+                        TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)->live(debounce: 500)
+                            ->helperText('Au-delà des licences offertes, le président paie depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
+                        \App\Filament\Support\AideFrais::sous('prix_licence'),
                         TextInput::make('licences_supplementaires_max')->label('Licences payantes au maximum par équipe')->numeric()->minValue(0)->maxValue(500)->nullable()
                             ->helperText('Nombre de licences supplémentaires que chaque équipe peut acheter après les licences offertes. Vide = pas de plafond.'),
                         TextInput::make('score_forfait')->label('Score d’un forfait')->numeric()->minValue(1)->maxValue(20)->default(3)->required()->suffix('-0')

@@ -19,6 +19,25 @@ class Fixture extends Model
      */
     protected static function booted(): void
     {
+        // Date changée après publication : on garde la date d'origine pour afficher « Reporté » / « Avancé ».
+        static::saving(function (Fixture $f) {
+            if (! $f->exists || ! $f->isDirty('date_planifie') || ($f->statut?->value ?? $f->statut) === 'termine') {
+                return;
+            }
+            $ancienne = $f->getOriginal('date_planifie');
+            if (! $ancienne && ! $f->date_initiale) {
+                return;   // première programmation : rien à signaler
+            }
+            $initiale = $f->date_initiale ?? $ancienne;
+            if ($f->date_planifie && $f->date_planifie->equalTo($initiale)) {
+                $f->date_initiale = $f->date_changee_at = $f->motif_report = null;   // retour à la date d'origine
+
+                return;
+            }
+            $f->date_initiale = $initiale;
+            $f->date_changee_at = now();
+        });
+
         $recalculer = function (Fixture $f) {
             if ($f->poule_id && ($poule = Poule::find($f->poule_id))) {
                 (new \App\Services\ClassementService())->recalculer($poule);
@@ -66,6 +85,7 @@ class Fixture extends Model
         'est_publie',
         'forfait',
         'forfait_vainqueur_id',
+        'motif_report',
     ];
     protected $casts = [
 
@@ -74,8 +94,23 @@ class Fixture extends Model
         'statut' => StatutFixture::class,
         'est_barrage' => 'boolean',
         'est_publie' => 'boolean',
+        'date_initiale' => 'datetime',
+        'date_changee_at' => 'datetime',
     ];
 
+
+    /**
+     * Changement de date à signaler au public, ou null.
+     * type : reporte | avance | horaire | sans_date ; titre court (badge) ; texte ; initialement ; motif.
+     */
+    public function changementDate(): ?array
+    {
+        if (! $this->date_initiale || in_array($this->statut?->value ?? $this->statut, ['termine', 'encours'], true)) {
+            return null;
+        }
+
+        return \App\Support\ChangementDate::decrire($this->date_initiale, $this->date_planifie, $this->motif_report, true);
+    }
 
     public function validerStatut($statut): void
     {

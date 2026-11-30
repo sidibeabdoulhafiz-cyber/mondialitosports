@@ -65,10 +65,11 @@ class VoteResource extends Resource
                 ChampImage::paysage('image', 'votes')->hiddenLabel(),
             ]),
             Section::make('Règles')->columns(2)->schema([
-                TextInput::make('prix_voix')->label('Prix d’une voix')->numeric()->required()->default(0)->minValue(0)->maxValue(100000)->suffix('F CFA')
+                TextInput::make('prix_voix')->label('Prix d’une voix')->numeric()->required()->default(0)->minValue(0)->maxValue(100000)->suffix('F CFA')->live(debounce: 500)
                     ->helperText('0 = gratuit, une voix par compte.')
                     ->disabled(fn (?Vote $record) => $record?->participations()->exists())
                     ->dehydrated(fn (?Vote $record) => ! $record?->participations()->exists()),
+                \App\Filament\Support\AideFrais::sous('prix_voix'),
                 TextInput::make('max_voix_par_achat')->label('Voix max. par achat')->numeric()->required()->default(50)->minValue(1)->maxValue(1000),
                 DateTimePicker::make('debut_at')->label('Ouverture')->seconds(false)->native(false)->displayFormat('d/m/Y H:i'),
                 DateTimePicker::make('fin_at')->label('Clôture')->seconds(false)->native(false)->displayFormat('d/m/Y H:i')->after('debut_at'),

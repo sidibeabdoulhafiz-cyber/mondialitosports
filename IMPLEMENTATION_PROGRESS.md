@@ -567,3 +567,8 @@ Tests : **107/107**.
 - Poules : impossible de dépasser le nombre maximum d'équipes, y compris dans l'administration.
 - Noms des matchs : « 2e demi-finale », « 1er quart de finale », « Match pour la 3e place » au lieu des numéros.
 - Scores de phase finale : « Fin du match · Pen 3-2 ».
+
+## Lot 45 : aide aux frais Mobile Money et dates reportées
+- Sous chaque montant de l'admin (billet, inscription, licence, voix) : frais d'encaissement et de retrait, net retiré, prix conseillé pour recevoir le montant voulu, 2 prix ronds applicables d'un clic, alerte petit montant, conseil.
+- Taux réglables dans config/mondialito.php (« frais »).
+- Match ou tournoi dont la date change : « Reporté au… », « Avancé au… », « Horaire modifié », « nouvelle date à venir », avec la date d'origine et un motif facultatif. Revenir à la date d'origine efface la mention.

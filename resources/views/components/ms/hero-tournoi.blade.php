@@ -32,6 +32,7 @@
             @if ($repere)
                 <p class="mt-2 text-base font-semibold text-ms-jaune sm:text-lg">{{ $repere }}</p>
             @endif
+            <x-ms.date-changee :info="$t->changementDate()" compact class="mt-3 max-w-xl rounded-2xl" />
             @if ($t->description)
                 <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">{{ $t->description }}</p>
             @endif

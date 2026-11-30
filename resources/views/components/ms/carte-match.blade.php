@@ -63,6 +63,8 @@
         </header>
     @endif
 
+    <x-ms.date-changee :info="$match->changementDate()" compact />
+
     <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3">
         @foreach ([[$dom, $match->score_domicile, $gD, $gE], [$ext, $match->score_exterieur, $gE, $gD]] as [$eq, $score, $gagne, $perd])
             <div class="flex min-w-0 items-center gap-3 py-1 {{ $perd ? 'opacity-55' : '' }}">

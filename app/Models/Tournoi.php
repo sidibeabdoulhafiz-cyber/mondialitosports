@@ -48,6 +48,7 @@ class Tournoi extends Model
         'prix_licence',
         'reglement_pdf',
         'statut',
+        'motif_report',
     ];
 
     protected $casts = [
@@ -59,6 +60,9 @@ class Tournoi extends Model
         'est_epingle' => 'boolean',
         'date_debut'  => 'datetime',
         'date_fin'    => 'datetime',
+        'date_debut_initiale' => 'date',
+        'date_fin_initiale' => 'date',
+        'date_changee_at' => 'datetime',
     ];
 
     // ── Parents ────────────────────────────────────────────────────────
@@ -69,6 +73,22 @@ class Tournoi extends Model
      */
     protected static function booted(): void
     {
+        // Dates changées : on garde les dates d'origine pour afficher « Reporté » / « Avancé ».
+        static::saving(function (Tournoi $t) {
+            if (! $t->exists || ! $t->isDirty('date_debut') || ! $t->getOriginal('date_debut')) {
+                return;
+            }
+            $initiale = $t->date_debut_initiale ?? $t->getOriginal('date_debut');
+            if ($t->date_debut && $t->date_debut->isSameDay($initiale)) {
+                $t->date_debut_initiale = $t->date_fin_initiale = $t->date_changee_at = $t->motif_report = null;
+
+                return;
+            }
+            $t->date_fin_initiale ??= $t->getOriginal('date_fin');
+            $t->date_debut_initiale = $initiale;
+            $t->date_changee_at = now();
+        });
+
         static::saving(function (Tournoi $t) {
             $base = \Illuminate\Support\Str::slug($t->slug ?: $t->nom) ?: 'tournoi';
             $slug = $base;
@@ -214,5 +234,15 @@ class Tournoi extends Model
             ->orderByRaw("case statut when 'en_cours' then 0 else 1 end")
             ->latest('date_debut')
             ->first();
+    }
+
+    /** Changement des dates du tournoi à signaler au public, ou null (voir Fixture::changementDate). */
+    public function changementDate(): ?array
+    {
+        if (! $this->date_debut_initiale || ($this->statut?->value ?? $this->statut) === 'termine') {
+            return null;
+        }
+
+        return \App\Support\ChangementDate::decrire($this->date_debut_initiale, $this->date_debut, $this->motif_report, false, $this->date_fin_initiale);
     }
 }

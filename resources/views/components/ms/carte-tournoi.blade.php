@@ -38,6 +38,9 @@
             {{ $t->ville?->nom ?? 'Toumodi' }}@if ($t->typeTournoi) · {{ $t->typeTournoi->nom }}@endif
             @if ($t->date_debut) · {{ $t->date_debut->translatedFormat('F Y') }}@endif
         </p>
+        @if ($chg = $t->changementDate())
+            <p class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">{{ $chg['texte'] }}</p>
+        @endif
         @if ($t->description)<p class="mt-3 line-clamp-3 text-sm leading-relaxed">{{ $t->description }}</p>@endif
         @if ($st === 'brouillon')<p class="mt-3 text-sm font-semibold text-ms-bleu">Prochaine édition bientôt annoncée.</p>@endif
         @if ($t->parrain)<p class="mt-3 text-sm text-ms-gris">Parrain : <span class="font-semibold text-ms-navy">{{ $t->parrain }}</span></p>@endif
