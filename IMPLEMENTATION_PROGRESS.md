@@ -617,3 +617,10 @@ Tests : **107/107**.
 - Sécurité : clé secrète seulement sur le serveur ; chaque confirmation est revérifiée auprès de SasPay ; notifications signées (HMAC-SHA256, 5 minutes de tolérance) sur /webhooks/saspay ; vérification automatique toutes les 5 minutes des paiements en attente.
 - Réglages .env : SASPAY_SECRET_KEY (sk_test_… = bac à sable, sk_live_… = réel), SASPAY_WEBHOOK_SECRET, SASPAY_FRAIS (ADD_ON / DEDUCTED). Sans clé, l'ancien parcours Wave + justificatif reste actif.
 - Test : admin > Paramètres > « Faire un paiement de test (100 F) », ou « php artisan saspay:test 100 ».
+
+## Lot 54 : prêt pour la production (LWS cPanel, mondialitosports.com)
+- Installation testée de bout en bout sur une base MariaDB vide, en mode production : 51 migrations, données de base, compte admin, pages publiques et admin sans erreur.
+- Corrigé : la première installation plantait (« table cache introuvable ») avant même la création des tables ; la tâche planifiée SasPay échouait quand SasPay n'était pas configuré ; https forcé seulement si APP_URL est en https.
+- deploy/installer.sh (première installation, relançable), deploy/mettre-a-jour.sh (sauvegarde de la base, maintenance courte, mise à jour, retour en ligne garanti), deploy/commun.sh (détection de PHP 8.3+, extensions, Composer).
+- .env.production.example à jour (SasPay, base cPanel, lecture d'affiche facultative) ; public/.htaccess : redirection vers https://mondialitosports.com (sans www) et en-têtes de sécurité.
+- DEPLOIEMENT.md réécrit pas à pas pour cPanel ; mettre-a-jour-pc.bat pour mettre à jour le PC depuis GitHub. cal.pdf et guide.pdf retirés du dépôt.

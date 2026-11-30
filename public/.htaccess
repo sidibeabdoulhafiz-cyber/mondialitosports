@@ -5,6 +5,16 @@
 
     RewriteEngine On
 
+    # En ligne : toujours https://mondialitosports.com (sans « www »), sauf la validation du certificat SSL
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteCond %{HTTP_HOST} ^www\.mondialitosports\.com$ [NC]
+    RewriteRule ^ https://mondialitosports.com%{REQUEST_URI} [L,R=301]
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteCond %{HTTP_HOST} ^mondialitosports\.com$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://mondialitosports.com%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -40,6 +50,10 @@
     ExpiresByType image/png "access plus 1 month"
 </IfModule>
 <IfModule mod_headers.c>
+    # Sécurité de base
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "SAMEORIGIN"
     <FilesMatch "\.(css|js|woff2)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>

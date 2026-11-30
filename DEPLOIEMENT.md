@@ -1,99 +1,133 @@
-# Mise en ligne de Mondialito Sports (hébergement LWS)
+# Mise en ligne de Mondialito Sports — LWS (hébergement cPanel)
 
-Ce guide sert à la première mise en ligne sur https://mondialitosports.com, puis à chaque mise à jour.
-Les mots de passe et le lien Wave se mettent **uniquement dans le fichier `.env` du serveur**, jamais dans le code ni sur GitHub.
+Adresse du site : **https://mondialitosports.com** · Back-office : **https://mondialitosports.com/admin**
 
-## 1. Avant la mise en ligne (une seule fois)
+Les mots de passe et les clés se mettent **uniquement dans le fichier `.env` du serveur**, jamais dans le code ni sur GitHub
+(le dépôt GitHub est public : tout ce qui y est envoyé est visible).
 
-1. **Base MySQL** : créez-la dans le panneau LWS et notez le nom, l’utilisateur et le mot de passe.
-2. **Boîte e-mail** : créez `contact@mondialitosports.com` (ou l’adresse de votre choix) dans le panneau LWS. Ses réglages SMTP (serveur, port 465, SSL) servent aux e-mails du site : vérification de compte, mot de passe oublié, contact, paiements.
-3. **Lien Wave** : dans Wave Business, copiez votre lien de paiement marchand (il commence par `https://pay.wave.com/m/`).
+Tout se fait depuis **cPanel LWS** (Espace client LWS → votre hébergement → « Accès cPanel »).
 
-## 2. Fichier `.env` du serveur
+---
 
-Partez de `.env.production.example` (copiez-le en `.env`) et remplissez :
+## Étape 1 — Préparer cPanel (une seule fois, ~15 min)
 
-| Réglage | Valeur |
+1. **Version de PHP** : cPanel → *Sélectionner une version de PHP* (ou *MultiPHP Manager*) → **8.3** ou **8.4**.
+   Dans l'onglet *Extensions*, cochez : `gd`, `intl`, `mbstring`, `pdo_mysql`, `zip`, `curl`, `fileinfo`, `openssl`, `bcmath`.
+   Dans *Options* : `upload_max_filesize` = **16M**, `post_max_size` = **16M**, `memory_limit` = **256M**, `max_execution_time` = **120**.
+2. **Base de données** : cPanel → *Bases de données MySQL* :
+   - créez la base `mondialito` (cPanel ajoute votre préfixe : par ex. `abcd1234_mondialito`) ;
+   - créez un utilisateur avec un mot de passe solide ;
+   - ajoutez l'utilisateur à la base avec **TOUS LES PRIVILÈGES**.
+   Notez : nom de la base, utilisateur, mot de passe.
+3. **Boîte e-mail** : cPanel → *Comptes de messagerie* → créez `contact@mondialitosports.com`. Notez son mot de passe.
+4. **Certificat SSL (https)** : cPanel → *SSL/TLS Status* → *Run AutoSSL* pour `mondialitosports.com` et `www.mondialitosports.com`.
+   (Si le domaine vient d'être relié à l'hébergement, attendez qu'il pointe vers LWS : jusqu'à 24 h.)
+
+## Étape 2 — Installer le site (~10 min)
+
+cPanel → **Terminal**, puis copiez ces lignes une par une :
+
+```bash
+cd ~
+git clone https://github.com/sidibeabdoulhafiz-cyber/mondialitosports.git
+bash ~/mondialitosports/deploy/installer.sh
+```
+
+Le script vérifie PHP, installe les bibliothèques, puis **crée le fichier `.env` et s'arrête** pour que vous le remplissiez.
+
+### Remplir le `.env`
+
+cPanel → *Gestionnaire de fichiers* → dossier `mondialitosports` (cochez « Afficher les fichiers cachés » dans *Paramètres*) → `.env` → *Modifier*.
+
+| Ligne | Ce que vous mettez |
 |---|---|
-| `APP_URL` | `https://mondialitosports.com` |
-| `APP_KEY` | générée par `php artisan key:generate` |
-| `DB_*` | les informations de la base MySQL |
-| `MAIL_MAILER` | `failover` : Brevo d’abord, puis la boîte LWS en secours, puis le journal |
-| `BREVO_API_KEY` | clé API Brevo (Brevo → SMTP & API → Clés API) |
-| `MAIL_*` | les réglages SMTP de la boîte LWS (secours) |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | créées par `php artisan push:cles` (notifications) ; ne plus jamais les changer |
-| `MONDIALITO_EMAIL` | l’adresse qui reçoit les messages du formulaire de contact et les justificatifs Wave |
-| `WAVE_LINK` | facultatif : le lien Wave se colle désormais dans **Admin → Réglages → Paramètres** (il remplace la valeur du `.env`) |
+| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | les informations de l'étape 1.2 (`DB_HOST=localhost` ne change pas) |
+| `MAIL_PASSWORD` | le mot de passe de `contact@mondialitosports.com` |
+| `BREVO_API_KEY` | clé Brevo (Brevo → SMTP & API → Clés API). Facultatif : sans elle, la boîte LWS envoie les e-mails |
+| `SASPAY_SECRET_KEY` | `sk_test_…` pour les essais, puis `sk_live_…` pour les vrais paiements (SasPay → Développeur) |
+| `SASPAY_WEBHOOK_SECRET` | à remplir à l'étape 4 |
+| `MONDIALITO_*` | téléphone, WhatsApp, e-mail et réseaux sociaux affichés sur le site (modifiables ensuite dans Admin → Paramètres) |
 
-`APP_ENV=production` et `APP_DEBUG=false` sont obligatoires en ligne : ils cachent les erreurs techniques et autorisent Google à indexer le site.
+Ne touchez pas à `APP_KEY` ni aux `VAPID_…` : le script les remplit tout seul.
 
-## 3. Commandes à lancer sur le serveur
+### Terminer l'installation
 
-```
-composer install --no-dev --optimize-autoloader
-php artisan key:generate          # première fois seulement
-php artisan migrate --force
-php artisan db:seed --force       # première fois : postes, villes, types de tournoi (aucune donnée de démonstration en production)
-php artisan storage:link          # photos, logos, images d'articles
-php artisan mondialito:admin      # crée votre compte administrateur (mot de passe solide)
-php artisan filament:assets       # fichiers du back-office (déjà dans le dépôt, sans risque de relancer)
-php artisan push:cles             # première fois : clés des notifications, écrites dans le .env
-php artisan optimize
+De nouveau dans le Terminal :
+
+```bash
+bash ~/mondialitosports/deploy/installer.sh --lier-public
 ```
 
-Les fichiers compilés (`public/build`, `public/js/filament`, `public/css/filament`) sont déjà dans le dépôt : `npm` n’est pas nécessaire sur le serveur.
-**PHP 8.3 minimum** (Laravel 13, Filament 5). Vérifiez la version dans le panneau LWS avant la mise à jour.
+Le script crée les tables, les listes de base (postes, villes, types de tournoi — **aucune donnée de démonstration**),
+les clés des notifications, puis vous demande **l'e-mail et le mot de passe de votre compte administrateur**.
+`--lier-public` fait afficher le site par le domaine (l'ancien dossier `public_html` est gardé sous le nom `public_html.ancien…`).
 
-**Tâche planifiée (cron LWS)**, chaque minute : `php /chemin/du/site/artisan schedule:run`. Elle envoie les alertes des articles à publication programmée.
+À la fin, le script affiche une ligne qui commence par `cd /home/…`. **Copiez-la.**
 
-**PHP** : `upload_max_filesize` et `post_max_size` à 8M au moins (images jusqu’à 3 Mo), dans le panneau LWS.
+## Étape 3 — Tâche planifiée (indispensable)
 
-**Brevo (e-mails)** : dans Brevo, Expéditeurs, domaines et IP dédiées → Domaines → ajoutez `mondialitosports.com`, puis copiez chez LWS (zone DNS) les enregistrements proposés (code Brevo, DKIM, et `include:spf.brevo.com` dans le SPF existant). Validez l’adresse d’envoi (`MAIL_FROM_ADDRESS`). Testez avec Admin → Paramètres → « Envoyer un e-mail d’essai ».
+cPanel → *Tâches Cron* → *Paramètres courants* : **Une fois par minute** → collez la ligne copiée, par exemple :
 
-**Notifications** : elles exigent le HTTPS (certificat SSL actif chez LWS). Sur iPhone, le visiteur doit d’abord ajouter le site à son écran d’accueil.
+```
+cd /home/abcd1234/mondialitosports && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+```
 
-Le site doit être servi depuis le dossier **`public/`**. Si l’hébergement ne permet pas de choisir ce dossier, demandez au support LWS comment faire pointer le domaine vers `public/`.
+Elle fait tourner : les articles programmés, les rappels du tirage au sort la veille, la vérification des paiements SasPay en attente.
 
-## 4. Vérifications après la mise en ligne
+## Étape 4 — Paiement en ligne SasPay
 
-- [ ] Créer un compte : l’e-mail de vérification arrive.
+1. Tableau de bord SasPay → *Webhooks* → nouveau webhook :
+   adresse **`https://mondialitosports.com/webhooks/saspay`**, événement **`transaction.success`**.
+2. Copiez le secret affiché (il n'est montré qu'une fois) dans `.env` → `SASPAY_WEBHOOK_SECRET=`.
+3. Terminal : `cd ~/mondialitosports && php artisan optimize`
+4. Admin → Paramètres → « Paiement en ligne SasPay » doit afficher **Activé · mode test** → « Faire un paiement de test (100 F) ».
+5. Quand tout marche : remplacez la clé par `sk_live_…` (et le secret du webhook de production), puis `php artisan optimize`.
+
+## Étape 5 — E-mails fiables (Brevo, facultatif mais conseillé)
+
+Brevo → *Expéditeurs, domaines et IP dédiées* → *Domaines* → ajoutez `mondialitosports.com`, puis copiez les enregistrements proposés
+dans cPanel → *Zone Editor* (code Brevo, DKIM, et `include:spf.brevo.com` dans l'enregistrement SPF existant).
+Testez : Admin → Paramètres → « Envoyer un e-mail d'essai ».
+
+---
+
+## Mettre à jour le site (après chaque lot)
+
+Quand un nouveau lot est sur GitHub, dans le Terminal cPanel :
+
+```bash
+bash ~/mondialitosports/deploy/mettre-a-jour.sh
+```
+
+Le script : sauvegarde la base (`~/sauvegardes`, 14 dernières gardées), met le site en maintenance une minute au plus,
+récupère le code, met à jour les bibliothèques et la base, puis remet le site en ligne — **même si une étape échoue**.
+
+## Vérifications après la mise en ligne
+
+- [ ] `https://mondialitosports.com` s'ouvre avec le cadenas ; `http://` et `www.` redirigent vers `https://mondialitosports.com`.
+- [ ] Créer un compte : le code à 6 chiffres arrive par e-mail ; page « Bien démarrer ».
+- [ ] Connexion admin → https://mondialitosports.com/admin.
+- [ ] Créer un tournoi (essayer « Déposer l'affiche »), une offre de billet à 100 F, puis l'acheter : paiement SasPay de test, billet à QR code reçu par e-mail.
+- [ ] Scanner le QR code du billet : Mon espace → Contrôle → « Scanner avec la caméra » (« Entrée OK », puis « Refusé » au second scan).
+- [ ] Partager un match et une actualité sur WhatsApp : la belle image s'affiche.
 - [ ] Formulaire de contact : le message arrive dans `MONDIALITO_EMAIL`.
-- [ ] Admin → Paramètres → « Envoyer un e-mail d’essai » : il arrive (sinon vérifier la clé Brevo et le domaine).
-- [ ] Sur un téléphone Android : « Recevoir les alertes » en bas du site, puis Notifications → Nouvelle notification vers ce navigateur.
-- [ ] Paiement réel de faible montant (offre de billet à 100 F CFA, par exemple) : lien Wave au bon montant, justificatif, validation dans Admin → Paiements, billet à QR code dans « Mon espace ».
-- [ ] Sur la page de paiement, ajouter la capture du reçu Wave : les champs se remplissent et deviennent gris (« Lu sur la capture »). Tester sur un iPhone (Safari) et sur un Android (Chrome).
-- [ ] Scanner le QR code du billet depuis Mon espace → Contrôle → « Scanner avec la caméra » (https obligatoire pour la caméra) : « Entrée OK », puis « Refusé » au second scan. Même essai avec le QR code d’une licence.
-- [ ] Acheter 2 billets avec deux noms : 2 billets, 2 QR codes, et l’e-mail les contient (extension PHP « gd » nécessaire pour les images).
-- [ ] iPhone : Safari → Partager → « Sur l’écran d’accueil », ouvrir Mondialito depuis l’icône, puis « Suivre » dans un tournoi : l’alerte arrive au prochain but saisi.
-- [ ] `https://mondialitosports.com/sitemap.xml` et `/robots.txt` s’affichent ; déclarer le sitemap dans Google Search Console.
-- [ ] Partager une actualité sur WhatsApp et Facebook : l’aperçu (titre, image) s’affiche.
+- [ ] Android : touchez la cloche d'un tournoi → l'alerte arrive au prochain but saisi.
+- [ ] `https://mondialitosports.com/sitemap.xml` s'affiche → le déclarer dans Google Search Console.
+- [ ] Lendemain : Admin → Paramètres, aucun paiement SasPay bloqué « en attente » ; dossier `~/sauvegardes` présent après une mise à jour.
 
-## 5. Utilisation au quotidien
+## En cas de problème
 
-Le back-office est sur **https://mondialitosports.com/admin** (connexion par la page « Se connecter » du site, compte administrateur). Mode clair par défaut ; mode sombre dans le menu du compte (avatar en haut à droite).
-
-| Je veux… | Où |
+| Ce que vous voyez | Que faire |
 |---|---|
-| Voir ce qui m’attend | Tableau de bord : justificatifs à vérifier, inscriptions à valider, matchs du jour, étapes du tournoi en cours |
-| Coller le lien Wave, régler les réseaux sociaux, les contacts | Réglages → Paramètres (un réseau vidé disparaît du pied de page) |
-| Choisir le tournoi affiché comme « Tournoi actif » | Tournois → ⋯ → Tournoi actif du site (seulement « ouvert » ou « en cours ») |
-| Garder un tournoi Mondialito toujours visible | Tournois → Modifier → « Épingler dans Nos compétitions » |
-| Suivre un tournoi étape par étape | Tournois → Gérer (6 étapes, chacune avec son bouton) |
-| Saisir un score | Matchs et résultats → Score : boutons But / Carton à côté de chaque joueur |
-| Vérifier un paiement Wave | Ventes et licences → Paiements → À vérifier (comparer avec Wave Business avant de valider) |
-| Vendre des billets | Billetterie → Nouvelle offre ; elle apparaît dans l’onglet Billetterie du tournoi |
-| Donner l’accès au contrôle à l’entrée | Billetterie → Agents de contrôle (la personne crée d’abord son compte) ; ou Réglages → Utilisateurs → Changer le rôle |
-| Lancer un vote | Votes → Nouveau vote, ajouter au moins deux candidats, Publier |
-| Licences offertes et prix des licences | Tournois → Modifier → Inscriptions (« Licences offertes par équipe », « Prix d’une licence supplémentaire ») |
-| Créer les licences offertes | Licences → Créer les licences offertes ; les présidents paient les autres depuis l’onglet Licences du tournoi, et vous validez dans Paiements |
-| Publier une actualité | Site public → Actualités ; cocher « À la une » pour qu’elle passe dans le carrousel de l’accueil |
-| Ajouter une ville ou un village | Réglages → Villes et villages |
-| Envoyer une notification | Notifications → Envois et historique → Nouvelle notification (tous, un sujet, un compte ou un navigateur) |
-| Voir qui reçoit les alertes | Notifications → Abonnés (désabonner, écrire à un navigateur) |
-| Couper une alerte automatique | Paramètres → Alertes automatiques |
-| Changer une image | La croix retire l’image actuelle, puis déposez la nouvelle et enregistrez (l’ancienne est effacée du serveur) |
+| « 500 — Erreur du serveur » | Terminal : `tail -50 ~/mondialitosports/storage/logs/laravel-$(date +%F).log` et envoyez-moi le texte |
+| Page LWS par défaut au lieu du site | relancez `bash ~/mondialitosports/deploy/installer.sh --lier-public` |
+| Les images ne s'affichent pas | Terminal : `cd ~/mondialitosports && php artisan storage:link` |
+| « PHP 8.3 ou plus introuvable » | cPanel → Sélectionner une version de PHP → 8.3 ou 8.4 |
+| Les e-mails n'arrivent pas | vérifier `MAIL_PASSWORD`, puis Admin → Paramètres → e-mail d'essai ; regarder les indésirables |
+| Après une modification du `.env` | Terminal : `cd ~/mondialitosports && php artisan optimize` |
 
-## 6. Mises à jour suivantes
+## Utilisation au quotidien
 
-Chaque lot livré (`mondialito-lotN.bat`) se lance sur votre ordinateur : il sauvegarde, installe, compile et envoie sur GitHub.
-Sur le serveur, récupérez ensuite le code puis lancez `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force` et `php artisan optimize`.
+Tout se gère dans **https://mondialitosports.com/admin** : tournois, poules et tirage, matchs (programmation, forfaits, reports),
+billetterie, votes, licences, actualités, annonces, pages légales, paramètres (contacts, réseaux sociaux, SasPay).
+Le guide pour les supporters et les présidents est sur **https://mondialitosports.com/guide**.

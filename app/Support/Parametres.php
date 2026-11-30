@@ -34,13 +34,22 @@ final class Parametres
 
     public static function tous(): array
     {
-        return Cache::rememberForever(self::CACHE, function () {
-            try {
-                return Schema::hasTable('parametres') ? Parametre::pluck('valeur', 'cle')->all() : [];
-            } catch (\Throwable) {
-                return [];   // base pas encore prête (installation, tests)
+        // Base pas encore prête (première installation : « php artisan migrate » démarre avant que les tables
+        // « parametres » et « cache » existent) : on garde les valeurs du .env, sans rien mettre en cache.
+        try {
+            if ($valeurs = Cache::get(self::CACHE)) {
+                return $valeurs;
             }
-        });
+            if (! Schema::hasTable('parametres')) {
+                return [];
+            }
+            $valeurs = Parametre::pluck('valeur', 'cle')->all();
+            Cache::forever(self::CACHE, $valeurs);
+
+            return $valeurs;
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /** Applique les réglages enregistrés par-dessus la configuration (appelé au démarrage). */

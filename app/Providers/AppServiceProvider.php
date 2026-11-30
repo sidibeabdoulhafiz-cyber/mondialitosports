@@ -79,7 +79,7 @@ class AppServiceProvider extends ServiceProvider
             ->line('Ce lien est valable '.config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60).' minutes. Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.'));
 
         // En production, toutes les adresses générées sont en https (liens des e-mails, QR codes, retour de paiement).
-        if (app()->isProduction()) {
+        if (app()->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
