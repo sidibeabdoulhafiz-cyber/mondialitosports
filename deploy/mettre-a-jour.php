@@ -1,0 +1,84 @@
+<?php
+/**
+ * Mise à jour du site depuis GitHub (après chaque lot) :
+ *
+ *   php ~/mondialitosports/deploy/mettre-a-jour.php
+ *
+ * Sauvegarde la base, met le site en maintenance une minute au plus, récupère le code, met à jour
+ * les bibliothèques et la base, puis remet le site en ligne, même si une étape échoue.
+ */
+require __DIR__.'/outils.php';
+chdir(racine());
+verifier_php();
+
+register_shutdown_function(function () {
+    artisan('up', false);   // le site revient toujours en ligne
+});
+
+etape('Sauvegarde de la base');
+sauvegarder_base();
+
+etape('Récupération du code');
+artisan('down --retry=60 --refresh=30', false);
+lancer('git -C '.escapeshellarg(racine()).' pull --ff-only');
+
+etape('Bibliothèques');
+composer('install --no-dev --optimize-autoloader --no-interaction --no-progress');
+
+etape('Base de données');
+artisan('migrate --force');
+
+etape('Optimisation');
+artisan('optimize:clear');
+artisan('optimize');
+droits();
+
+// Mode « copie » : le dossier web reçoit les nouveaux fichiers publics (styles, scripts, images)
+$mode = is_file(fichier_mode()) ? trim(file_get_contents(fichier_mode())) : '';
+if (strpos($mode, 'copie:') === 0) {
+    copier_public(substr($mode, 6));
+    ok('Fichiers publics recopiés dans '.substr($mode, 6));
+}
+
+artisan('up', false);
+ok('Site à jour.');
+
+/** Sauvegarde SQL compressée dans ~/sauvegardes (14 dernières gardées), sans outil externe. */
+function sauvegarder_base() {
+    $e = lire_env();
+    if (($e['DB_CONNECTION'] ?? 'mysql') !== 'mysql' || empty($e['DB_DATABASE'])) {
+        alerte('Pas de base MySQL configurée : sauvegarde ignorée.');
+
+        return;
+    }
+    try {
+        $pdo = new PDO('mysql:host='.($e['DB_HOST'] ?? 'localhost').';port='.($e['DB_PORT'] ?? '3306').';dbname='.$e['DB_DATABASE'].';charset=utf8mb4',
+            $e['DB_USERNAME'] ?? '', $e['DB_PASSWORD'] ?? '', array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION));
+        $dossier = maison().'/sauvegardes';
+        if (! is_dir($dossier)) {
+            mkdir($dossier, 0700, true);
+        }
+        $fichier = $dossier.'/base-'.date('Ymd-Hi').'.sql.gz';
+        $gz = gzopen($fichier, 'w6');
+        gzwrite($gz, "SET FOREIGN_KEY_CHECKS=0;\nSET NAMES utf8mb4;\n");
+        foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            $creation = $pdo->query('SHOW CREATE TABLE `'.$table.'`')->fetch(PDO::FETCH_NUM)[1];
+            gzwrite($gz, "\nDROP TABLE IF EXISTS `$table`;\n$creation;\n");
+            $req = $pdo->query('SELECT * FROM `'.$table.'`');
+            while ($ligne = $req->fetch(PDO::FETCH_ASSOC)) {
+                $valeurs = array_map(function ($v) use ($pdo) { return $v === null ? 'NULL' : $pdo->quote($v); }, array_values($ligne));
+                gzwrite($gz, 'INSERT INTO `'.$table.'` VALUES ('.implode(',', $valeurs).");\n");
+            }
+        }
+        gzwrite($gz, "SET FOREIGN_KEY_CHECKS=1;\n");
+        gzclose($gz);
+        $toutes = glob($dossier.'/base-*.sql.gz');
+        rsort($toutes);
+        foreach (array_slice($toutes, 14) as $vieille) {
+            @unlink($vieille);
+        }
+        ok('Sauvegarde : '.$fichier);
+    } catch (Throwable $ex) {
+        alerte('Sauvegarde impossible ('.$ex->getMessage().') : on continue.');
+    }
+}

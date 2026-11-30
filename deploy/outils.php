@@ -1,0 +1,222 @@
+<?php
+/**
+ * Outils communs aux scripts d'installation et de mise à jour.
+ * Écrits en PHP seul (compatible PHP 7) : ils fonctionnent dans les terminaux restreints des hébergements
+ * mutualisés (LWS), où des commandes Linux comme dirname, grep ou find n'existent pas.
+ */
+
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+
+const RACINE = __DIR__.'/..';
+
+function couleur($code, $texte) { return "\033[".$code.'m'.$texte."\033[0m"; }
+function etape($t) { echo "\n".couleur('1;34', '▶ '.$t)."\n"; }
+function ok($t) { echo couleur('32', $t)."\n"; }
+function alerte($t) { echo couleur('33', $t)."\n"; }
+function erreur($t) { echo couleur('31', $t)."\n"; exit(1); }
+
+function racine() { return realpath(RACINE) ?: RACINE; }
+
+/** Dossier personnel : variable HOME, sinon le dossier qui contient le projet. */
+function maison() {
+    $h = getenv('HOME');
+
+    return ($h && is_dir($h)) ? rtrim($h, '/') : dirname(racine());
+}
+
+function fonction_permise($f) {
+    $interdites = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+
+    return function_exists($f) && ! in_array($f, $interdites, true);
+}
+
+/** PHP utilisé pour lancer artisan et Composer : celui qui exécute ce script (8.3 minimum). */
+function php_bin() {
+    $b = PHP_BINARY;
+    if ($b === '' || stripos(basename($b), 'fpm') !== false || stripos(basename($b), 'cgi') !== false) {
+        $b = 'php';
+    }
+
+    return $b;
+}
+
+/** Autres PHP 8.3+ installés (quand le terminal démarre sur une version plus ancienne). */
+function autres_php() {
+    $liste = array();
+    foreach (array('8.4', '8.3') as $v) {
+        $court = str_replace('.', '', $v);
+        foreach (array("/usr/bin/php$v", "/usr/local/bin/php$v", "/usr/local/php$v/bin/php", "/opt/php$v/bin/php",
+            "/opt/alt/php$court/usr/bin/php", "/opt/cpanel/ea-php$court/root/usr/bin/php", "/usr/bin/php$court", "/usr/local/bin/php$court") as $c) {
+            if (@is_executable($c)) {
+                $liste[] = $c;
+            }
+        }
+    }
+
+    return array_values(array_unique($liste));
+}
+
+function verifier_php() {
+    if (version_compare(PHP_VERSION, '8.3.0', '>=')) {
+        ok('PHP '.PHP_VERSION.' : OK');
+
+        return;
+    }
+    $autres = autres_php();
+    if ($autres) {
+        alerte('Ce terminal utilise PHP '.PHP_VERSION.'. Relancez avec PHP 8.3 ou plus, par exemple :');
+        echo '   '.$autres[0].' '.$_SERVER['argv'][0].' '.implode(' ', array_slice($_SERVER['argv'], 1))."\n";
+        exit(1);
+    }
+    erreur('PHP '.PHP_VERSION.' : il faut PHP 8.3 ou plus. Dans le panneau LWS, « Configuration PHP » ou « Version PHP », choisissez 8.3 ou 8.4 (site et ligne de commande), puis relancez.');
+}
+
+function verifier_extensions() {
+    $manque = array();
+    foreach (array('ctype', 'curl', 'dom', 'fileinfo', 'gd', 'intl', 'mbstring', 'openssl', 'pdo_mysql', 'tokenizer', 'xml', 'zip') as $e) {
+        if (! extension_loaded($e)) {
+            $manque[] = $e;
+        }
+    }
+    if (extension_loaded('gd') && ! function_exists('imagettftext')) {
+        $manque[] = 'gd avec FreeType (images de partage)';
+    }
+    foreach (array('proc_open', 'passthru') as $f) {
+        if (! fonction_permise($f)) {
+            $manque[] = "fonction $f (désactivée)";
+        }
+    }
+    if ($manque) {
+        erreur('Il manque : '.implode(', ', $manque).". Activez-les dans le panneau LWS (Configuration PHP > extensions), puis relancez.");
+    }
+    if (! extension_loaded('bcmath') && ! extension_loaded('gmp')) {
+        alerte('Conseil : activez bcmath ou gmp (notifications plus rapides).');
+    }
+    ok('Extensions PHP : OK');
+}
+
+/** Lance une commande et arrête tout en cas d'échec. */
+function lancer($commande, $obligatoire = true) {
+    echo couleur('90', '$ '.$commande)."\n";
+    passthru($commande, $code);
+    if ($code !== 0 && $obligatoire) {
+        erreur("La commande a échoué (code $code). Envoyez une capture de ce qui est affiché au-dessus.");
+    }
+
+    return $code === 0;
+}
+
+function artisan($args, $obligatoire = true) {
+    return lancer(escapeshellarg(php_bin()).' '.escapeshellarg(racine().'/artisan').' '.$args, $obligatoire);
+}
+
+/** Composer : téléchargé une fois dans le projet (composer.phar), lancé avec le même PHP. */
+function composer($args) {
+    $phar = racine().'/composer.phar';
+    if (! is_file($phar)) {
+        alerte('Téléchargement de Composer…');
+        $setup = racine().'/storage/composer-setup.php';
+        if (! @copy('https://getcomposer.org/installer', $setup)) {
+            erreur('Impossible de télécharger Composer (accès internet sortant bloqué ?). Contactez le support LWS.');
+        }
+        lancer(escapeshellarg(php_bin()).' '.escapeshellarg($setup).' --install-dir='.escapeshellarg(racine()).' --filename=composer.phar --quiet');
+        @unlink($setup);
+    }
+    if (! getenv('COMPOSER_HOME')) {
+        putenv('COMPOSER_HOME='.racine().'/storage/composer');
+    }
+    lancer(escapeshellarg(php_bin()).' '.escapeshellarg($phar).' '.$args.' --working-dir='.escapeshellarg(racine()));
+}
+
+function lire_env() {
+    $valeurs = array();
+    $f = racine().'/.env';
+    if (! is_file($f)) {
+        return $valeurs;
+    }
+    foreach (file($f, FILE_IGNORE_NEW_LINES) as $ligne) {
+        if (preg_match('/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/', $ligne, $m)) {
+            $valeurs[$m[1]] = trim($m[2], " \t\"'");
+        }
+    }
+
+    return $valeurs;
+}
+
+function droits() {
+    foreach (array('storage', 'bootstrap/cache') as $d) {
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(racine().'/'.$d, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+        @chmod(racine().'/'.$d, 0775);
+        foreach ($it as $f) {
+            @chmod($f->getPathname(), $f->isDir() ? 0775 : 0664);
+        }
+    }
+}
+
+/** Dossier web du domaine (htdocs chez LWS, public_html chez cPanel). */
+function dossier_web() {
+    foreach (array('htdocs', 'public_html', 'www') as $nom) {
+        $d = maison().'/'.$nom;
+        if (is_dir($d) || is_link($d)) {
+            return $d;
+        }
+    }
+
+    return null;
+}
+
+function fichier_mode() { return racine().'/storage/app/.mode-public'; }
+
+/** Copie récursive (mode « copie » : le dossier web reçoit le contenu de public/). */
+function copier_dossier($de, $vers, $sauf = array()) {
+    if (! is_dir($vers)) {
+        mkdir($vers, 0755, true);
+    }
+    foreach (scandir($de) as $f) {
+        if ($f === '.' || $f === '..' || in_array($f, $sauf, true)) {
+            continue;
+        }
+        $a = $de.'/'.$f;
+        $b = $vers.'/'.$f;
+        if (is_dir($a) && ! is_link($a)) {
+            copier_dossier($a, $b);
+        } else {
+            copy($a, $b);
+        }
+    }
+}
+
+/** index.php du dossier web en mode copie : il charge le projet situé à côté. */
+function ecrire_index_copie($web) {
+    $source = file_get_contents(racine().'/public/index.php');
+    $projet = var_export(racine(), true);
+    $source = str_replace("__DIR__.'/../", $projet.".'/", $source);
+    $source = str_replace('$app->handleRequest(', '$app->usePublicPath(__DIR__);'."\n\n".'$app->handleRequest(', $source);
+    file_put_contents($web.'/index.php', $source);
+}
+
+function copier_public($web) {
+    copier_dossier(racine().'/public', $web, array('index.php', 'storage', 'hot'));
+    ecrire_index_copie($web);
+    if (! is_link($web.'/storage') && ! @symlink(racine().'/storage/app/public', $web.'/storage')) {
+        alerte('Lien des images impossible : les photos envoyées ne s’afficheront pas. Contactez-moi avec ce message.');
+    }
+}
+
+/** Le dossier web ne peut pas être remplacé : son ancien contenu part dans _ancien/ (la page LWS par défaut ne masque plus le site). */
+function ranger_ancien_contenu($web) {
+    $garde = $web.'/_ancien';
+    foreach (scandir($web) as $f) {
+        if (in_array($f, array('.', '..', '_ancien', '.well-known'), true)) {
+            continue;
+        }
+        if (! is_dir($garde)) {
+            mkdir($garde, 0755);
+        }
+        @rename($web.'/'.$f, $garde.'/'.$f);
+    }
+    // Personne ne doit pouvoir lire l'ancien contenu depuis le navigateur
+    file_put_contents($garde.'/.htaccess', "Require all denied\n");
+    alerte("Ancien contenu de $web rangé dans $garde");
+}

@@ -1,75 +1,74 @@
-# Mise en ligne de Mondialito Sports — LWS (hébergement cPanel)
+# Mise en ligne de Mondialito Sports — hébergement LWS
 
 Adresse du site : **https://mondialitosports.com** · Back-office : **https://mondialitosports.com/admin**
 
 Les mots de passe et les clés se mettent **uniquement dans le fichier `.env` du serveur**, jamais dans le code ni sur GitHub
 (le dépôt GitHub est public : tout ce qui y est envoyé est visible).
 
-Tout se fait depuis **cPanel LWS** (Espace client LWS → votre hébergement → « Accès cPanel »).
+Les scripts d'installation sont écrits en **PHP seul** : ils marchent dans le terminal restreint de LWS
+(où des commandes comme `dirname`, `grep` ou `head` n'existent pas). Le dossier web du domaine est **`htdocs`**.
 
 ---
 
-## Étape 1 — Préparer cPanel (une seule fois, ~15 min)
+## Étape 1 — Préparer l'hébergement (une seule fois, ~15 min)
 
-1. **Version de PHP** : cPanel → *Sélectionner une version de PHP* (ou *MultiPHP Manager*) → **8.3** ou **8.4**.
-   Dans l'onglet *Extensions*, cochez : `gd`, `intl`, `mbstring`, `pdo_mysql`, `zip`, `curl`, `fileinfo`, `openssl`, `bcmath`.
-   Dans *Options* : `upload_max_filesize` = **16M**, `post_max_size` = **16M**, `memory_limit` = **256M**, `max_execution_time` = **120**.
-2. **Base de données** : cPanel → *Bases de données MySQL* :
-   - créez la base `mondialito` (cPanel ajoute votre préfixe : par ex. `abcd1234_mondialito`) ;
-   - créez un utilisateur avec un mot de passe solide ;
-   - ajoutez l'utilisateur à la base avec **TOUS LES PRIVILÈGES**.
-   Notez : nom de la base, utilisateur, mot de passe.
-3. **Boîte e-mail** : cPanel → *Comptes de messagerie* → créez `contact@mondialitosports.com`. Notez son mot de passe.
-4. **Certificat SSL (https)** : cPanel → *SSL/TLS Status* → *Run AutoSSL* pour `mondialitosports.com` et `www.mondialitosports.com`.
-   (Si le domaine vient d'être relié à l'hébergement, attendez qu'il pointe vers LWS : jusqu'à 24 h.)
+1. **Version de PHP** : panneau LWS → *Configuration PHP* (ou *Version PHP*) → **8.3** ou **8.4**.
+   Extensions : `gd`, `intl`, `mbstring`, `pdo_mysql`, `zip`, `curl`, `fileinfo`, `openssl`, `bcmath`.
+   Réglages : `upload_max_filesize` = **16M**, `post_max_size` = **16M**, `memory_limit` = **256M**.
+2. **Base de données** : panneau LWS → *Bases de données MySQL* → créez une base. Notez **le serveur (hôte)**, le nom de la base,
+   l'utilisateur et le mot de passe affichés.
+3. **Boîte e-mail** : panneau LWS → *E-mails* → créez `contact@mondialitosports.com`. Notez son mot de passe et le serveur d'envoi (SMTP).
+4. **Certificat SSL (https)** : panneau LWS → *SSL* → activez le certificat gratuit pour `mondialitosports.com` et `www.mondialitosports.com`.
 
 ## Étape 2 — Installer le site (~10 min)
 
-cPanel → **Terminal**, puis copiez ces lignes une par une :
+Dans le **terminal** LWS (SSH), copiez ces lignes une par une :
 
 ```bash
 cd ~
 git clone https://github.com/sidibeabdoulhafiz-cyber/mondialitosports.git
-bash ~/mondialitosports/deploy/installer.sh
+php ~/mondialitosports/deploy/installer.php
 ```
 
+(Si le dossier `mondialitosports` existe déjà : `cd ~/mondialitosports && git pull`, puis la dernière ligne.)
+
 Le script vérifie PHP, installe les bibliothèques, puis **crée le fichier `.env` et s'arrête** pour que vous le remplissiez.
+S'il affiche « Ce terminal utilise PHP 7… », il donne la commande exacte à relancer avec PHP 8.3.
 
 ### Remplir le `.env`
 
-cPanel → *Gestionnaire de fichiers* → dossier `mondialitosports` (cochez « Afficher les fichiers cachés » dans *Paramètres*) → `.env` → *Modifier*.
+Gestionnaire de fichiers LWS → dossier `mondialitosports` (affichez les fichiers cachés) → `.env` → *Modifier*.
 
 | Ligne | Ce que vous mettez |
 |---|---|
-| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | les informations de l'étape 1.2 (`DB_HOST=localhost` ne change pas) |
-| `MAIL_PASSWORD` | le mot de passe de `contact@mondialitosports.com` |
-| `BREVO_API_KEY` | clé Brevo (Brevo → SMTP & API → Clés API). Facultatif : sans elle, la boîte LWS envoie les e-mails |
-| `SASPAY_SECRET_KEY` | `sk_test_…` pour les essais, puis `sk_live_…` pour les vrais paiements (SasPay → Développeur) |
+| `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | les informations de l'étape 1.2 |
+| `MAIL_HOST`, `MAIL_PASSWORD` | serveur d'envoi et mot de passe de `contact@mondialitosports.com` |
+| `BREVO_API_KEY` | clé Brevo (facultatif : sans elle, la boîte LWS envoie les e-mails) |
+| `SASPAY_SECRET_KEY` | `sk_test_…` pour les essais, puis `sk_live_…` pour les vrais paiements |
 | `SASPAY_WEBHOOK_SECRET` | à remplir à l'étape 4 |
-| `MONDIALITO_*` | téléphone, WhatsApp, e-mail et réseaux sociaux affichés sur le site (modifiables ensuite dans Admin → Paramètres) |
+| `MONDIALITO_*` | téléphone, WhatsApp, e-mail et réseaux sociaux (modifiables ensuite dans Admin → Paramètres) |
 
 Ne touchez pas à `APP_KEY` ni aux `VAPID_…` : le script les remplit tout seul.
 
 ### Terminer l'installation
 
-De nouveau dans le Terminal :
-
 ```bash
-bash ~/mondialitosports/deploy/installer.sh --lier-public
+php ~/mondialitosports/deploy/installer.php --lier-public
 ```
 
 Le script crée les tables, les listes de base (postes, villes, types de tournoi — **aucune donnée de démonstration**),
 les clés des notifications, puis vous demande **l'e-mail et le mot de passe de votre compte administrateur**.
-`--lier-public` fait afficher le site par le domaine (l'ancien dossier `public_html` est gardé sous le nom `public_html.ancien…`).
+`--lier-public` fait afficher le site par le domaine : `htdocs` devient un lien vers le site (l'ancien contenu est gardé à côté).
+Si l'hébergement refuse les liens, le script copie automatiquement les fichiers publics dans `htdocs` (l'ancien contenu va dans `htdocs/_ancien`, invisible des visiteurs).
 
-À la fin, le script affiche une ligne qui commence par `cd /home/…`. **Copiez-la.**
+À la fin, le script affiche une ligne qui commence par le chemin de PHP, finissant par `artisan schedule:run`. **Copiez-la.**
 
 ## Étape 3 — Tâche planifiée (indispensable)
 
-cPanel → *Tâches Cron* → *Paramètres courants* : **Une fois par minute** → collez la ligne copiée, par exemple :
+Panneau LWS → *Tâches planifiées (cron)* → **toutes les minutes** → collez la ligne copiée, par exemple :
 
 ```
-cd /home/abcd1234/mondialitosports && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+/usr/bin/php8.3 /home/mondialitosports/artisan schedule:run > /dev/null 2>&1
 ```
 
 Elle fait tourner : les articles programmés, les rappels du tirage au sort la veille, la vérification des paiements SasPay en attente.
@@ -92,17 +91,17 @@ Elle fait tourner : les articles programmés, les rappels du tirage au sort la v
 ## Étape 5 — E-mails fiables (Brevo, facultatif mais conseillé)
 
 Brevo → *Expéditeurs, domaines et IP dédiées* → *Domaines* → ajoutez `mondialitosports.com`, puis copiez les enregistrements proposés
-dans cPanel → *Zone Editor* (code Brevo, DKIM, et `include:spf.brevo.com` dans l'enregistrement SPF existant).
+dans le panneau LWS → *Zone DNS* (code Brevo, DKIM, et `include:spf.brevo.com` dans l'enregistrement SPF existant).
 Testez : Admin → Paramètres → « Envoyer un e-mail d'essai ».
 
 ---
 
 ## Mettre à jour le site (après chaque lot)
 
-Quand un nouveau lot est sur GitHub, dans le Terminal cPanel :
+Quand un nouveau lot est sur GitHub, dans le terminal LWS :
 
 ```bash
-bash ~/mondialitosports/deploy/mettre-a-jour.sh
+php ~/mondialitosports/deploy/mettre-a-jour.php
 ```
 
 Le script : sauvegarde la base (`~/sauvegardes`, 14 dernières gardées), met le site en maintenance une minute au plus,
@@ -126,9 +125,9 @@ récupère le code, met à jour les bibliothèques et la base, puis remet le sit
 | Ce que vous voyez | Que faire |
 |---|---|
 | « 500 — Erreur du serveur » | Terminal : `tail -50 ~/mondialitosports/storage/logs/laravel-$(date +%F).log` et envoyez-moi le texte |
-| Page LWS par défaut au lieu du site | relancez `bash ~/mondialitosports/deploy/installer.sh --lier-public` |
+| Page LWS par défaut au lieu du site | relancez `php ~/mondialitosports/deploy/installer.php --lier-public` |
 | Les images ne s'affichent pas | Terminal : `cd ~/mondialitosports && php artisan storage:link` |
-| « PHP 8.3 ou plus introuvable » | cPanel → Sélectionner une version de PHP → 8.3 ou 8.4 |
+| « il faut PHP 8.3 ou plus » | panneau LWS → Configuration PHP → 8.3 ou 8.4, ou utilisez la commande proposée par le script |
 | Les e-mails n'arrivent pas | vérifier `MAIL_PASSWORD`, puis Admin → Paramètres → e-mail d'essai ; regarder les indésirables |
 | Après une modification du `.env` | Terminal : `cd ~/mondialitosports && php artisan optimize` |
 

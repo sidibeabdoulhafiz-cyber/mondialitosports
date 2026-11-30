@@ -621,7 +621,7 @@ Tests : **107/107**.
 ## Lot 54 : prêt pour la production (LWS cPanel, mondialitosports.com)
 - Installation testée de bout en bout sur une base MariaDB vide, en mode production : 51 migrations, données de base, compte admin, pages publiques et admin sans erreur.
 - Corrigé : la première installation plantait (« table cache introuvable ») avant même la création des tables ; la tâche planifiée SasPay échouait quand SasPay n'était pas configuré ; https forcé seulement si APP_URL est en https.
-- deploy/installer.sh (première installation, relançable), deploy/mettre-a-jour.sh (sauvegarde de la base, maintenance courte, mise à jour, retour en ligne garanti), deploy/commun.sh (détection de PHP 8.3+, extensions, Composer).
+- scripts de déploiement (remplacés au lot 56 par des scripts PHP).
 - .env.production.example à jour (SasPay, base cPanel, lecture d'affiche facultative) ; public/.htaccess : redirection vers https://mondialitosports.com (sans www) et en-têtes de sécurité.
 - DEPLOIEMENT.md réécrit pas à pas pour cPanel ; mettre-a-jour-pc.bat pour mettre à jour le PC depuis GitHub. cal.pdf et guide.pdf retirés du dépôt.
 
@@ -632,3 +632,9 @@ Tests : **107/107**.
 - Page de paiement expirée ou échouée : oubliée, le client peut payer à nouveau.
 - Comptabilité : montants payé / net et frais de SasPay gardés avec le paiement.
 - saspay:test vérifie la clé et liste les réseaux du compte (OTP compris). SASPAY_API_KEY accepté comme nom de variable.
+
+## Lot 56 : scripts de déploiement en PHP pour le terminal restreint de LWS
+- Le terminal LWS n'a pas les commandes Linux de base (dirname, grep, head…) : deploy/installer.php et deploy/mettre-a-jour.php remplacent les scripts .sh, en PHP seul (compatible PHP 7 pour pouvoir annoncer une version trop ancienne).
+- Dossier web détecté (htdocs chez LWS, public_html chez cPanel). Branchement par lien ; si l'hébergeur refuse, copie du dossier public dans htdocs avec un index.php adapté, ancien contenu rangé dans htdocs/_ancien (interdit au public), recopie à chaque mise à jour.
+- Composer téléchargé au besoin dans le projet ; sauvegarde de la base en PHP (sans mysqldump), 14 gardées, restauration vérifiée.
+- Testé dans un terminal simulé sans commandes Linux : installation, lien, copie, mise à jour, sauvegarde et restauration.

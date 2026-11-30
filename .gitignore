@@ -25,3 +25,6 @@ yarn-error.log
 /mondialito-*.zip
 /mondialito-*.bat
 migration-lot*.txt
+
+/composer.phar
+/storage/composer/
