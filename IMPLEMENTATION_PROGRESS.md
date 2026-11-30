@@ -600,3 +600,8 @@ Tests : **107/107**.
 - Admin > Tournois > Créer : bloc « Déposer l'affiche ». Le texte est lu dans le navigateur (deux lectures : normale et inversée, pour le texte clair ou jaune sur fond foncé), sans service extérieur.
 - Champs remplis : nom, présentation (proposée si absente), ville, début, fin, frais d'inscription, prix de la licence, nombre d'équipes, parrain, propriétaire, date du tirage. L'admin vérifie et complète.
 - Facultatif : lecture intelligente de l'image si ANTHROPIC_API_KEY est renseignée dans le .env (ANTHROPIC_MODEL réglable). En cas d'échec, retour automatique à la lecture du texte.
+
+## Lot 51 : partie tournoi pensée d'abord pour le téléphone
+- Sur téléphone : barre d'onglets fixe en bas (Accueil, Matchs, Classements, Tableau + « Plus »), comme une application. Billets en vente ou vote ouvert prennent la 4e place, avec un point rouge qui clignote.
+- « Plus » ouvre une feuille avec les autres rubriques (Équipes, Inscription, Votes, Licences…).
+- En haut sur téléphone : retour au site, nom de la rubrique ouverte, cloche, compte. Sur tablette et ordinateur, les onglets restent en haut.

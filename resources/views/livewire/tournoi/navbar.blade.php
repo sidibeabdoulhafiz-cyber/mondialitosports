@@ -24,6 +24,7 @@
     « Site » à gauche, les rubriques au centre (défilement au doigt), « Suivre » à droite.
     Le nom du tournoi n'y figure plus : il est dans l'en-tête sur l'image de couverture.
 --}}
+<div class="contents">
 <header class="sticky top-0 z-30 bg-ms-navy/95 text-white shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur supports-[backdrop-filter]:bg-ms-navy/85">
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
         <a href="{{ route('accueil') }}" wire:navigate
@@ -35,8 +36,13 @@
             <span class="hidden sm:inline">Site officiel</span>
         </a>
 
+        @if ($t)
+            {{-- Téléphone : la rubrique ouverte en titre (le nom du tournoi est juste en dessous), les rubriques en bas --}}
+            @php $rubriqueOuverte = collect($onglets)->first(fn ($o) => request()->routeIs($o[2]))[0] ?? (request()->routeIs('tournois.match') ? 'Match' : null); @endphp
+            <p class="min-w-0 flex-1 truncate px-1 text-lg font-bold leading-tight md:hidden">{{ $rubriqueOuverte ?? $t->nom }}</p>
+        @endif
         @if ($onglets)
-            <nav class="ms-defile relative -my-1 flex min-w-0 flex-1 snap-x gap-1 overflow-x-auto py-1 [mask-image:linear-gradient(90deg,#000_calc(100%-24px),transparent)] pr-4" aria-label="Rubriques du tournoi">
+            <nav class="ms-defile relative -my-1 hidden min-w-0 flex-1 snap-x md:flex gap-1 overflow-x-auto py-1 [mask-image:linear-gradient(90deg,#000_calc(100%-24px),transparent)] pr-4" aria-label="Rubriques du tournoi">
                 @foreach ($onglets as [$libelle, $url, $nomRoute])
                     @php $actif = request()->routeIs($nomRoute); @endphp
                     <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
@@ -54,7 +60,7 @@
                 @endforeach
             </nav>
         @else
-            <span class="flex-1"></span>
+            <span class="hidden flex-1 md:block"></span>
         @endif
 
         @if ($t)
@@ -128,3 +134,86 @@
         @endauth
     </div>
 </header>
+
+
+@if ($onglets)
+    @php
+        // Barre du bas (téléphone) : 4 rubriques + « Plus ». Billets en vente ou vote ouvert prennent la 4e place.
+        $icones = [
+            'Accueil' => 'M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-5h3v5h5V9.5',
+            'Matchs' => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5 3.3 2.4-1.3 3.9h-4l-1.3-3.9L12 7.5Z',
+            'Classements' => 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+            'Phase finale' => 'M7 4h10v3a5 5 0 0 1-10 0V4Zm5 8v4m-4 4h8m-8 0v-1.5h8V20M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3',
+            'Équipes' => 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-16.5a3.5 3.5 0 0 1 0 7m5 9.5a6 6 0 0 0-4-5.6',
+            'Inscription' => 'M12 5v14m-7-7h14',
+            'Licences' => 'M4 5h16v14H4zM8 10h5m-5 4h8',
+        ];
+        $chaud = fn ($o) => ($o[0] === 'Billetterie' && $billetsEnVente) || ($o[0] === 'Votes' && $voteOuvert);
+        $parNom = collect($onglets)->keyBy(0);
+        $quatrieme = collect($onglets)->first($chaud) ?? $parNom->get('Phase finale');
+        $bas = collect([$parNom->get('Accueil'), $parNom->get('Matchs'), $parNom->get('Classements'), $quatrieme])->filter()->values();
+        $plus = collect($onglets)->reject(fn ($o) => $bas->contains(fn ($b) => $b[0] === $o[0]))->values();
+        $plusActif = $plus->contains(fn ($o) => request()->routeIs($o[2]));
+    @endphp
+    <nav x-data="{ plus: false }" x-on:keydown.escape.window="plus = false"
+        class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ms-navy/97 pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-8px_24px_-12px_rgba(0,10,103,.6)] backdrop-blur md:hidden"
+        aria-label="Rubriques du tournoi">
+        {{-- Feuille « Plus » --}}
+        <div x-show="plus" x-cloak x-transition.opacity class="fixed inset-0 -z-10 bg-ms-navy/40" x-on:click="plus = false" aria-hidden="true"></div>
+        <div x-show="plus" x-cloak x-transition:enter="transition duration-200" x-transition:enter-start="translate-y-4 opacity-0"
+            class="absolute inset-x-2 bottom-[calc(100%+0.5rem)] rounded-3xl bg-white p-2 text-ms-navy shadow-2xl ring-1 ring-ms-ligne" role="menu">
+            <p class="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ms-gris">Autres rubriques</p>
+            @foreach ($plus as [$libelle, $url, $nomRoute])
+                @php $actif = request()->routeIs($nomRoute); @endphp
+                <a href="{{ $url }}" wire:navigate role="menuitem" @if ($actif) aria-current="page" @endif
+                    class="ms-focus flex min-h-12 items-center gap-3 rounded-2xl px-3 font-semibold {{ $actif ? 'bg-ms-navy text-white' : 'hover:bg-ms-fond' }}">
+                    @if ($libelle === 'Billetterie')
+                        <x-ms.icone-billet class="size-5 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
+                    @elseif ($libelle === 'Votes')
+                        <x-ms.icone-vote class="size-5 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
+                    @else
+                        <svg class="size-5 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icones[$libelle] ?? $icones['Accueil'] }}"/></svg>
+                    @endif
+                    <span class="flex-1">{{ $libelle }}</span>
+                    @if ($chaud([$libelle]))<x-ms.point-clignotant couleur="rouge" />@endif
+                </a>
+            @endforeach
+        </div>
+
+        <ul class="mx-auto grid max-w-lg {{ $plus->isNotEmpty() ? 'grid-cols-5' : 'grid-cols-4' }}">
+            @foreach ($bas as [$libelle, $url, $nomRoute])
+                @php $actif = request()->routeIs($nomRoute); @endphp
+                <li>
+                    <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
+                        class="ms-focus relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold {{ $actif ? 'text-ms-jaune' : 'text-white/75' }}">
+                        <span class="relative grid h-8 w-14 place-items-center rounded-full {{ $actif ? 'bg-white/12' : '' }}">
+                            @if ($libelle === 'Billetterie')
+                                <x-ms.icone-billet class="size-6 text-ms-jaune" />
+                            @elseif ($libelle === 'Votes')
+                                <x-ms.icone-vote class="size-6 text-ms-jaune" />
+                            @else
+                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $actif ? 2.4 : 1.9 }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icones[$libelle] }}"/></svg>
+                            @endif
+                            @if ($chaud([$libelle]))<span class="absolute right-2 top-0.5"><x-ms.point-clignotant couleur="rouge" /></span>@endif
+                        </span>
+                        <span class="max-w-full truncate">{{ $libelle === 'Phase finale' ? 'Tableau' : $libelle }}</span>
+                    </a>
+                </li>
+            @endforeach
+            @if ($plus->isNotEmpty())
+                <li>
+                    <button type="button" x-on:click="plus = ! plus" x-bind:aria-expanded="plus" aria-haspopup="menu"
+                        class="ms-focus relative flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold {{ $plusActif ? 'text-ms-jaune' : 'text-white/75' }}"
+                        x-bind:class="plus && 'text-ms-jaune'">
+                        <span class="relative grid h-8 w-14 place-items-center rounded-full {{ $plusActif ? 'bg-white/12' : '' }}">
+                            <svg class="size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                            @if ($plus->contains($chaud))<span class="absolute right-2 top-0.5"><x-ms.point-clignotant couleur="rouge" /></span>@endif
+                        </span>
+                        <span>Plus</span>
+                    </button>
+                </li>
+            @endif
+        </ul>
+    </nav>
+@endif
+</div>

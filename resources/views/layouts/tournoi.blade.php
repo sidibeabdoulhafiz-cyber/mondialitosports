@@ -3,7 +3,7 @@
 <head>
     @include('partials.head-site')
 </head>
-<body class="ms-page flex min-h-dvh flex-col antialiased">
+<body class="ms-page flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased md:pb-0">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Aller au contenu</a>
 
     <livewire:tournoi.navbar :tournoi="$tournoi ?? null" />
