@@ -123,7 +123,7 @@ export function analyserTexte(texte, montantAttendu = null, maintenant = new Dat
  * Prépare l'image : réduite à 1600 px de large au plus, et chaque pixel prend la plus faible de ses trois couleurs.
  * Le texte blanc sur le bandeau bleu de Wave devient ainsi lisible (sans cela, le montant n'est pas lu).
  */
-async function preparer(fichier) {
+async function preparer(fichier, mode = 'min') {
     const bitmap = await createImageBitmap(fichier);
     const echelle = Math.min(1, 1600 / bitmap.width);
     const canvas = document.createElement('canvas');
@@ -135,7 +135,10 @@ async function preparer(fichier) {
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const p = img.data;
     for (let i = 0; i < p.length; i += 4) {
-        const v = Math.min(p[i], p[i + 1], p[i + 2]);
+        // « inv » (affiches) : texte clair ou jaune sur fond foncé → texte foncé sur fond clair
+        const v = mode === 'inv'
+            ? 255 - Math.round(0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2])
+            : Math.min(p[i], p[i + 1], p[i + 2]);
         p[i] = p[i + 1] = p[i + 2] = v;
     }
     ctx.putImageData(img, 0, 0);
@@ -146,7 +149,7 @@ let lecteur = null;
 let suivreProgression = () => {};
 
 /** Lit le texte d'une image (fichier choisi par l'utilisateur). Le moteur est chargé à la première utilisation. */
-export async function lireImage(fichier, progression = () => {}) {
+export async function lireImage(fichier, progression = () => {}, modes = ['min']) {
     suivreProgression = progression;
     if (!lecteur) {
         const { createWorker } = await import('tesseract.js');
@@ -160,8 +163,14 @@ export async function lireImage(fichier, progression = () => {}) {
             logger: (m) => m.status === 'recognizing text' && suivreProgression(Math.round(m.progress * 100)),
         });
     }
-    let source = fichier;
-    try { source = await preparer(fichier); } catch (e) { /* format non décodable ici : image d'origine */ }
-    const { data } = await lecteur.recognize(source);
-    return data.text || '';
+    // Plusieurs lectures (ex. affiche : normale puis inversée), textes mis bout à bout
+    const textes = [];
+    for (const [n, mode] of modes.entries()) {
+        suivreProgression = (pc) => progression(Math.round((n * 100 + pc) / modes.length));
+        let source = fichier;
+        try { source = await preparer(fichier, mode); } catch (e) { /* format non décodable ici : image d'origine */ }
+        const { data } = await lecteur.recognize(source);
+        textes.push(data.text || '');
+    }
+    return textes.join('\n');
 }

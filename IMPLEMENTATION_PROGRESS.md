@@ -595,3 +595,8 @@ Tests : **107/107**.
 - Page /guide (lien « Guide d'utilisation » dans le pied de page) : 11 chapitres en étapes numérotées, filtre Tout / Supporters / Présidents, sommaire, astuces. Aucun terme technique (contrôlé par un test).
 - Guide PDF téléchargeable (couverture + chapitres, A4), régénéré automatiquement si le texte change (app/Support/Guide.php).
 - Après la confirmation du compte : page « Bien démarrer » (Je suis supporter / Je suis président) avec les étapes clés et un bouton vers la bonne page. La bannière de bienvenue propose « Être guidé pas à pas ».
+
+## Lot 50 : créer un tournoi à partir de son affiche
+- Admin > Tournois > Créer : bloc « Déposer l'affiche ». Le texte est lu dans le navigateur (deux lectures : normale et inversée, pour le texte clair ou jaune sur fond foncé), sans service extérieur.
+- Champs remplis : nom, présentation (proposée si absente), ville, début, fin, frais d'inscription, prix de la licence, nombre d'équipes, parrain, propriétaire, date du tirage. L'admin vérifie et complète.
+- Facultatif : lecture intelligente de l'image si ANTHROPIC_API_KEY est renseignée dans le .env (ANTHROPIC_MODEL réglable). En cas d'échec, retour automatique à la lecture du texte.

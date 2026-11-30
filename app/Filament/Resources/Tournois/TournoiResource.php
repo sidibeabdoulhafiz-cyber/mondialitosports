@@ -58,6 +58,8 @@ class TournoiResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
+            // Création : pré-remplir le formulaire à partir de l'affiche du tournoi
+            \Filament\Schemas\Components\View::make('filament.tournois.lecture-affiche')->columnSpanFull()->visibleOn('create'),
             Grid::make(1)->columnSpan(['lg' => 2])->schema([
                 Section::make('Présentation')->schema([
                     TextInput::make('nom')->label('Nom du tournoi')->required()->maxLength(255)

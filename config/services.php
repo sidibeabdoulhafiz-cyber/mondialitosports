@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Lecture intelligente des affiches de tournoi (facultative). Sans clé : lecture du texte dans le navigateur.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+    ],
+
 ];
