@@ -87,6 +87,16 @@ class Poules extends Page
                     }
                     Notification::make()->success()->title($ajoutees.' poule(s) créée(s).')->send();
                 }),
+Action::make('rappelTirage')->label('Envoyer le rappel du tirage')->icon('heroicon-o-envelope')->color('gray')
+                ->visible(fn () => $this->tournoiId && \App\Models\Tournoi::find($this->tournoiId)?->tirageAVenir())
+                ->requiresConfirmation()->modalHeading('Envoyer le rappel du tirage au sort')
+                ->modalDescription(fn () => 'Un e-mail part tout de suite à chaque président d’équipe inscrite, avec la date, l’heure et le lieu du tirage.')
+                ->modalSubmitActionLabel('Envoyer')
+                ->action(function () {
+                    $r = app(\App\Services\RappelTirage::class)->envoyer(\App\Models\Tournoi::findOrFail($this->tournoiId));
+                    \Filament\Notifications\Notification::make()->{$r['envoyes'] ? 'success' : 'warning'}()
+                        ->title($r['envoyes'] ? 'Rappel envoyé à '.$r['envoyes'].' président(s).' : 'Aucun président à prévenir pour ce tournoi.')->send();
+                }),
             Action::make('tirage')->label('Tirage au sort')->icon(Heroicon::OutlinedSparkles)->color('primary')->disabled($sansTournoi)
                 ->requiresConfirmation()->modalHeading('Tirage au sort des poules')
                 ->modalDescription('Toutes les équipes inscrites sont réparties au hasard dans les poules existantes (les placements actuels sont remplacés).')

@@ -21,6 +21,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -104,6 +105,21 @@ class TournoiResource extends Resource
                             return "Aperçu : {$poules} poule(s) de {$parPoule}, {$qualifies} qualifié(s) direct(s), tableau de {$places}, premier tour : {$tour}."
                                 .($libres ? " {$libres} place(s) libre(s) à attribuer selon le système choisi ci-dessus." : '');
                         })->color('gray'),
+                    ]),
+
+                Section::make('Tirage au sort')->icon('heroicon-o-sparkles')
+                    ->description('Étape phare du tournoi : tant qu’il n’a pas eu lieu, sa date est rappelée en haut des pages du tournoi.')
+                    ->collapsible()->schema([
+                        Grid::make(2)->schema([
+                            DateTimePicker::make('tirage_at')->label('Date et heure du tirage')->native(false)->seconds(false)->displayFormat('d/m/Y H:i'),
+                            TextInput::make('tirage_lieu')->label('Lieu')->maxLength(150)->placeholder('Ex. : Salle de la mairie de Toumodi'),
+                            TextInput::make('tirage_infos')->label('Message aux équipes (facultatif)')->maxLength(300)->columnSpanFull()
+                                ->placeholder('Ex. : Présence obligatoire d’un représentant par équipe.'),
+                            Toggle::make('tirage_rappel_auto')->label('Rappel automatique par e-mail la veille (J-1) aux présidents')->default(true)->columnSpanFull()
+                                ->helperText(fn (?Tournoi $record) => $record?->tirage_rappel_envoye_at
+                                    ? 'Rappel déjà envoyé le '.$record->tirage_rappel_envoye_at->format('d/m/Y à H\hi').'. Changer la date le renverra.'
+                                    : 'Parti automatiquement 24 h avant le tirage. Vous pouvez aussi l’envoyer tout de suite avec le bouton « Envoyer le rappel du tirage ».'),
+                        ]),
                     ]),
 
                 Section::make('Inscriptions')->schema([

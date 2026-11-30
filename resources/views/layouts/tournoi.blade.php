@@ -17,6 +17,7 @@
     {{-- Accueil du tournoi : grand en-tête dans la page. Autres rubriques : bandeau court avec le nom du tournoi. --}}
     @if ($rubrique)
         <x-ms.hero-tournoi :tournoi="$tournoiHero" :rubrique="$rubrique" />
+        <x-ms.rappel-tirage :tournoi="$tournoiHero" format="bande" />
     @endif
 
     <main id="contenu" class="flex-1">

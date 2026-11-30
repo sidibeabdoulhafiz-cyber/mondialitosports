@@ -49,6 +49,10 @@ class Tournoi extends Model
         'reglement_pdf',
         'statut',
         'motif_report',
+        'tirage_at',
+        'tirage_lieu',
+        'tirage_infos',
+        'tirage_rappel_auto',
     ];
 
     protected $casts = [
@@ -63,6 +67,9 @@ class Tournoi extends Model
         'date_debut_initiale' => 'date',
         'date_fin_initiale' => 'date',
         'date_changee_at' => 'datetime',
+        'tirage_at' => 'datetime',
+        'tirage_rappel_auto' => 'boolean',
+        'tirage_rappel_envoye_at' => 'datetime',
     ];
 
     // ── Parents ────────────────────────────────────────────────────────
@@ -74,6 +81,14 @@ class Tournoi extends Model
     protected static function booted(): void
     {
         // Dates changées : on garde les dates d'origine pour afficher « Reporté » / « Avancé ».
+        // Nouvelle date de tirage : le rappel de la veille pourra repartir
+        static::saved(function (Tournoi $t) {
+            if ($t->wasChanged('tirage_at')) {
+                static::whereKey($t->getKey())->update(['tirage_rappel_envoye_at' => null]);
+                $t->setRawAttributes(array_merge($t->getAttributes(), ['tirage_rappel_envoye_at' => null]), true);
+            }
+        });
+
         static::saving(function (Tournoi $t) {
             if (! $t->exists || ! $t->isDirty('date_debut') || ! $t->getOriginal('date_debut')) {
                 return;
@@ -244,5 +259,32 @@ class Tournoi extends Model
         }
 
         return \App\Support\ChangementDate::decrire($this->date_debut_initiale, $this->date_debut, $this->motif_report, false, $this->date_fin_initiale);
+    }
+
+    /** Le tirage au sort a eu lieu : au moins une équipe est placée dans une poule. */
+    public function tirageFait(): bool
+    {
+        return $this->equipes()->whereNotNull('poule_id')->exists();
+    }
+
+    /** Tirage annoncé, pas encore fait (affiché jusqu'à 3 h après l'heure prévue). */
+    public function tirageAVenir(): bool
+    {
+        return $this->tirage_at && $this->tirage_at->greaterThan(now()->subHours(3)) && ! $this->tirageFait();
+    }
+
+    /** « Aujourd'hui », « Demain », « Dans 5 jours ». */
+    public function compteTirage(): ?string
+    {
+        if (! $this->tirage_at) {
+            return null;
+        }
+        $jours = (int) now()->startOfDay()->diffInDays($this->tirage_at->copy()->startOfDay(), false);
+
+        return match (true) {
+            $jours <= 0 => 'Aujourd’hui',
+            $jours === 1 => 'Demain',
+            default => 'Dans '.$jours.' jours',
+        };
     }
 }

@@ -585,3 +585,8 @@ Tests : **107/107**.
 - Affiche A4 épurée aux couleurs Mondialito : en-tête bleu, matchs groupés par poule (date, heure, équipes, score si joué, terrain, mention Reporté). Plusieurs pages si besoin.
 - Téléchargement en image (JPEG) et en PDF (générateur PDF maison, sans dépendance) : page Matchs du tournoi et admin > Poules et tirage > Calendrier des poules.
 - « Envoyer aux présidents » : e-mail à chaque président d'équipe approuvée avec le PDF et l'image en pièces jointes.
+
+## Lot 48 : tirage au sort mis en avant
+- Admin > Tournoi > section « Tirage au sort » : date et heure, lieu, message aux équipes, rappel automatique J-1 (activé par défaut).
+- Tant que le tirage n'a pas eu lieu (aucune équipe placée dans une poule) : grande boîte sur l'accueil du tournoi, bande jaune en haut des autres pages, avec compte à rebours.
+- Rappel par e-mail aux présidents des équipes inscrites (en attente ou approuvées) : automatique la veille (commande tirage:rappels, chaque heure, via la tâche planifiée déjà en place) ou à la main (bouton « Envoyer le rappel du tirage » sur le tournoi et sur Poules et tirage). Changer la date relance le rappel.
