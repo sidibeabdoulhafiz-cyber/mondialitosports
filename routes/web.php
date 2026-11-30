@@ -126,15 +126,15 @@ Route::middleware('throttle:20,1')->controller(\App\Http\Controllers\AbonnementP
 // APRÈS CONNEXION
 // Les administrateurs vont au tableau de bord ; les autres comptes reviennent sur le site.
 // ══════════════════════════════════════════════════════
-Route::middleware('auth')->get('/dashboard', function () {
+Route::middleware(['auth', \App\Http\Middleware\AdresseConfirmee::class])->get('/dashboard', function () {
     return auth()->user()->estAdmin()
         ? redirect('/admin')
         : redirect()->route('compte');
 })->name('dashboard');
 
-// Espace personnel (présidents d'équipe, supporters) et paiements : accessibles dès l'inscription,
-// sans attendre la confirmation de l'adresse e-mail (le back-office, lui, l'exige toujours).
-Route::middleware('auth')->group(function () {
+// Espace personnel (présidents d'équipe, supporters), achats et paiements : seulement une fois l'adresse e-mail
+// confirmée avec le code à 6 chiffres. Sinon, la page du code s'ouvre (et un code part si besoin).
+Route::middleware(['auth', \App\Http\Middleware\AdresseConfirmee::class])->group(function () {
     Route::get('/mon-espace', \App\Livewire\Compte\MonEspace::class)->name('compte');
     Route::get('/bien-demarrer', \App\Livewire\Compte\BienDemarrer::class)->name('compte.demarrer');
     Route::get('/mon-espace/billets', \App\Livewire\Compte\Billets::class)->name('compte.billets');

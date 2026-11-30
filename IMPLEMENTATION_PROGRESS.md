@@ -638,3 +638,8 @@ Tests : **107/107**.
 - Dossier web détecté (htdocs chez LWS, public_html chez cPanel). Branchement par lien ; si l'hébergeur refuse, copie du dossier public dans htdocs avec un index.php adapté, ancien contenu rangé dans htdocs/_ancien (interdit au public), recopie à chaque mise à jour.
 - Composer téléchargé au besoin dans le projet ; sauvegarde de la base en PHP (sans mysqldump), 14 gardées, restauration vérifiée.
 - Testé dans un terminal simulé sans commandes Linux : installation, lien, copie, mise à jour, sauvegarde et restauration.
+
+## Lot 57 : code e-mail obligatoire et diagnostic des e-mails
+- Espace personnel, billets, paiements, équipes, contrôle : fermés tant que l'adresse n'est pas confirmée par le code ; la page du code s'ouvre et un code part tout seul s'il n'y en a pas de valide (sans renvoi à chaque visite). La page d'origine est gardée pour après.
+- php artisan mail:tester adresse@… : essaie Brevo (API), le SMTP actuel, SMTP 465 et 587, sendmail, et affiche l'erreur exacte de chacun.
+- Envoi en secours par sendmail du serveur avant le journal ; délai SMTP limité à 20 s.

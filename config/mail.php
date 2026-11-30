@@ -45,7 +45,7 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            'timeout' => 20,   // une boîte qui ne répond pas ne bloque pas la page plus de 20 s
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
@@ -86,13 +86,15 @@ return [
             'transport' => 'array',
         ],
 
-        // Production (MAIL_MAILER=failover) : Brevo d'abord, puis la boîte e-mail LWS (SMTP) si Brevo
-        // ne répond pas, et en dernier recours le journal (storage/logs) pour ne jamais perdre un message.
+        // Production (MAIL_MAILER=failover) : Brevo d'abord, puis la boîte e-mail LWS (SMTP), puis l'envoi
+        // du serveur (sendmail, fonction mail de PHP) ; en dernier recours le journal (storage/logs).
+        // Diagnostic : php artisan mail:tester votre@adresse.com
         'failover' => [
             'transport' => 'failover',
             'mailers' => array_values(array_filter([
                 env('BREVO_API_KEY') ? 'brevo' : null,
                 env('MAIL_HOST') ? 'smtp' : null,
+                env('MAIL_SENDMAIL', true) ? 'sendmail' : null,
                 'log',
             ])),
             'retry_after' => 60,

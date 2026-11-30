@@ -24,6 +24,13 @@ class VerifierCode extends Component
     {
         $u = auth()->user();
         $this->email = $u?->email ?? (string) request()->query('email', '');
+
+        // Compte connecté, adresse pas encore confirmée, aucun code en cours (ou expiré) : on en envoie un
+        if ($u && ! $u->hasVerifiedEmail() && (! $u->email_code || ! $u->email_code_expire_at || $u->email_code_expire_at->isPast())
+            && app(CodeVerificationService::class)->attenteRenvoi($u) === 0) {
+            $u->sendEmailVerificationNotification();
+            session()->flash('status', 'Un code de confirmation vient de partir à '.$u->email.'.');
+        }
     }
 
     private function compte(): ?User

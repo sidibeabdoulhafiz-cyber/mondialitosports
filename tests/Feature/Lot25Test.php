@@ -213,14 +213,16 @@ test('le vrai client Web Push se construit avec les clés VAPID (avant : chaque 
     expect(app(\App\Services\Push\EnvoiWebPush::class)->creerWebPush())->toBeInstanceOf(\Minishlink\WebPush\WebPush::class);
 });
 
-test('inscription : connecté tout de suite, code à saisir, retour à la page d’origine, espace accessible sans confirmation', function () {
+test('inscription : connecté tout de suite, code à saisir, retour à la page d’origine, espace fermé sans le code', function () {
     $offre = \App\Models\OffreBillet::create(['tournoi_id' => $this->tournoi->id, 'libelle' => 'Tribune', 'prix' => 1000]);
     $this->get(route('register'))->assertOk()->assertSee('Créer mon compte')->assertSee('Un compte pour tout Mondialito');
     $this->withSession(['url.intended' => route('billetterie.offre', $offre)])->post(route('register.store'), [
         'name' => 'Awa Koné', 'email' => 'awa@exemple.com', 'password' => 'motdepasse1', 'password_confirmation' => 'motdepasse1',
     ])->assertRedirect(route('email.code'));
     $this->assertAuthenticated();
-    $this->get(route('compte'))->assertOk()->assertSee('Confirmez votre adresse e-mail');
+    $this->get(route('compte'))->assertRedirect(route('email.code'));
+    $this->get(route('compte.billets'))->assertRedirect(route('email.code'));
+    $this->get(route('email.code'))->assertOk()->assertSee('code');
     // La page d'origine est gardée pour après la saisie du code
     expect(session('url.intended'))->toBe(route('billetterie.offre', $offre));
 });
