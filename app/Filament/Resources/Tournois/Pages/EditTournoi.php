@@ -9,11 +9,14 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditTournoi extends EditRecord
 {
+    use \App\Filament\Concerns\ProposeAnnonce;
+
     protected static string $resource = TournoiResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            $this->actionAnnoncerChangement(),
             Action::make('rappelTirage')->label('Envoyer le rappel du tirage')->icon('heroicon-o-envelope')->color('gray')
                 ->visible(fn () => $this->record->tirageAVenir())
                 ->requiresConfirmation()->modalHeading('Envoyer le rappel du tirage au sort')

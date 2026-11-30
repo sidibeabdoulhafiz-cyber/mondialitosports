@@ -6,9 +6,11 @@
     <x-ms.annonces emplacement="accueil" />   (accueil | actualites | tournoi)
     <x-ms.annonces emplacement="actualites" format="colonne" />  (pour une colonne latérale)
 --}}
-@props(['emplacement', 'format' => 'bande', 'max' => 6])
+@props(['emplacement', 'format' => 'bande', 'max' => 6, 'tournoi' => null])
 @php
-    $annonces = \App\Models\Annonce::visibles($emplacement)->take($format === 'colonne' ? 2 : $max)->get();
+    $annonces = \App\Models\Annonce::visibles($emplacement)
+        ->when($tournoi, fn ($q) => $q->where(fn ($q) => $q->whereNull('tournoi_id')->orWhere('tournoi_id', $tournoi->id)))
+        ->take($format === 'colonne' ? 2 : $max)->get();
 @endphp
 @if ($annonces->isNotEmpty())
 <section

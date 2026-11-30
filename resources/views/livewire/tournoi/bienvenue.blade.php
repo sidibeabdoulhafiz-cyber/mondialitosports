@@ -1,6 +1,6 @@
 <div>{{-- Racine unique exigée par Livewire --}}
 <x-ms.hero-tournoi :tournoi="$tournoi" complet />
-<div class="mx-auto max-w-6xl space-y-4 px-4 pt-6 sm:px-6"><x-ms.rappel-tirage :tournoi="$tournoi" /><x-ms.a-vendre :tournoi="$tournoi" /></div>
+<div class="mx-auto max-w-6xl space-y-4 px-4 pt-6 sm:px-6"><x-ms.rappel-tirage :tournoi="$tournoi" /><x-ms.infos-liees :tournoi="$tournoi" /><x-ms.a-vendre :tournoi="$tournoi" /></div>
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     @if (! $tournoi)
         <div class="ms-carte px-6 py-16 text-center">
@@ -115,7 +115,7 @@
                     @endif
                 </section>
 
-                <x-ms.annonces emplacement="tournoi" format="colonne" />
+                <x-ms.annonces emplacement="tournoi" format="colonne" :tournoi="$tournoi" />
 
                 <a href="{{ route('tournois.classements', $tournoi) }}" wire:navigate
                     class="ms-focus flex items-center justify-between rounded-2xl bg-ms-jaune px-5 py-4 font-semibold text-ms-navy transition hover:brightness-95">

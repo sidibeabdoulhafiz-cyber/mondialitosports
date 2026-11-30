@@ -20,7 +20,7 @@ class Annonce extends Model
 
     protected $fillable = [
         'titre', 'texte', 'image', 'lien', 'libelle_bouton', 'annonceur',
-        'emplacements', 'debut_at', 'fin_at', 'ordre', 'est_active',
+        'emplacements', 'debut_at', 'fin_at', 'ordre', 'est_active', 'tournoi_id', 'fixture_id',
     ];
 
     protected $casts = [
@@ -46,5 +46,15 @@ class Annonce extends Model
         return $this->est_active
             && (! $this->debut_at || $this->debut_at->lte(today()))
             && (! $this->fin_at || $this->fin_at->gte(today()));
+    }
+
+    public function tournoi(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Tournoi::class);
+    }
+
+    public function fixture(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Fixture::class);
     }
 }

@@ -34,6 +34,21 @@ class VisuelPartage
         return $this->fichier('actualite', $a->id, $format, $empreinte, fn () => $format === 'affiche' ? $this->afficheActualite($a) : $this->lienActualite($a));
     }
 
+    /**
+     * Image par défaut d'une annonce (1200 × 630, JPEG binaire) : fond Mondialito et logo, sans texte,
+     * pour rester lisible en en-tête d'article (le titre s'affiche par-dessus) comme en vignette.
+     */
+    public function imageMarque(): string
+    {
+        [$L, $H] = self::FORMATS['lien'];
+        $im = Gd::toile($L, $H);
+        Gd::fondMarque($im);
+        Gd::logo($im, 820, 70, 150, true);
+        imagefilledrectangle($im, 0, $H - 12, $L, $H, Gd::c($im, Gd::JAUNE));
+
+        return Gd::jpeg($im);
+    }
+
     public function empreinteMatch(Fixture $f): string
     {
         $f->loadMissing(['equipeDomicile', 'equipeExterieur', 'tournoi', 'phase', 'poule']);

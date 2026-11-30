@@ -25,6 +25,8 @@ class Actualite extends Model
         'est_publie',
         'a_la_une',
         'published_at',
+        'tournoi_id',
+        'fixture_id',
     ];
 
     protected $casts = [
@@ -130,5 +132,15 @@ class Actualite extends Model
             ->take(10);
 
         return $liste->isEmpty() ? null : $liste->implode(', ');
+    }
+
+    public function tournoi(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Tournoi::class);
+    }
+
+    public function fixture(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Fixture::class);
     }
 }

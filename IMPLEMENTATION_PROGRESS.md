@@ -605,3 +605,9 @@ Tests : **107/107**.
 - Sur téléphone : barre d'onglets fixe en bas (Accueil, Matchs, Classements, Tableau + « Plus »), comme une application. Billets en vente ou vote ouvert prennent la 4e place, avec un point rouge qui clignote.
 - « Plus » ouvre une feuille avec les autres rubriques (Équipes, Inscription, Votes, Licences…).
 - En haut sur téléphone : retour au site, nom de la rubrique ouverte, cloche, compte. Sur tablette et ordinateur, les onglets restent en haut.
+
+## Lot 52 : annonce proposée après la modification d'un tournoi ou d'un match
+- Après « Sauvegarder » sur un tournoi ou un match, si une information utile a changé (date, heure, lieu, équipes, statut, tirage…), une fenêtre demande : « Voulez-vous créer une annonce pour informer les utilisateurs de cette modification ? » [Oui, créer l'annonce] [Non, passer].
+- Formulaire déjà rempli : type (Actualité ou Annonce), titre (« Changement de date – … »), texte (ancienne et nouvelle date, lieu, motif, « Merci de prendre note »), élément concerné, anciennes et nouvelles dates, statut Publié / Brouillon, image facultative.
+- Sans image : visuel Mondialito créé automatiquement. Actualité (catégorie Communiqués) ou annonce (encart accueil + tournoi, jusqu'au lendemain du match), liées au tournoi et au match.
+- Côté public : bloc « Information sur ce match » sur la page du match, « Information du tournoi » sur l'accueil du tournoi. Une annonce liée à un tournoi n'apparaît jamais sur un autre tournoi.

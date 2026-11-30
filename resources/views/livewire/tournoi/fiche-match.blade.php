@@ -6,6 +6,7 @@
     <a href="{{ route('tournois.matchs', $tournoi) }}" wire:navigate class="ms-lien inline-flex min-h-11 items-center text-sm">Tous les matchs</a>
 
     <x-ms.date-changee :info="$m->changementDate()" class="mt-2" />
+    <x-ms.infos-liees :match="$m" class="mt-2" />
     <x-ms.tableau-affichage :match="$m" class="mt-2" />
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">

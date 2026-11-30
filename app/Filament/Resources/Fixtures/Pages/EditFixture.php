@@ -9,11 +9,13 @@ use Filament\Support\Icons\Heroicon;
 
 class EditFixture extends EditRecord
 {
+    use \App\Filament\Concerns\ProposeAnnonce;
+
     protected static string $resource = FixtureResource::class;
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('feuille')->label('Feuille de match')->icon(Heroicon::OutlinedPencilSquare)
+        return [$this->actionAnnoncerChangement(), Action::make('feuille')->label('Feuille de match')->icon(Heroicon::OutlinedPencilSquare)
             ->url(fn () => FixtureResource::getUrl('feuille', ['record' => $this->record]))];
     }
 }
