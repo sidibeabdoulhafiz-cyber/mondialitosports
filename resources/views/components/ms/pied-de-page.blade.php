@@ -86,6 +86,7 @@
                 @if ($c['email'] ?? null)
                     <li><a href="mailto:{{ $c['email'] }}" class="{{ $lien }} break-all">{{ $c['email'] }}</a></li>
                 @endif
+                <li><a href="{{ route('guide') }}" wire:navigate class="{{ $lien }} font-semibold text-white/90">Guide d’utilisation</a></li>
                 <li><a href="{{ route('contact') }}" wire:navigate class="{{ $lien }}">Support et réclamations</a></li>
                 <li><a href="{{ route('legal.confidentialite') }}" wire:navigate class="{{ $lien }}">Politique de confidentialité</a></li>
                 <li><a href="{{ route('legal.conditions') }}" wire:navigate class="{{ $lien }}">Conditions générales d’utilisation</a></li>

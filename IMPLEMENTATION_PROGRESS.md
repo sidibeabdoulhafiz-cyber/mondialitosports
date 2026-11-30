@@ -590,3 +590,8 @@ Tests : **107/107**.
 - Admin > Tournoi > section « Tirage au sort » : date et heure, lieu, message aux équipes, rappel automatique J-1 (activé par défaut).
 - Tant que le tirage n'a pas eu lieu (aucune équipe placée dans une poule) : grande boîte sur l'accueil du tournoi, bande jaune en haut des autres pages, avec compte à rebours.
 - Rappel par e-mail aux présidents des équipes inscrites (en attente ou approuvées) : automatique la veille (commande tirage:rappels, chaque heure, via la tâche planifiée déjà en place) ou à la main (bouton « Envoyer le rappel du tirage » sur le tournoi et sur Poules et tirage). Changer la date relance le rappel.
+
+## Lot 49 : guide d'utilisation et accompagnement à l'inscription
+- Page /guide (lien « Guide d'utilisation » dans le pied de page) : 11 chapitres en étapes numérotées, filtre Tout / Supporters / Présidents, sommaire, astuces. Aucun terme technique (contrôlé par un test).
+- Guide PDF téléchargeable (couverture + chapitres, A4), régénéré automatiquement si le texte change (app/Support/Guide.php).
+- Après la confirmation du compte : page « Bien démarrer » (Je suis supporter / Je suis président) avec les étapes clés et un bouton vers la bonne page. La bannière de bienvenue propose « Être guidé pas à pas ».

@@ -24,6 +24,13 @@ Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show'
 Route::get('/visuels/match/{fixture}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'match'])->whereNumber('fixture')->whereIn('format', ['lien', 'affiche'])->name('visuels.match');
 Route::get('/visuels/actualite/{actualite}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'actualite'])->whereNumber('actualite')->whereIn('format', ['lien', 'affiche'])->name('visuels.actualite');
 Route::get('/a-propos', Apropos::class)->name('apropos');
+Route::get('/guide', \App\Livewire\Public\GuideUtilisation::class)->name('guide');
+Route::get('/guide/mondialito-guide-utilisation.pdf', function () {
+    $pdf = app(\App\Services\GuidePdf::class)->pdf();
+    abort_unless($pdf, 404);
+
+    return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="mondialito-guide-utilisation.pdf"']);
+})->name('guide.pdf');
 Route::get('/contact', Contact::class)->name('contact');
 
 // Connexion ou inscription depuis une page (tournoi…) : on y revient ensuite
@@ -129,6 +136,7 @@ Route::middleware('auth')->get('/dashboard', function () {
 // sans attendre la confirmation de l'adresse e-mail (le back-office, lui, l'exige toujours).
 Route::middleware('auth')->group(function () {
     Route::get('/mon-espace', \App\Livewire\Compte\MonEspace::class)->name('compte');
+    Route::get('/bien-demarrer', \App\Livewire\Compte\BienDemarrer::class)->name('compte.demarrer');
     Route::get('/mon-espace/billets', \App\Livewire\Compte\Billets::class)->name('compte.billets');
     Route::get('/mon-espace/paiements', \App\Livewire\Compte\Paiements::class)->name('compte.paiements');
     Route::get('/mon-espace/equipes', \App\Livewire\Compte\Equipes::class)->name('compte.equipes');

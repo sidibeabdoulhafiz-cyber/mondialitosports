@@ -68,7 +68,7 @@ class VerifierCode extends Component
         }
         session()->flash('bienvenue', 'Merci et bienvenue '.Str::of($u->name)->before(' ').' ! Votre compte est confirmé.');
 
-        return $this->redirect(redirect()->intended(route('compte'))->getTargetUrl(), navigate: false);
+        return $this->redirect(redirect()->intended(route('compte.demarrer'))->getTargetUrl(), navigate: false);
     }
 
     public function renvoyer(CodeVerificationService $service): void

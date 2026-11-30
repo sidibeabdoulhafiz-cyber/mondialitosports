@@ -55,9 +55,9 @@ test('depuis un autre appareil (non connecté) : adresse + code, puis connexion 
     $this->get(route('email.code', ['email' => 'moussa@exemple.com']))->assertOk()->assertSee('moussa@exemple.com');
 
     Livewire::withQueryParams(['email' => 'moussa@exemple.com'])->test(VerifierCode::class)
-        ->assertSet('email', 'moussa@exemple.com')->set('code', $code)->call('valider')->assertRedirect(route('compte'));
+        ->assertSet('email', 'moussa@exemple.com')->set('code', $code)->call('valider')->assertRedirect(route('compte.demarrer'));
     $this->assertAuthenticatedAs($u->fresh());
-    $this->get(route('compte'))->assertSee('Merci et bienvenue Moussa');
+    $this->get(route('compte.demarrer'))->assertSee('Merci et bienvenue Moussa');
 });
 
 test('code limité : 5 essais, expiration, renvoi après 60 secondes ; connexion pré-remplie avec l’adresse', function () {
