@@ -93,7 +93,7 @@ test('vote, offre de billets et licence : image modifiable dans le back-office e
     $offre->refresh();
     expect($offre->libelle)->toBe('Tribune d’honneur')->and($offre->image)->not->toBeNull();
     $this->get(route('billetterie.offre', $offre))->assertOk()->assertSee('storage/'.$offre->image, false);
-    $this->get(route('billetterie'))->assertSee('storage/'.$offre->image, false);
+    $this->get(route('tournois.billets', $t))->assertSee('storage/'.$offre->image, false);
 
     \App\Models\Licence::genererPourTournoi($t);
     $l = \App\Models\Licence::firstOrFail();

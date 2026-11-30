@@ -3,6 +3,8 @@
         ['Accueil', route('accueil'), request()->routeIs('accueil')],
         ['Actualités', route('actualites'), request()->routeIs('actualites', 'actualites.show')],
         ['Tournois', route('tournois'), request()->routeIs('tournois', 'tournois.*')],
+        ...($billetsEnVente ? [['Billetterie', route('tournois.billets', $tournoiActif), false]] : []),
+        ...($voteOuvert ? [['Votes', route('tournois.votes', $tournoiActif), false]] : []),
         ['À propos', route('apropos'), request()->routeIs('apropos')],
         ['Contact', route('contact'), request()->routeIs('contact')],
     ];
@@ -21,7 +23,9 @@
                     @if ($libelle === 'Tournois' && $enDirect)
                         <span class="ms-direct-point size-1.5 rounded-full bg-ms-jaune" aria-hidden="true"></span>
                     @endif
+                    @if ($libelle === 'Billetterie')<x-ms.icone-billet class="size-4 text-ms-jaune" />@elseif ($libelle === 'Votes')<x-ms.icone-vote class="size-4 text-ms-jaune" />@endif
                     {{ $libelle }}
+                    @if (in_array($libelle, ['Billetterie', 'Votes'], true))<x-ms.point-clignotant /><span class="sr-only">{{ $libelle === 'Votes' ? '(vote ouvert)' : '(en vente)' }}</span>@endif
                     @if ($libelle === 'Tournois' && $enDirect)<span class="sr-only">(match en direct)</span>@endif
                 </a>
             @endforeach
@@ -71,7 +75,11 @@
         @foreach ($liens as [$libelle, $url, $actif])
             <a href="{{ $url }}" wire:navigate x-on:click="ouvert = false"
                 class="flex items-center justify-between rounded-xl px-3 py-3 text-base font-semibold {{ $actif ? 'bg-white/10 text-white' : 'text-white/80' }}">
-                {{ $libelle }}
+                <span class="flex items-center gap-2">
+                    @if ($libelle === 'Billetterie')<x-ms.icone-billet class="size-5 text-ms-jaune" />@elseif ($libelle === 'Votes')<x-ms.icone-vote class="size-5 text-ms-jaune" />@endif
+                    {{ $libelle }}
+                    @if (in_array($libelle, ['Billetterie', 'Votes'], true))<x-ms.point-clignotant />@endif
+                </span>
                 @if ($libelle === 'Tournois' && $enDirect)
                     <span class="flex items-center gap-1.5 rounded-full bg-ms-jaune px-2 py-0.5 text-xs font-bold text-ms-navy"><span class="ms-direct-point size-1.5 rounded-full bg-ms-direct"></span>En direct</span>
                 @endif

@@ -17,11 +17,11 @@ class OffreBillet extends Model
 
     protected $table = 'offres_billets';
 
-    protected $fillable = ['tournoi_id', 'fixture_id', 'libelle', 'description', 'image', 'prix', 'quota', 'max_par_commande', 'vente_fin_at', 'est_active'];
+    protected $fillable = ['tournoi_id', 'fixture_id', 'libelle', 'description', 'image', 'prix', 'quota', 'max_par_commande', 'vente_fin_at', 'est_active', 'visible_autres_tournois'];
 
     protected $attributes = ['est_active' => true, 'max_par_commande' => 10];
 
-    protected $casts = ['vente_fin_at' => 'datetime', 'est_active' => 'boolean', 'prix' => 'integer', 'quota' => 'integer'];
+    protected $casts = ['vente_fin_at' => 'datetime', 'est_active' => 'boolean', 'visible_autres_tournois' => 'boolean', 'prix' => 'integer', 'quota' => 'integer'];
 
     public function tournoi(): BelongsTo
     {

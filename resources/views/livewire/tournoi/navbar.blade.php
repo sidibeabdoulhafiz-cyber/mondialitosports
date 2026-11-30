@@ -13,6 +13,11 @@
     if ($t && $aBillets) $onglets[] = ['Billetterie', route('tournois.billets', $t), 'tournois.billets'];
     if ($t && $aVotes) $onglets[] = ['Votes', route('tournois.votes', $t), 'tournois.votes'];
     if ($t && $aLicences && \App\Support\Acces::voitLicences()) $onglets[] = ['Licences', route('tournois.licences', $t), 'tournois.licences'];
+    // Billets en vente, vote ouvert : leurs onglets passent juste après Accueil (visibles sans faire défiler sur téléphone)
+    if ($onglets) {
+        $enAvant = collect($onglets)->filter(fn ($o) => ($o[0] === 'Billetterie' && $billetsEnVente) || ($o[0] === 'Votes' && $voteOuvert));
+        $onglets = array_values(array_merge([$onglets[0]], $enAvant->all(), collect($onglets)->slice(1)->reject(fn ($o) => $enAvant->contains($o))->all()));
+    }
 @endphp
 {{--
     Barre de l'espace du tournoi, pensée d'abord pour le téléphone : une seule ligne,
@@ -36,7 +41,15 @@
                     @php $actif = request()->routeIs($nomRoute); @endphp
                     <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
                         class="ms-focus inline-flex min-h-10 shrink-0 snap-start items-center rounded-full px-3.5 text-sm font-semibold transition-colors {{ $actif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        @if ($libelle === 'Billetterie')
+                            <x-ms.icone-billet class="mr-1.5 size-4 {{ $actif ? '' : 'text-ms-jaune' }}" />
+                        @elseif ($libelle === 'Votes')
+                            <x-ms.icone-vote class="mr-1.5 size-4 {{ $actif ? '' : 'text-ms-jaune' }}" />
+                        @endif
                         {{ $libelle }}
+                        @if (($libelle === 'Billetterie' && $billetsEnVente) || ($libelle === 'Votes' && $voteOuvert))
+                            <x-ms.point-clignotant class="ml-1.5" /><span class="sr-only">{{ $libelle === 'Votes' ? '(vote ouvert)' : '(en vente)' }}</span>
+                        @endif
                     </a>
                 @endforeach
             </nav>

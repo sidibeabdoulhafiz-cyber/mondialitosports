@@ -1,5 +1,6 @@
 <div>{{-- Racine unique exigée par Livewire --}}
 <x-ms.hero-tournoi :tournoi="$tournoi" complet />
+<div class="mx-auto max-w-6xl px-4 pt-6 sm:px-6"><x-ms.a-vendre :tournoi="$tournoi" /></div>
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
     @if (! $tournoi)
         <div class="ms-carte px-6 py-16 text-center">

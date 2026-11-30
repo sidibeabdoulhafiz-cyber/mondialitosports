@@ -49,7 +49,7 @@ function payer($test, Paiement $p, string $transaction): void
 }
 
 test('billetterie : commande, paiement Wave, billets émis seulement après validation admin', function () {
-    $this->get(route('billetterie'))->assertOk()->assertSee('Tribune · finale');
+    $this->followingRedirects()->get(route('billetterie'))->assertOk()->assertSee('Tribune · finale');
     $this->get(route('billetterie.offre', $this->offre))->assertOk()->assertSee('"SportsEvent"', false);
 
     Livewire::actingAs($this->client)->test(Offre::class, ['offre' => $this->offre])

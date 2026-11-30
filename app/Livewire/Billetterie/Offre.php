@@ -10,7 +10,6 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /** Page d'une offre de billets : présentation, partage et achat. */
-#[Layout('layouts.public')]
 class Offre extends Component
 {
     public OffreBillet $offre;
@@ -95,9 +94,12 @@ class Offre extends Component
             ]);
         }
 
-        return view('livewire.billetterie.offre', [
+        $vue = view('livewire.billetterie.offre', [
             'restantes' => $o->placesRestantes(),
             'enVente' => $o->estEnVente(),
         ])->title($titre.' | Billetterie');
+
+        // Une offre appartient à un tournoi : elle s'affiche dans l'espace de ce tournoi (barre, onglets, pied de page)
+        return $o->tournoi ? $vue->layout('layouts.tournoi', ['tournoi' => $o->tournoi]) : $vue->layout('layouts.public');
     }
 }

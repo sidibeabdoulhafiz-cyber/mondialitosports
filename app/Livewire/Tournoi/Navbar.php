@@ -20,8 +20,10 @@ class Navbar extends Component
 
         return view('livewire.tournoi.navbar', [
             // Onglets supplémentaires, seulement s'il y a du contenu pour ce tournoi
-            'aBillets' => $id && \App\Models\OffreBillet::enVente()->where('tournoi_id', $id)->exists(),
+            'aBillets' => $id && \App\Support\AVendre::offres($this->tournoiActif)->isNotEmpty(),
             'aVotes' => $id && \App\Models\Vote::publies()->where('tournoi_id', $id)->exists(),
+            'billetsEnVente' => \App\Support\AVendre::billets($this->tournoiActif),
+            'voteOuvert' => \App\Support\AVendre::votes($this->tournoiActif),
             'aLicences' => $id && ($this->tournoiActif?->prix_licence > 0 || \App\Models\Licence::where('tournoi_id', $id)->exists()),
         ]);
     }

@@ -13,6 +13,14 @@ use Livewire\Component;
 #[Title('Billetterie | Mondialito Sports')]
 class Offres extends Component
 {
+    /** La billetterie appartient à un tournoi : on ouvre celle du tournoi en cours. */
+    public function mount()
+    {
+        if ($t = \App\Models\Tournoi::actif()) {
+            return $this->redirectRoute('tournois.billets', $t, navigate: true);
+        }
+    }
+
     public function render()
     {
         Seo::page('Achetez vos billets pour les matchs et tournois gérés par Mondialito Sports : paiement Wave, billet nominatif avec QR code.');

@@ -547,3 +547,14 @@ Tests : **107/107**.
 - Cas rare où la connexion échoue : page de connexion avec l'adresse pré-remplie (le mot de passe n'est jamais pré-rempli, par sécurité).
 - Mon espace et Mon profil : « Saisir mon code » / « Recevoir un nouveau code » à la place de « Renvoyer le lien ».
 - Vérifié dans un navigateur (téléphone). Tests : 191/191.
+
+## Lot 43 : billets et votes mis en avant, billetterie dans le tournoi
+- Mise en avant (App\Support\AVendre) : bandeaux « Billets en vente » (icône billet) et « Vote ouvert » (icône urne) avec icône qui « respire »
+  et point rouge qui clignote, sous la une du site et sous le hero du tournoi (x-ms.a-vendre). Rien s'il n'y a ni billets ni vote.
+- Barre du site : liens Billetterie et Votes (icône + point clignotant) quand le tournoi en cours vend des billets ou a un vote ouvert.
+- Barre du tournoi : onglets Billetterie et Votes avec icône et point clignotant, placés juste après Accueil quand il y a des billets ou un vote.
+  Animations coupées si l'appareil demande moins d'animations.
+- Billetterie rattachée au tournoi : /billetterie ouvre celle du tournoi en cours ; chaque billetterie ne montre que les offres de son tournoi,
+  sauf exception cochée par l'admin (offres_billets.visible_autres_tournois, section « Aussi en vente »).
+  La page d'une offre s'ouvre dans l'espace de son tournoi (barre, onglets, retour vers sa billetterie). Bouton « Mes billets ».
+- Tests : 193/193.

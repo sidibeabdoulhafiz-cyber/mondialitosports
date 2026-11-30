@@ -148,3 +148,6 @@ html, body { overflow-x: clip; max-width: 100%; }
 body { overflow-wrap: anywhere; }
 pre, code, kbd, .ms-score, .tabular-nums { overflow-wrap: normal; }
 img, svg, video, canvas, iframe { max-width: 100%; }
+
+/* Billets en vente, vote ouvert : l'icône « respire » pour attirer l'œil (désactivé si l'appareil demande moins d'animations) */
+@keyframes ms-clignote { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(254 245 3 / 0); } 50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgb(254 245 3 / .35); } }

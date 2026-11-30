@@ -69,6 +69,9 @@
         </section>
     @endif
 
+    {{-- Billets en vente, vote ouvert : mis en avant juste sous la une --}}
+    <div class="bg-white px-4 pt-6 sm:px-6"><x-ms.a-vendre class="mx-auto max-w-6xl" /></div>
+
     {{-- Mondialito Sports en une phrase --}}
     <section class="border-b border-ms-ligne bg-white">
         <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">

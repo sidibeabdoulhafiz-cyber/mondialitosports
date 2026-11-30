@@ -10,7 +10,7 @@ test('toutes les pages publiques s’affichent en mode debug, tournoi avec image
     $t->update(['photo_couverture' => 'tournois/couverture.jpg', 'logo' => 'logos/tournois/logo.png']);
     $f = $t->fixtures()->first();
 
-    foreach (['/', '/tournois', '/actualites', '/a-propos', '/contact', '/billetterie', '/votes',
+    foreach (['/', '/tournois', '/actualites', '/a-propos', '/contact', '/votes',
         "/tournois/{$t->slug}", "/tournois/{$t->slug}/matchs", "/tournois/{$t->slug}/matchs?vue=resultats", "/tournois/{$t->slug}/matchs/{$f->id}",
         "/tournois/{$t->slug}/classements", "/tournois/{$t->slug}/phase-finale", "/tournois/{$t->slug}/equipes",
         "/tournois/{$t->slug}/billetterie", "/tournois/{$t->slug}/votes"] as $url) {

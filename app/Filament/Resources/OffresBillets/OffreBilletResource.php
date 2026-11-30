@@ -85,6 +85,8 @@ class OffreBilletResource extends Resource
                 TextInput::make('max_par_commande')->label('Maximum par commande')->numeric()->required()->default(10)->minValue(1)->maxValue(50),
                 DateTimePicker::make('vente_fin_at')->label('Fin de la vente')->seconds(false)->native(false)->displayFormat('d/m/Y H:i'),
                 Toggle::make('est_active')->label('Vente ouverte')->default(true)->inline(false),
+                Toggle::make('visible_autres_tournois')->label('Exception : proposer aussi dans la billetterie des autres tournois')->default(false)->inline(false)
+                    ->helperText('Par défaut, une offre n’apparaît que dans la billetterie de son tournoi.'),
             ]),
         ]);
     }

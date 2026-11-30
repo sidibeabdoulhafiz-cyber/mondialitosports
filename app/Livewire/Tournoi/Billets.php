@@ -25,8 +25,8 @@ class Billets extends Component
         Seo::page('Billets pour '.$this->tournoi->nom.' : réservation en ligne, paiement Wave, billet nominatif à QR code.');
 
         return view('livewire.tournoi.billets', [
-            'offres' => OffreBillet::enVente()->where('tournoi_id', $this->tournoi->id)
-                ->with(['tournoi', 'fixture.equipeDomicile', 'fixture.equipeExterieur'])->orderBy('vente_fin_at')->get()->filter->estEnVente(),
+            'offres' => ($toutes = \App\Support\AVendre::offres($this->tournoi))->where('tournoi_id', $this->tournoi->id),
+            'autres' => $toutes->where('tournoi_id', '!=', $this->tournoi->id),
         ])->title('Billetterie | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }
 }
