@@ -17,7 +17,7 @@ foreach (array('htdocs', 'public_html', 'www') as $nom) {
     if (! is_dir($d) && ! is_link($d)) {
         continue;
     }
-    $cible = is_link($d) ? ' -> '.readlink($d) : '';
+    $cible = is_link($d) ? ' -> '.readlink($d).(strpos(readlink($d), '/') === 0 ? '  (LIEN ABSOLU : à corriger)' : '  (lien relatif)') : '';
     $ligne("Dossier web $nom", $d.$cible);
     $fichiers = @scandir($d) ?: array();
     $ligne('  contenu', implode(' ', array_slice(array_diff($fichiers, array('.', '..')), 0, 25)));
@@ -30,6 +30,8 @@ foreach (array('htdocs', 'public_html', 'www') as $nom) {
 foreach (glob(maison().'/htdocs.ancien*') ?: array() as $a) {
     $ligne('Ancien dossier gardé', $a);
 }
+$img = racine().'/public/storage';
+$ligne('Lien des images', is_link($img) ? readlink($img).(strpos(readlink($img), '/') === 0 ? '  (ABSOLU : à corriger)' : '  (relatif)') : 'absent');
 $ligne('Mode de branchement', is_file(fichier_mode()) ? trim(file_get_contents(fichier_mode())) : '(aucun : --lier-public pas encore fait)');
 $ligne('Installation faite', is_file(racine().'/storage/app/.installation-faite') ? 'oui' : 'non');
 

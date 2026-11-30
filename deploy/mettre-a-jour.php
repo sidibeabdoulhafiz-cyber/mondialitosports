@@ -32,6 +32,8 @@ etape('Optimisation');
 artisan('optimize:clear');
 artisan('optimize');
 droits();
+lier_images();
+reparer_lien_web();
 
 // Mode « copie » : le dossier web reçoit les nouveaux fichiers publics (styles, scripts, images)
 $mode = is_file(fichier_mode()) ? trim(file_get_contents(fichier_mode())) : '';

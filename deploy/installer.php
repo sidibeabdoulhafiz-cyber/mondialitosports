@@ -53,7 +53,9 @@ if ($premiere) {
 }
 
 etape('5/8 Images et fichiers publics');
-artisan('storage:link', false);
+if (! lier_images()) {
+    alerte('Lien des images (public/storage) impossible : les photos envoyées ne s’afficheront pas.');
+}
 droits();
 
 etape('6/8 Clés des notifications');
@@ -81,8 +83,9 @@ $web = dossier_web();
 $public = racine().'/public';
 if (! $web) {
     alerte('Dossier web (htdocs) introuvable : dites-moi quel dossier votre domaine affiche.');
-} elseif (is_link($web) && realpath($web) === realpath($public)) {
-    ok("Le domaine affiche bien le site ($web → public).");
+} elseif (is_link($web) && realpath($web) === realpath($public) && ! in_array('--copier-public', $options, true)) {
+    reparer_lien_web();
+    ok("Le dossier web mène au site ($web → ".readlink($web).').');
 } elseif (in_array('--lier-public', $options, true) || in_array('--copier-public', $options, true)) {
     $ancien = $web.'.ancien.'.date('Ymd-His');
     $libre = false;   // le dossier web a-t-il pu être remplacé ?
@@ -92,7 +95,7 @@ if (! $web) {
         $libre = true;
         ok("Ancien contenu de $web gardé dans $ancien");
     }
-    if ($libre && ! in_array('--copier-public', $options, true) && @symlink($public, $web)) {
+    if ($libre && ! in_array('--copier-public', $options, true) && lier_relatif($public, $web)) {
         file_put_contents(fichier_mode(), 'lien');
         ok("$web affiche maintenant le site (lien vers $public).");
     } else {

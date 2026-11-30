@@ -190,8 +190,8 @@ function copier_dossier($de, $vers, $sauf = array()) {
 /** index.php du dossier web en mode copie : il charge le projet situé à côté. */
 function ecrire_index_copie($web) {
     $source = file_get_contents(racine().'/public/index.php');
-    $projet = var_export(racine(), true);
-    $source = str_replace("__DIR__.'/../", $projet.".'/", $source);
+    // Chemin relatif au dossier web : le serveur web ne voit pas forcément les mêmes chemins que le terminal
+    $source = str_replace("__DIR__.'/../", "__DIR__.'/".chemin_relatif($web, racine())."/", $source);
     $source = str_replace('$app->handleRequest(', '$app->usePublicPath(__DIR__);'."\n\n".'$app->handleRequest(', $source);
     file_put_contents($web.'/index.php', $source);
 }
@@ -199,7 +199,7 @@ function ecrire_index_copie($web) {
 function copier_public($web) {
     copier_dossier(racine().'/public', $web, array('index.php', 'storage', 'hot'));
     ecrire_index_copie($web);
-    if (! is_link($web.'/storage') && ! @symlink(racine().'/storage/app/public', $web.'/storage')) {
+    if (! lier_relatif(racine().'/storage/app/public', $web.'/storage')) {
         alerte('Lien des images impossible : les photos envoyées ne s’afficheront pas. Contactez-moi avec ce message.');
     }
 }
@@ -219,4 +219,52 @@ function ranger_ancien_contenu($web) {
     // Personne ne doit pouvoir lire l'ancien contenu depuis le navigateur
     file_put_contents($garde.'/.htaccess', "Require all denied\n");
     alerte("Ancien contenu de $web rangé dans $garde");
+}
+
+/**
+ * Chemin relatif de $dossier vers $cible (ex. « mondialitosports/public »).
+ * Chez LWS, le terminal voit /home/… mais le serveur web voit un autre chemin : un lien absolu
+ * (/home/mondialitosports/public) ne mène nulle part pour lui. Un lien relatif marche des deux côtés.
+ */
+function chemin_relatif($dossier, $cible) {
+    $a = explode('/', trim($dossier, '/'));
+    $b = explode('/', trim($cible, '/'));
+    while ($a && $b && $a[0] === $b[0]) {
+        array_shift($a);
+        array_shift($b);
+    }
+
+    return str_repeat('../', count($a)).implode('/', $b);
+}
+
+/** Crée (ou remplace) un lien relatif $lien → $cible. */
+function lier_relatif($cible, $lien) {
+    if (is_link($lien)) {
+        @unlink($lien);
+    }
+
+    return @symlink(chemin_relatif(dirname($lien), $cible), $lien);
+}
+
+/** Lien des images (public/storage) en relatif : remplace celui, absolu, que crée « artisan storage:link ». */
+function lier_images() {
+    $lien = racine().'/public/storage';
+    if (is_link($lien) && strpos(readlink($lien), '/') !== 0) {
+        return true;
+    }
+    if (file_exists($lien) && ! is_link($lien)) {
+        return false;
+    }
+
+    return lier_relatif(racine().'/storage/app/public', $lien);
+}
+
+/** Dossier web branché par un lien absolu (ancienne installation) : on le remplace par un lien relatif. */
+function reparer_lien_web() {
+    $web = dossier_web();
+    if ($web && is_link($web) && strpos(readlink($web), '/') === 0 && realpath($web) === realpath(racine().'/public')) {
+        if (lier_relatif(racine().'/public', $web)) {
+            ok("Lien du dossier web corrigé : $web → ".readlink($web));
+        }
+    }
 }
