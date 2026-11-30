@@ -624,3 +624,11 @@ Tests : **107/107**.
 - deploy/installer.sh (première installation, relançable), deploy/mettre-a-jour.sh (sauvegarde de la base, maintenance courte, mise à jour, retour en ligne garanti), deploy/commun.sh (détection de PHP 8.3+, extensions, Composer).
 - .env.production.example à jour (SasPay, base cPanel, lecture d'affiche facultative) ; public/.htaccess : redirection vers https://mondialitosports.com (sans www) et en-têtes de sécurité.
 - DEPLOIEMENT.md réécrit pas à pas pour cPanel ; mettre-a-jour-pc.bat pour mettre à jour le PC depuis GitHub. cal.pdf et guide.pdf retirés du dépôt.
+
+## Lot 55 : SasPay renforcé (fiche d'intégration officielle)
+- Livraison seulement si la transaction est SUCCESS à la vérification finale (GET /payments/{id}/verify/), une seule fois (verrou en base).
+- Webhook : réponse 200 immédiate, traitement juste après ; transaction.failed traité ; webhook.test accepté.
+- Erreurs : relance automatique seulement en cas de coupure réseau ; 401/403 signalés dans le journal (message neutre au client), 429 « réessayez dans une minute », 422 message de SasPay.
+- Page de paiement expirée ou échouée : oubliée, le client peut payer à nouveau.
+- Comptabilité : montants payé / net et frais de SasPay gardés avec le paiement.
+- saspay:test vérifie la clé et liste les réseaux du compte (OTP compris). SASPAY_API_KEY accepté comme nom de variable.

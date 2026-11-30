@@ -79,9 +79,15 @@ Elle fait tourner : les articles programmés, les rappels du tirage au sort la v
 1. Tableau de bord SasPay → *Webhooks* → nouveau webhook :
    adresse **`https://mondialitosports.com/webhooks/saspay`**, événement **`transaction.success`**.
 2. Copiez le secret affiché (il n'est montré qu'une fois) dans `.env` → `SASPAY_WEBHOOK_SECRET=`.
-3. Terminal : `cd ~/mondialitosports && php artisan optimize`
-4. Admin → Paramètres → « Paiement en ligne SasPay » doit afficher **Activé · mode test** → « Faire un paiement de test (100 F) ».
-5. Quand tout marche : remplacez la clé par `sk_live_…` (et le secret du webhook de production), puis `php artisan optimize`.
+3. Terminal : `cd ~/mondialitosports && php artisan optimize`, puis `php artisan saspay:test` : la clé est vérifiée et les réseaux du compte s'affichent.
+4. Tableau de bord SasPay → Webhooks → envoyer l'événement **`webhook.test`** : il doit être marqué livré (réponse 200).
+5. Admin → Paramètres → « Paiement en ligne SasPay » doit afficher **Activé · mode test** → « Faire un paiement de test (100 F) ».
+6. Parcours complet en test : acheter un billet sur le site, payer sur la page SasPay, vérifier que le billet arrive tout seul.
+7. Quand tout marche : remplacez la clé par `sk_live_…` (et le secret du webhook de production), puis `php artisan optimize`.
+   Premier paiement réel : un petit montant (offre à 100 F).
+
+> **Non vérifié à ce jour** : l'intégration est testée avec des réponses SasPay simulées (création de la page, statut, vérification finale,
+> webhook signé, échec, clé refusée). Le premier vrai essai en mode test (étapes 3 à 6) reste à faire avec votre clé `sk_test_…`.
 
 ## Étape 5 — E-mails fiables (Brevo, facultatif mais conseillé)
 

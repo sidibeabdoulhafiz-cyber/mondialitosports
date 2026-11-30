@@ -17,7 +17,7 @@ return [
     | Test : clé sk_test_… (aucune transaction réelle). Production : clé sk_live_….
     */
     'saspay' => [
-        'cle' => env('SASPAY_SECRET_KEY'),
+        'cle' => env('SASPAY_SECRET_KEY', env('SASPAY_API_KEY')),
         'secret_webhook' => env('SASPAY_WEBHOOK_SECRET'),
         'pays' => env('SASPAY_PAYS', 'CI'),
         // ADD_ON : frais ajoutés au prix payé par le client ; DEDUCTED : frais déduits de ce que vous recevez ; vide : réglage du compte

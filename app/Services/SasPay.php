@@ -38,7 +38,9 @@ class SasPay
 
     private function http(): PendingRequest
     {
-        return Http::baseUrl(self::urlApi())->withToken((string) config('mondialito.saspay.cle'))->acceptJson()->asJson()->timeout(30)->retry(2, 500, throw: false);
+        return Http::baseUrl(self::urlApi())->withToken((string) config('mondialito.saspay.cle'))->acceptJson()->asJson()->timeout(30)
+            // On ne relance que les coupures réseau : jamais une erreur 401, 403, 422 ou 429
+            ->retry(2, 500, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false);
     }
 
     /** Données utiles d'une réponse SasPay (elles sont parfois dans « data »). */
@@ -52,8 +54,16 @@ class SasPay
     /** Crée (ou reprend) la page de paiement SasPay d'un paiement et renvoie son adresse. */
     public function creerSession(Paiement $p): string
     {
+        // Page déjà créée : on la reprend si elle attend encore un paiement ; sinon (expirée, échouée) on en crée une neuve
         if ($p->checkout_url && $p->saspay_session_id && $p->statut === StatutPaiement::EnAttente) {
-            return $p->checkout_url;
+            $statut = $this->verifier($p);
+            $p->refresh();
+            if ($p->statut !== StatutPaiement::EnAttente) {
+                throw new RuntimeException('Ce paiement est déjà confirmé.');
+            }
+            if ($p->checkout_url && in_array($statut, ['PENDING', null], true)) {
+                return $p->checkout_url;
+            }
         }
         $u = $p->user;
         $corps = array_filter([
@@ -72,8 +82,16 @@ class SasPay
         $r = $this->http()->post('/checkout-sessions/', $corps);
         $d = $this->donnees($r);
         if (! $r->successful() || blank($d['checkout_url'] ?? null) || blank($d['id'] ?? null)) {
-            Log::warning('SasPay : création de la page de paiement impossible', ['statut' => $r->status(), 'reponse' => Str::limit($r->body(), 500)]);
-            throw new RuntimeException($r->json('error.message') ?: 'Le paiement en ligne ne répond pas pour le moment. Réessayez dans un instant.');
+            $code = $r->status();
+            // 401 / 403 : clé invalide, compte suspendu… problème de réglage, pas du client : on prévient l'équipe dans le journal
+            Log::{in_array($code, [401, 403], true) ? 'critical' : 'warning'}('SasPay : création de la page de paiement impossible',
+                ['statut' => $code, 'code' => $r->json('error.code'), 'message' => $r->json('error.message')]);
+            throw new RuntimeException(match (true) {
+                in_array($code, [401, 403], true) => 'Le paiement en ligne est momentanément indisponible. L’équipe Mondialito est prévenue.',
+                $code === 429 => 'Beaucoup de paiements en même temps : réessayez dans une minute.',
+                $code === 422 && is_string($r->json('error.message')) => $r->json('error.message'),
+                default => 'Le paiement en ligne ne répond pas pour le moment. Réessayez dans un instant.',
+            });
         }
         $p->forceFill([
             'fournisseur' => 'saspay',
@@ -98,23 +116,35 @@ class SasPay
             return null;
         }
         $d = $this->donnees($r);
-        $statut = strtoupper((string) ($d['status'] ?? ''));
-        if ($statut === 'PAID' && strtoupper((string) ($d['transaction_status'] ?? 'SUCCESS')) === 'SUCCESS') {
-            $this->confirmer($p, (string) ($d['transaction_id'] ?? ''));
+        $statut = strtoupper((string) ($d['status'] ?? '')) ?: null;
+        $transaction = (string) ($d['transaction_id'] ?? '');
+
+        if ($statut === 'PAID' && $transaction !== '') {
+            // Preuve finale : la transaction elle-même doit être SUCCESS (GET /payments/{id}/verify/)
+            $infos = $this->transaction($transaction);
+            if (strtoupper((string) ($infos['status'] ?? '')) !== 'SUCCESS') {
+                return 'PENDING';   // pas encore confirmé (ou vérification impossible) : on réessaiera
+            }
+            $this->confirmer($p, $transaction, $infos);
+
+            return 'PAID';
+        }
+        // Page expirée, annulée ou paiement échoué : on l'oublie, le client pourra en ouvrir une neuve
+        if (in_array($statut, ['EXPIRED', 'CANCELLED', 'CANCELED', 'FAILED'], true) || strtoupper((string) ($d['transaction_status'] ?? '')) === 'FAILED') {
+            $p->forceFill(['saspay_session_id' => null, 'checkout_url' => null])->save();
         }
 
-        return $statut ?: null;
+        return $statut;
     }
 
     /** Paiement confirmé par SasPay : validé automatiquement (une seule fois), billets / licences / voix délivrés. */
-    public function confirmer(Paiement $paiement, string $transactionId): Paiement
+    public function confirmer(Paiement $paiement, string $transactionId, array $infos = []): Paiement
     {
-        $p = DB::transaction(function () use ($paiement, $transactionId) {
+        $p = DB::transaction(function () use ($paiement, $transactionId, $infos) {
             $p = Paiement::whereKey($paiement->getKey())->lockForUpdate()->firstOrFail();
             if (! in_array($p->statut, [StatutPaiement::EnAttente, StatutPaiement::Refuse], true)) {
                 return $p;   // déjà traité (retour client et notification arrivent souvent ensemble)
             }
-            $infos = $transactionId !== '' ? $this->transaction($transactionId) : [];
             $p->forceFill([
                 'statut' => StatutPaiement::Valide,
                 'fournisseur' => 'saspay',
@@ -127,6 +157,8 @@ class SasPay
                 'verifie_at' => now(),
                 'verifie_par' => null,   // confirmé par SasPay, pas par une personne
                 'soumis_at' => now(),
+                // Comptabilité : ce que le client a déboursé et ce qui revient à Mondialito (jamais « amount » seul)
+                'lecture_auto' => ['saspay' => array_intersect_key($infos, array_flip(['id', 'reference', 'status', 'network', 'currency', 'requested_amount', 'debited_amount', 'charged', 'net_amount', 'client_fee', 'fee', 'fee_charge_mode']))],
             ])->save();
             $p->payable?->apresPaiementValide($p);
 
@@ -167,8 +199,8 @@ class SasPay
      */
     public function traiterNotification(array $evenement): void
     {
-        if (($evenement['event'] ?? '') !== 'transaction.success') {
-            return;
+        if (! in_array($evenement['event'] ?? '', ['transaction.success', 'transaction.failed'], true)) {
+            return;   // webhook.test et autres : rien à faire
         }
         $this->verifierEnAttente(48);
     }

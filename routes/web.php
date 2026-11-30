@@ -178,7 +178,9 @@ Route::post('/webhooks/saspay', function (\Illuminate\Http\Request $request, \Ap
     if (! \App\Services\SasPay::signatureValide($corps, $request->header('X-Webhook-Signature'), $request->header('X-Webhook-Timestamp'))) {
         return response()->json(['ok' => false], 401);
     }
-    $saspay->traiterNotification(json_decode($corps, true) ?: []);
+    // Réponse immédiate à SasPay, vérification juste après (traitement idempotent : un événement peut arriver plusieurs fois)
+    $evenement = json_decode($corps, true) ?: [];
+    app()->terminating(fn () => $saspay->traiterNotification($evenement));
 
     return response()->json(['ok' => true]);
 })->middleware('throttle:120,1')->name('webhooks.saspay');

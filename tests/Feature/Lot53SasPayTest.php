@@ -95,3 +95,32 @@ test('admin : état de SasPay et paiement de test de 100 F', function () {
         ->callAction(\Filament\Actions\Testing\TestAction::make('testerSasPay')->schemaComponent('saspay_actions', schema: 'form'))->assertNotified('Connexion SasPay réussie');
     Http::assertSent(fn ($r) => $r['amount'] === '100.00');
 });
+
+test('transaction pas encore SUCCESS à la vérification finale : rien n’est délivré', function () {
+    Http::fake([
+        'sandbox-api.saspay.me/api/v1/checkout-sessions/' => Http::response(['data' => ['id' => 'sess-1', 'checkout_url' => 'https://pay.saspay.me/checkout/abc']], 201),
+        'sandbox-api.saspay.me/api/v1/checkout-sessions/sess-1/status/' => Http::response(['data' => ['status' => 'PAID', 'transaction_id' => 'tx-9', 'transaction_status' => 'SUCCESS']]),
+        'sandbox-api.saspay.me/api/v1/payments/tx-9/verify/' => Http::response(['data' => ['id' => 'tx-9', 'status' => 'PENDING']]),
+    ]);
+    $this->actingAs($this->client);
+    Livewire::test(Suivi::class, ['paiement' => $this->p])->call('payerEnLigne');
+    expect(app(\App\Services\SasPay::class)->verifier($this->p->fresh()))->toBe('PENDING')
+        ->and($this->p->fresh()->statut)->toBe(StatutPaiement::EnAttente);
+});
+
+test('paiement échoué : la page est oubliée et le client peut réessayer ; clé refusée : message clair', function () {
+    Http::fake([
+        'sandbox-api.saspay.me/api/v1/checkout-sessions/' => Http::sequence()
+            ->push(['data' => ['id' => 'sess-1', 'checkout_url' => 'https://pay.saspay.me/checkout/abc']], 201)
+            ->push(['data' => ['id' => 'sess-2', 'checkout_url' => 'https://pay.saspay.me/checkout/def']], 201)
+            ->push(['success' => false, 'error' => ['message' => 'Clé invalide', 'code' => 'invalid_key'], 'code' => 401], 401),
+        'sandbox-api.saspay.me/api/v1/checkout-sessions/sess-1/status/' => Http::response(['data' => ['status' => 'FAILED', 'transaction_status' => 'FAILED']]),
+        'sandbox-api.saspay.me/api/v1/checkout-sessions/sess-2/status/' => Http::response(['data' => ['status' => 'EXPIRED']]),
+    ]);
+    $this->actingAs($this->client);
+    $c = Livewire::test(Suivi::class, ['paiement' => $this->p])->call('payerEnLigne')->assertRedirect('https://pay.saspay.me/checkout/abc');
+    Livewire::test(Suivi::class, ['paiement' => $this->p->fresh()])->call('payerEnLigne')->assertRedirect('https://pay.saspay.me/checkout/def');
+    expect($this->p->fresh()->saspay_session_id)->toBe('sess-2');
+    Livewire::test(Suivi::class, ['paiement' => $this->p->fresh()])->call('payerEnLigne')
+        ->assertHasErrors(['enligne'])->assertSee('momentanément indisponible');
+});

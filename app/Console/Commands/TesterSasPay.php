@@ -27,6 +27,22 @@ class TesterSasPay extends Command
         $this->info('Mode : '.(SasPay::estTest() ? 'TEST (aucun argent réel)' : 'PRODUCTION (argent réel !)').' · '.SasPay::urlApi());
         $http = Http::baseUrl(SasPay::urlApi())->withToken((string) config('mondialito.saspay.cle'))->acceptJson()->timeout(30);
 
+        // Réglages du compte : réseaux et codes OTP éventuels
+        $tarifs = $http->get('/pricing/my-rates/');
+        if ($tarifs->status() === 401) {
+            $this->error('Clé refusée par SasPay (401) : vérifiez SASPAY_SECRET_KEY.');
+
+            return self::FAILURE;
+        }
+        if ($tarifs->successful()) {
+            $this->info('Clé acceptée. Réseaux du compte :');
+            foreach ((array) ($tarifs->json('data') ?? $tarifs->json()) as $t) {
+                if (is_array($t)) {
+                    $this->line('  · '.collect($t)->only(['network', 'network_code', 'country', 'payin_fee', 'otp_required'])->map(fn ($v, $k) => $k.'='.json_encode($v, JSON_UNESCAPED_UNICODE))->implode(' '));
+                }
+            }
+        }
+
         if ($id = $this->option('session')) {
             $r = $http->get('/checkout-sessions/'.$id.'/status/');
             $this->line(json_encode($r->json(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
