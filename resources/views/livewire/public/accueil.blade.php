@@ -187,22 +187,42 @@
                 <h2 id="titre-services" class="ms-titre text-2xl sm:text-4xl">Plus qu’un média</h2>
                 <p class="mt-3 text-ms-gris">Informer, couvrir, valoriser et promouvoir : Mondialito Sports accompagne les sportifs, les clubs, les organisateurs et les partenaires qui font vivre le sport.</p>
             </div>
-            <div class="ms-defile -mx-4 mt-6 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+            <div class="ms-defile -mx-4 mt-6 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
                 @foreach ([
-                    ['Média sportif', 'Site d’information, réseaux sociaux, vidéos, reportages et interviews : l’actualité de toutes les disciplines.'],
-                    ['Couverture d’événements', 'Couverture médiatique des compétitions organisées par les clubs, associations et promoteurs.'],
-                    ['Production audiovisuelle', 'Interviews, émissions, reportages et contenus sportifs pour le web et les réseaux.'],
-                    ['Promotion sportive', 'Visibilité des clubs, des sportifs, des sportives et des compétitions auprès du public et des partenaires.'],
-                    ['Organisation de compétitions', 'Nos propres événements (Mondialito, KO Mondialito, Veteran Ligue) et l’accompagnement de vos tournois.'],
-                    ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.'],
-                ] as [$titre, $texte])
-                    <div class="w-[78%] shrink-0 snap-start rounded-2xl bg-white p-5 ring-1 ring-ms-ligne sm:w-auto sm:p-6">
-                        <h3 class="text-lg font-bold">{{ $titre }}</h3>
-                        <p class="mt-2 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
-                    </div>
+                    ['Média sportif', 'Site d’information, réseaux sociaux, vidéos, reportages et interviews : l’actualité de toutes les disciplines.',
+                        'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'],
+                    ['Couverture d’événements', 'Couverture médiatique des compétitions organisées par les clubs, associations et promoteurs.',
+                        'M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'],
+                    ['Production audiovisuelle', 'Interviews, émissions, reportages et contenus sportifs pour le web et les réseaux.',
+                        'M3 7h12v10H3zM15 10l6-3v10l-6-3'],
+                    ['Promotion sportive', 'Visibilité des clubs, des sportifs, des sportives et des compétitions auprès du public et des partenaires.',
+                        'M3 10v4h3l7 5V5L6 10H3Zm14-2a5 5 0 0 1 0 8m2-11a9 9 0 0 1 0 14'],
+                    ['Organisation de compétitions', 'Nos propres événements (Mondialito, KO Mondialito, Veteran Ligue) et l’accompagnement de vos tournois.',
+                        'M7 4h10v3a5 5 0 0 1-10 0V4Zm5 8v4m-4 4h8M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3'],
+                    ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.',
+                        'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12H3zM3 12h18m-9-1v2'],
+                ] as $i => [$titre, $texte, $icone])
+                    <article class="group relative w-[80%] shrink-0 snap-start overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-ms-ligne transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgba(0,10,103,.35)] hover:ring-ms-bleu/30 sm:w-auto sm:p-7">
+                        <span class="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-ms-ciel transition duration-300 group-hover:scale-125" aria-hidden="true"></span>
+                        <span class="ms-titre pointer-events-none absolute right-5 top-4 text-sm text-ms-bleu/50" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
+                        <span class="relative grid size-14 place-items-center rounded-2xl bg-ms-navy text-ms-jaune shadow-[0_10px_20px_-10px_rgba(0,10,103,.7)] transition duration-300 group-hover:rotate-[-6deg] group-hover:bg-ms-bleu" aria-hidden="true">
+                            <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icone }}"/></svg>
+                        </span>
+                        <h3 class="relative mt-5 text-lg font-bold">{{ $titre }}</h3>
+                        <p class="relative mt-2 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
+                    </article>
                 @endforeach
             </div>
-            <a href="{{ route('contact') }}" wire:navigate class="ms-focus mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-ms-bleu px-6 font-semibold text-white hover:bg-ms-navy sm:mt-8 sm:w-auto">Parler de votre projet</a>
+            <div class="mt-8 flex flex-col items-stretch gap-4 rounded-3xl bg-ms-navy p-6 text-white sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                <div>
+                    <p class="ms-titre text-xl sm:text-2xl">Un tournoi, un club, un projet sportif ?</p>
+                    <p class="mt-1 text-sm text-white/75">Couverture, visibilité, organisation ou partenariat : parlons-en.</p>
+                </div>
+                <a href="{{ route('contact') }}" wire:navigate class="ms-focus inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ms-jaune px-6 font-bold text-ms-navy transition hover:brightness-95">
+                    Parler de votre projet
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </a>
+            </div>
         </div>
     </section>
 
