@@ -79,9 +79,27 @@ class TournoiResource extends Resource
                 ]),
 
                 Section::make('Format sportif')
-                    ->description('Le nombre de poules et le premier tour éliminatoire en découlent.')
+                    ->description('Poules puis tableau final, ou élimination directe dès le premier tour.')
                     ->schema([
-                        Grid::make(3)->schema([
+                        \Filament\Forms\Components\ToggleButtons::make('format_competition')->label('Format de la compétition')->inline()->live()
+                            ->options(['poules' => 'Poules puis phase finale', 'elimination' => 'Élimination directe (sans poules)'])
+                            ->default('poules')->required()
+                            ->disabled(fn (?Tournoi $record) => $record && ($record->poules()->exists() || \App\Models\Croisement::where('tournoi_id', $record->id)->exists()))
+                            ->helperText(fn (?Tournoi $record) => $record && ($record->poules()->exists() || \App\Models\Croisement::where('tournoi_id', $record->id)->exists())
+                                ? 'Le tirage a eu lieu : le format ne peut plus changer.' : null),
+                        TextInput::make('max_equipe')->label('Équipes au maximum')->numeric()->minValue(2)->maxValue(64)->default(16)->required()->live(onBlur: true)
+                            ->visible(fn (Get $get) => $get('format_competition') === 'elimination'),
+                        Text::make(function (Get $get) {
+                            $p = app(\App\Services\EliminationDirecteService::class)->plan(max(2, (int) $get('max_equipe')));
+
+                            return "Aperçu : tableau de {$p['taille']} places, premier tour : {$p['premier_tour']}, {$p['matchs']} matchs au total."
+                                .($p['exemptions'] ? " S’il y a {$p['equipes']} équipes, {$p['exemptions']} tête(s) de série passent directement au 2e tour." : '');
+                        })->color('gray')->visible(fn (Get $get) => $get('format_competition') === 'elimination'),
+                        Textarea::make('regles_elimination')->label('Règles affichées sur le site avant le début')->rows(5)->maxLength(3000)
+                            ->placeholder(fn (?Tournoi $record) => app(\App\Services\EliminationDirecteService::class)->regles($record ?? new Tournoi(['max_equipe' => 16])))
+                            ->helperText('Laissez vide pour afficher les règles standard ci-dessus.')
+                            ->visible(fn (Get $get) => $get('format_competition') === 'elimination'),
+                        Grid::make(3)->visible(fn (Get $get) => $get('format_competition') !== 'elimination')->schema([
                             TextInput::make('max_equipe')->label('Équipes au maximum')->numeric()->minValue(2)->default(16)->required()->live(onBlur: true),
                             TextInput::make('max_equipe_poule')->label('Équipes par poule')->numeric()->minValue(2)->default(4)->required()->live(onBlur: true),
                             TextInput::make('nbr_equipe_qualifie_poule')->label('Qualifiés par poule')->numeric()->minValue(1)->maxValue(4)->default(2)->required()->live(onBlur: true),
@@ -89,10 +107,12 @@ class TournoiResource extends Resource
                         Select::make('choix_derniere_equipe')->label('Places libres du tableau final : comment les attribuer')
                             ->options(ChoixDerniereEquipe::class)->native(false)->live()
                             ->default(ChoixDerniereEquipe::Best4e->value)->required()
+                            ->visible(fn (Get $get) => $get('format_competition') !== 'elimination')
                             ->helperText(fn (Get $get) => ($c = $get('choix_derniere_equipe')) ? (ChoixDerniereEquipe::tryFrom($c instanceof ChoixDerniereEquipe ? $c->value : (string) $c)?->explication()) : null),
                         Select::make('systeme_croisement')->label('Affrontements après les poules (premier tour du tableau final)')
                             ->options(\App\Enums\SystemeCroisement::class)->native(false)->live()
                             ->default(\App\Enums\SystemeCroisement::Rotation->value)->required()
+                            ->visible(fn (Get $get) => $get('format_competition') !== 'elimination')
                             ->helperText(fn (Get $get) => ($c = $get('systeme_croisement')) ? \App\Enums\SystemeCroisement::tryFrom($c instanceof \App\Enums\SystemeCroisement ? $c->value : (string) $c)?->explication() : null),
                         Text::make(function (Get $get) {
                             $max = max(0, (int) $get('max_equipe'));
@@ -106,7 +126,7 @@ class TournoiResource extends Resource
 
                             return "Aperçu : {$poules} poule(s) de {$parPoule}, {$qualifies} qualifié(s) direct(s), tableau de {$places}, premier tour : {$tour}."
                                 .($libres ? " {$libres} place(s) libre(s) à attribuer selon le système choisi ci-dessus." : '');
-                        })->color('gray'),
+                        })->color('gray')->visible(fn (Get $get) => $get('format_competition') !== 'elimination'),
                     ]),
 
                 Section::make('Tirage au sort')->icon('heroicon-o-sparkles')

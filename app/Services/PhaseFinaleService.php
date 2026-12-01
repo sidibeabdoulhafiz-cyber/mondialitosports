@@ -31,7 +31,8 @@ class PhaseFinaleService
         $n = 0;
         DB::transaction(function () use ($phase, &$n) {
             $numero = (int) Fixture::where('tournoi_id', $phase->tournoi_id)->count();
-            foreach (Croisement::where('phase_id', $phase->id)->whereNull('fixture_id')->orderBy('position_croisement')->get() as $c) {
+            // Un duel qui a déjà un vainqueur sans match (équipe exemptée du premier tour) n'a pas de match à jouer
+            foreach (Croisement::where('phase_id', $phase->id)->whereNull('fixture_id')->whereNull('gagnant_id')->orderBy('position_croisement')->get() as $c) {
                 $f = Fixture::create([
                     'tournoi_id' => $phase->tournoi_id, 'phase_id' => $phase->id,
                     'equipe_domicile_id' => $c->equipe1_id, 'equipe_exterieur_id' => $c->equipe2_id,
@@ -103,7 +104,7 @@ class PhaseFinaleService
         }
 
         $type = match ($duels->count()) {
-            16 => 'huitieme_finale', 8 => 'quart_finale', 4 => 'demi_finale', 2 => 'finale',
+            32 => 'seizieme_finale', 16 => 'huitieme_finale', 8 => 'quart_finale', 4 => 'demi_finale', 2 => 'finale',
             default => null,
         };
         if (! $type) {

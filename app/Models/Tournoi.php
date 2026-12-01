@@ -53,6 +53,8 @@ class Tournoi extends Model
         'tirage_lieu',
         'tirage_infos',
         'tirage_rappel_auto',
+        'format_competition',
+        'regles_elimination',
     ];
 
     protected $casts = [
@@ -69,6 +71,7 @@ class Tournoi extends Model
         'date_changee_at' => 'datetime',
         'tirage_at' => 'datetime',
         'tirage_rappel_auto' => 'boolean',
+        'tirage_tableau' => 'array',
         'tirage_rappel_envoye_at' => 'datetime',
     ];
 
@@ -261,10 +264,16 @@ class Tournoi extends Model
         return \App\Support\ChangementDate::decrire($this->date_debut_initiale, $this->date_debut, $this->motif_report, false, $this->date_fin_initiale);
     }
 
+    /** Format « élimination directe » : un tableau dès le premier tour, sans poules. */
+    public function estElimination(): bool
+    {
+        return $this->format_competition === 'elimination';
+    }
+
     /** Le tirage au sort a eu lieu : au moins une équipe est placée dans une poule. */
     public function tirageFait(): bool
     {
-        return $this->equipes()->whereNotNull('poule_id')->exists();
+        return $this->estElimination() ? filled($this->tirage_tableau['duels'] ?? null) : $this->equipes()->whereNotNull('poule_id')->exists();
     }
 
     /** Tirage annoncé, pas encore fait (affiché jusqu'à 3 h après l'heure prévue). */

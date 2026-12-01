@@ -4,6 +4,10 @@
     Sert à la réunion des présidents et au tirage au sort : tout le monde voit le chemin jusqu'à la finale.
 --}}
 @props(['tournoi', 'partie' => 'complet'])
+@if ($tournoi?->estElimination())
+    {{-- Pas de poules : les règles du tableau remplacent le schéma --}}
+    @if ($partie === 'complet')<x-ms.regles-elimination :tournoi="$tournoi" {{ $attributes }} />@endif
+@else
 @php
     $s = \App\Support\SchemaTournoi::pour($tournoi);
     $ord = fn (int $r) => \App\Support\SchemaTournoi::ordinal($r);
@@ -137,3 +141,4 @@
         </section>
     @endif
 </div>
+@endif

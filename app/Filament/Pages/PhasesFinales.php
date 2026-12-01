@@ -81,10 +81,43 @@ class PhasesFinales extends Page
     protected function getHeaderActions(): array
     {
         $sans = fn () => ! $this->tournoiId;
+        $elim = fn () => (bool) $this->tournoi()?->estElimination();
+        $ed = fn () => app(\App\Services\EliminationDirecteService::class);
 
         return [
+            Action::make('tirerTableau')->label('Tirer le tableau')->icon(Heroicon::OutlinedSparkles)->color('primary')
+                ->visible(fn () => $elim() && ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->requiresConfirmation()->modalHeading('Tirer le tableau à élimination directe')
+                ->modalDescription(function () use ($ed) {
+                    $p = $ed()->plan($ed()->equipes($this->tournoi())->count());
+
+                    return $p['valide']
+                        ? $p['equipes'].' équipes approuvées : tableau de '.$p['taille'].' places, premier tour : '.$p['premier_tour'].', '
+                            .($p['exemptions'] ? $p['exemptions'].' tête(s) de série exemptée(s) du premier tour. ' : 'aucune exemption. ')
+                            .'Le tirage est définitif dès le premier match ; il est publié sur le site.'
+                        : 'Il faut entre 2 et 64 équipes approuvées ('.$p['equipes'].' aujourd’hui).';
+                })
+                ->action(function () use ($ed) {
+                    try {
+                        $r = $ed()->tirer($this->tournoi(), auth()->user());
+                    } catch (\Illuminate\Validation\ValidationException $e) {
+                        Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
+
+                        return;
+                    }
+                    Notification::make()->success()->title('Tableau tiré : '.$r['matchs'].' match(s) créé(s) pour « '.$r['phase']->nom.' ».')
+                        ->body('Programmez leur date dans « Matchs et résultats ».')->send();
+                }),
+            Action::make('refaireTableau')->label('Refaire le tableau')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
+                ->visible(fn () => $elim() && Croisement::where('tournoi_id', $this->tournoiId)->exists() && $ed()->peutRefaire($this->tournoi()))
+                ->modalDescription('Possible tant qu’aucun match n’a commencé. Le tableau et ses matchs sont supprimés ; l’annulation et son motif restent tracés.')
+                ->schema([\Filament\Forms\Components\TextInput::make('motif')->label('Motif')->required()->maxLength(250)])
+                ->action(function (array $data) use ($ed) {
+                    $ed()->annuler($this->tournoi(), auth()->user(), $data['motif']);
+                    Notification::make()->success()->title('Tableau annulé : vous pouvez le tirer à nouveau.')->send();
+                }),
             Action::make('qualifies')->label(fn () => Qualification::where('tournoi_id', $this->tournoiId)->exists() ? 'Actualiser les qualifiés' : 'Déterminer les qualifiés')
-                ->icon(Heroicon::OutlinedCheckBadge)->disabled($sans)
+                ->icon(Heroicon::OutlinedCheckBadge)->disabled($sans)->hidden($elim)
                 ->requiresConfirmation()
                 ->modalDescription(fn () => 'Les qualifiés sont calculés à partir du classement actuel des poules. Système pour les places libres : '
                     .($this->tournoi()?->choix_derniere_equipe?->court() ?? 'meilleurs suivants').'.')
@@ -94,7 +127,7 @@ class PhasesFinales extends Page
                 }),
             Action::make('croisements')->label('Générer les croisements')->icon(Heroicon::OutlinedSparkles)->color('primary')
                 ->disabled(fn () => ! $this->tournoiId || ! Qualification::where('tournoi_id', $this->tournoiId)->exists())
-                ->visible(fn () => ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->visible(fn () => ! $elim() && ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
                 ->modalWidth('2xl')->modalSubmitActionLabel('Générer')
                 ->fillForm(fn () => ['type' => $this->tournoi()?->systeme_croisement?->value ?? 'rotation'])
                 ->schema([
@@ -143,7 +176,7 @@ class PhasesFinales extends Page
                     Notification::make()->{$ok ? 'success' : 'warning'}()->title($message)->send();
                 }),
             Action::make('supprimer')->label('Supprimer la phase finale')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
-                ->visible(fn () => Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->visible(fn () => ! $elim() && Croisement::where('tournoi_id', $this->tournoiId)->exists())
                 ->requiresConfirmation()->modalDescription('Les tours éliminatoires, leurs croisements et leurs matchs sont supprimés. La phase de groupes est conservée.')
                 ->action(function () {
                     DB::transaction(function () {
@@ -211,7 +244,7 @@ class PhasesFinales extends Page
     protected function getViewData(): array
     {
         if (! $this->tournoiId) {
-            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null, 'barrages' => collect(), 'systeme' => null];
+            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null, 'barrages' => collect(), 'systeme' => null, 'elimination' => false, 'plan' => null, 'tirage' => null];
         }
         $t = $this->tournoi();
         foreach (Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->get() as $p) {
@@ -226,6 +259,9 @@ class PhasesFinales extends Page
             'barrages' => (new QualificationService)->matchsBarrage($t),
             'systeme' => $t->choix_derniere_equipe,
             'urlMatch' => fn ($f) => FixtureResource::getUrl('feuille', ['record' => $f]),
+            'elimination' => $t->estElimination(),
+            'plan' => $t->estElimination() ? app(\App\Services\EliminationDirecteService::class)->plan(app(\App\Services\EliminationDirecteService::class)->equipes($t)->count()) : null,
+            'tirage' => $t->tirage_tableau,
         ];
     }
 }

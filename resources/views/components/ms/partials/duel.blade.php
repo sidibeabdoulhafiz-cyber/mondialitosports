@@ -15,7 +15,7 @@
         @endphp
         <div class="flex items-center gap-2.5 px-3 {{ $compact ? 'py-2' : 'py-2.5' }} {{ ! $loop->last ? 'border-b border-ms-ligne/70' : '' }} {{ $perdant ? 'opacity-50' : '' }}">
             <x-ms.equipe-logo :equipe="$eq" taille="sm" />
-            <span class="min-w-0 flex-1 truncate text-sm {{ $gagnant ? 'font-bold' : 'font-medium' }} {{ $eq ? '' : 'italic text-ms-gris' }}">{{ $eq?->nom ?? 'À déterminer' }}</span>
+            <span class="min-w-0 flex-1 truncate text-sm {{ $gagnant ? 'font-bold' : 'font-medium' }} {{ $eq ? '' : 'italic text-ms-gris' }}">{{ $eq?->nom ?? ($c?->gagnant_id && ! $c?->fixture_id ? 'Exempt' : 'À déterminer') }}</span>
             @if ($joue)
                 <span class="ms-score min-w-7 rounded px-1.5 text-center text-xl leading-snug {{ $gagnant ? 'bg-ms-navy text-ms-jaune' : 'bg-ms-fond' }}">{{ $sc($eq) }}</span>
             @elseif ($gagnant)

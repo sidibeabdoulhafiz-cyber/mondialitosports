@@ -9,6 +9,23 @@
             </div>
         @endif
 
+        @if ($elimination)
+            <x-filament::section heading="Élimination directe" :description="$plan['equipes'].' équipe(s) approuvée(s) · tableau de '.$plan['taille'].' places · '.$plan['exemptions'].' exemption(s) · '.$plan['matchs'].' match(s) au total'">
+                @if ($tirage)
+                    <p class="text-sm">Tableau tiré le {{ \Illuminate\Support\Carbon::parse($tirage['fait_le'])->translatedFormat('j F Y à H\hi') }} par {{ $tirage['par'] }} · {{ $tirage['methode'] }}.</p>
+                    <ol class="mt-3 grid gap-1 text-sm sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($tirage['ordre'] as $o)
+                            <li><span class="tabular-nums text-gray-500">{{ $o['tete'] }}.</span> {{ $o['nom'] }}@if ($o['fixee']) <x-filament::badge size="sm" class="inline-flex">tête de série</x-filament::badge>@endif</li>
+                        @endforeach
+                    </ol>
+                @else
+                    <p class="text-sm text-gray-600 dark:text-gray-300">Fixez les éventuelles têtes de série dans la fiche des équipes (champ « Tête de série »), puis cliquez sur « Tirer le tableau ». Les autres équipes sont placées par tirage au sort ; le résultat est publié sur le site.</p>
+                @endif
+                @foreach ($tirage['annulations'] ?? [] as $a)
+                    <p class="mt-2 text-xs text-gray-500">Tirage annulé le {{ \Illuminate\Support\Carbon::parse($a['annule_le'])->translatedFormat('j F Y à H\hi') }} par {{ $a['par'] }} : {{ $a['motif'] }}</p>
+                @endforeach
+            </x-filament::section>
+        @else
         {{-- 1. Qualifiés --}}
         <x-filament::section heading="1. Équipes qualifiées" :description="$qualifies->isEmpty() ? 'Quand les matchs de poule sont joués, cliquez sur « Déterminer les qualifiés ».' : $qualifies->flatten()->count().' équipe(s) qualifiée(s), d’après le classement des poules.'" collapsible :collapsed="$phases->isNotEmpty()">
             @if ($qualifies->isNotEmpty())
@@ -47,9 +64,11 @@
             </x-filament::section>
         @endif
 
+        @endif
+
         {{-- 2-4. Tours éliminatoires --}}
         @forelse ($phases as $phase)
-            @php $sansMatch = $phase->croisements->whereNull('fixture_id')->count(); @endphp
+            @php $sansMatch = $phase->croisements->whereNull('fixture_id')->whereNull('gagnant_id')->count(); @endphp
             <x-filament::section :heading="$phase->nom" :description="$phase->croisements->count().' duel(s)'">
                 @if ($sansMatch)
                     <x-slot name="afterHeader">{{ ($this->creerMatchsAction)(['phase' => $phase->id]) }}</x-slot>
@@ -66,13 +85,15 @@
                                 <span>Duel {{ $c->position_croisement }}@if ($f?->date_planifie) · {{ $f->date_planifie->translatedFormat('D j M, H\hi') }}@endif</span>
                                 @if ($f)
                                     <a href="{{ $urlMatch($f) }}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ $f->statut?->value === 'termine' ? 'Feuille de match' : 'Saisir le score' }}</a>
+                                @elseif ($c->gagnant_id)
+                                    <span>Exemption : qualifiée d’office</span>
                                 @else
                                     <span>Match à créer</span>
                                 @endif
                             </div>
                             @foreach ([[$c->equipe1, $f?->score_domicile], [$c->equipe2, $f?->score_exterieur]] as [$eq, $score])
                                 <div @class(['flex items-center gap-2 px-3 py-2 text-sm', 'font-bold' => $c->gagnant_id && $c->gagnant_id === $eq?->id, 'text-gray-400' => $c->gagnant_id && $c->gagnant_id !== $eq?->id])>
-                                    <span class="flex-1 truncate">{{ $eq?->nom ?? 'À déterminer' }}</span>
+                                    <span class="flex-1 truncate">{{ $eq?->nom ?? ($c->gagnant_id && ! $f ? 'Exempt' : 'À déterminer') }}</span>
                                     @if ($c->gagnant_id && $c->gagnant_id === $eq?->id)<x-filament::badge size="sm" color="success">qualifiée</x-filament::badge>@endif
                                     @if ($joue)<span class="ms-score w-8 text-right text-xl">{{ $score }}</span>@endif
                                 </div>

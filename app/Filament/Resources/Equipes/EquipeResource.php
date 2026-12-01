@@ -71,6 +71,9 @@ class EquipeResource extends Resource
                     ->helperText('Les poules complètes (selon le nombre d’équipes par poule du tournoi) ne peuvent pas recevoir d’équipe.')
                     ->helperText('Se règle aussi depuis « Poules et tirage ».'),
                 Select::make('statut')->options(StatutEquipe::class)->default(StatutEquipe::Approuve->value)->required()->native(false),
+                TextInput::make('tete_de_serie')->label('Tête de série (élimination directe)')->numeric()->integer()->minValue(1)->maxValue(64)
+                    ->helperText('1 = meilleure équipe. Les têtes de série les mieux classées sont exemptées du premier tour s’il manque des équipes ; les autres équipes sont tirées au sort.')
+                    ->visible(fn ($get) => (bool) \App\Models\Tournoi::find($get('tournoi_id'))?->estElimination()),
                 ChampImage::carre('logo', 'logos/equipes'),
             ]),
         ]);

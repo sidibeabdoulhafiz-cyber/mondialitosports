@@ -3,6 +3,8 @@
 
     @if (! $tournoiId)
         <x-filament::section><p class="text-sm text-gray-500">Choisissez un tournoi pour gérer ses poules.</p></x-filament::section>
+    @elseif ($this->tournoi()?->estElimination())
+        <x-filament::section><p class="text-sm text-gray-600 dark:text-gray-300">Ce tournoi se joue en élimination directe, sans poules. Le tableau se tire dans « Phases finales ».</p></x-filament::section>
     @else
         <div class="flex flex-wrap gap-2 text-sm">
             <x-filament::badge color="gray">{{ $stats['inscrites'] }} équipe(s) inscrite(s)</x-filament::badge>

@@ -17,6 +17,7 @@ class Equipe extends Model implements \App\Contracts\Payable
         'tournoi_id',
         'ville_id',
         'poule_id',
+        'tete_de_serie',
         'president_id',
         'nom',
         'logo',

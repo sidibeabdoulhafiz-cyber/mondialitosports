@@ -696,3 +696,20 @@ Tests : **107/107**.
 - Correctif : le modèle FeuilleMatch pointait vers une table inexistante (feuille_matches) ; il utilise feuille_matchs.
 - Migration 2026_12_01_110000 : ajouts seulement (colonnes sur fixtures, buts, cartons, feuille_matchs ; table evenements_match).
 - Tests : Lot61GestionnaireMatchTest (accès, doublons, double appui, verrou, corrections, validation, remplacements, incidents).
+
+## Lot 62 — Élimination directe sans poules (mission §6)
+
+- Tournoi : nouveau choix « Format de la compétition » (Poules puis phase finale / Élimination directe). Les tournois
+  existants restent « poules » (rien ne change pour eux). Le format est verrouillé une fois le tirage fait.
+- Règles visibles avant le début (texte libre ou règles standard générées) et résultat du tirage publiés sur la page
+  du tournoi (composant x-ms.regles-elimination, qui remplace aussi le schéma des poules).
+- EliminationDirecteService : tableau = plus petite puissance de 2 (12 → 16, 24 → 32, 48 → 64) ; exemptions pour les
+  meilleures têtes de série ; têtes de série fixées dans la fiche équipe, autres équipes tirées au sort (random_int) ;
+  placement classique (1 et 2 seulement en finale) ; trace (qui, quand, méthode, ordre, duels, annulations motivées).
+  « Refaire le tableau » possible tant qu'aucun match n'a commencé.
+- Phases finales (admin) : « Tirer le tableau » / « Refaire le tableau » pour ces tournois ; la page Poules est désactivée.
+- PhaseFinaleService : pas de match pour un duel d'exemption ; tour suivant aussi depuis 32 duels (64 équipes).
+- Correctif public : le tableau n'affiche plus de « Champion » avant la finale (une exemption passait pour un vainqueur).
+- Tests : Lot62EliminationDirecteTest — 8, 12, 16, 24, 32, 48 équipes jouées jusqu'au champion (n − 1 matchs), 2 et 3
+  équipes, limites, tirage unique, refaire le tableau, administration et page publique.
+- Migration 2026_12_01_120000 : ajouts seulement.

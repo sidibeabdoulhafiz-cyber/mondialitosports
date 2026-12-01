@@ -60,7 +60,8 @@ class Poules extends Page
 
     protected function getHeaderActions(): array
     {
-        $sansTournoi = fn () => ! $this->tournoiId;
+        // Pas de tournoi choisi, ou tournoi à élimination directe (pas de poules : le tableau se tire dans « Phases finales »)
+        $sansTournoi = fn () => ! $this->tournoiId || (bool) $this->tournoi()?->estElimination();
 
         return [
             Action::make('creerPoules')->label('Créer les poules')->icon(Heroicon::OutlinedPlus)->color('gray')->disabled($sansTournoi)

@@ -20,7 +20,8 @@
         $duels[$tour->id] = array_pad($liste, max($attendus, count($liste)), null);
     }
     $finale = $tours->last();
-    $champion = $finale ? collect($duels[$finale->id] ?? [])->first()?->gagnant : null;
+    // Champion seulement quand le dernier tour est la finale (sinon le « vainqueur » d'une exemption passerait pour champion)
+    $champion = $finale && ($finale->type?->value ?? $finale->type) === 'finale' ? collect($duels[$finale->id] ?? [])->first()?->gagnant : null;
 
     // Onglet ouvert par défaut : premier tour qui contient un duel non joué
     $tourCourant = $tours->first(fn ($t) => collect($duels[$t->id])->contains(fn ($c) => ! $c?->gagnant_id))?->id ?? $tours->last()?->id;
