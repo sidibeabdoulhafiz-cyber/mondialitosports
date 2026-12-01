@@ -788,3 +788,14 @@ Tests : **107/107**.
   - en cache : /build (fichiers versionnés), images et polices du thème ; caches effacés à chaque VERSION.
 - Vérifié dans Chromium : hors ligne → page « Pas de connexion » ; en ligne → page à jour ; cache sans aucune page.
 - Tests : Lot69PwaTest.
+
+## Lot 70 — Comptes, documentation, rapport final (mission §12, §16, §18)
+
+- Mot de passe oublié : même réponse pour une adresse inconnue que pour une adresse connue (LienReinitialisationNeutre),
+  pour ne pas révéler qui a un compte.
+- Cookie de session : « Secure » par défaut dès que APP_URL est en https (SESSION_SECURE_COOKIE garde la main).
+- Tests : Lot70ComptesTest (5 essais de connexion par minute puis 429, réponse neutre, réglages de cookie).
+- docs/GUIDE_ADMINISTRATION.md : rôles, formats, tirage, gestionnaire de match, documents imprimables, joueurs,
+  historique et palmarès, PWA, mise à jour, sauvegarde et retour arrière. Avec GUIDE_EMAILS_ET_CONTACT.md et
+  GUIDE_PAIEMENTS_FRAIS.md.
+- Rapport final ajouté au document d'audit.
