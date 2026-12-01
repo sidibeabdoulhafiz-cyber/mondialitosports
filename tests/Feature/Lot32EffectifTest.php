@@ -62,7 +62,7 @@ test('effectif : le président voit, ajoute et corrige ses joueurs ; il ne peut 
     $this->actingAs(User::factory()->create())->get(route('compte.effectif', $this->equipe))->assertForbidden();
 
     $c = Livewire::actingAs($this->president)->test(Effectif::class, ['equipe' => $this->equipe])
-        ->call('nouveau')->set('prenom', 'Ibrahim')->set('nom', 'Touré')->set('dorsard', '9')->call('enregistrer')->assertHasNoErrors();
+        ->call('nouveau')->set('prenom', 'Ibrahim')->set('nom', 'Touré')->set('dorsard', '88')->call('enregistrer')->assertHasNoErrors();
     $j = Joueur::where('equipe_id', $this->equipe->id)->where('nom', 'Touré')->firstOrFail();
 
     $c->call('modifier', $j->id)->set('nom', 'Touré Junior')->call('enregistrer')->assertHasNoErrors();

@@ -85,6 +85,32 @@
                     <span class="mt-1 block text-xs text-ms-gris">Elle évite de confondre deux joueurs qui portent le même nom.</span>
                     @error('date_naissance')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                 </label>
+                <div class="sm:col-span-2">
+                    <span class="text-sm font-semibold">Photo (facultative)</span>
+                    <div class="mt-1 flex items-center gap-4">
+                        @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
+                            <img src="{{ $photo->temporaryUrl() }}" alt="Aperçu de la photo" class="size-16 shrink-0 rounded-full object-cover ring-1 ring-ms-ligne">
+                        @elseif ($photoActuelle && ! $sansPhoto)
+                            <img src="{{ asset('storage/'.$photoActuelle) }}" alt="Photo actuelle" class="size-16 shrink-0 rounded-full object-cover ring-1 ring-ms-ligne">
+                        @else
+                            <span class="grid size-16 shrink-0 place-items-center rounded-full bg-[#F3F5FC] text-ms-gris" aria-hidden="true">
+                                <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <label class="ms-focus inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">
+                                <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                                {{ $photoActuelle || $photo ? 'Changer la photo' : 'Ajouter une photo' }}
+                            </label>
+                            <span wire:loading wire:target="photo" class="block text-xs text-ms-gris">Envoi de la photo…</span>
+                            @if ($photoActuelle && ! $photo)
+                                <label class="flex items-center gap-2 text-xs text-ms-gris"><input type="checkbox" wire:model.live="sansPhoto" class="rounded"> Retirer la photo actuelle</label>
+                            @endif
+                            <span class="block text-xs text-ms-gris">JPG, PNG ou WebP, 5 Mo au plus. Recadrée en carré ; elle apparaît sur la licence et la feuille de match.</span>
+                        </div>
+                    </div>
+                    @error('photo')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                </div>
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="submit" wire:loading.attr="disabled" class="ms-focus min-h-11 rounded-full bg-ms-bleu px-5 text-sm font-bold text-white hover:bg-ms-navy disabled:opacity-60">{{ $edition ? 'Enregistrer' : 'Ajouter' }}</button>
@@ -125,7 +151,14 @@
                 @endphp
                 <article wire:key="j-{{ $j->id }}" class="rounded-2xl bg-white p-3 ring-1 ring-ms-ligne sm:p-4 {{ $actif ? '' : 'opacity-60' }}">
                     <div class="flex flex-wrap items-center gap-3">
-                        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-ms-navy text-sm font-bold text-white">{{ $j->dorsard ?? '-' }}</span>
+                        @if ($j->photo)
+                            <span class="relative shrink-0">
+                                <img src="{{ asset('storage/'.$j->photo) }}" alt="" class="size-10 rounded-full object-cover" loading="lazy">
+                                <span class="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-ms-navy text-[10px] font-bold text-white">{{ $j->dorsard ?? '-' }}</span>
+                            </span>
+                        @else
+                            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-ms-navy text-sm font-bold text-white">{{ $j->dorsard ?? '-' }}</span>
+                        @endif
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-bold">{{ trim($j->prenom.' '.$j->nom) }}</p>
                             <p class="truncate text-xs text-ms-gris">

@@ -713,3 +713,19 @@ Tests : **107/107**.
 - Tests : Lot62EliminationDirecteTest — 8, 12, 16, 24, 32, 48 équipes jouées jusqu'au champion (n − 1 matchs), 2 et 3
   équipes, limites, tirage unique, refaire le tableau, administration et page publique.
 - Migration 2026_12_01_120000 : ajouts seulement.
+
+## Lot 63 — Photos des joueurs, feuilles de match PDF, liste des équipes imprimable (mission §5, §8, §9)
+
+- Effectif (président) : ajout / changement / retrait de la photo du joueur. Contrôle du fichier (vraie image JPG,
+  PNG ou WebP, 5 Mo max, 120 px min), puis réenregistrement en JPEG carré 600 × 600 : le fichier envoyé n'est jamais
+  gardé tel quel (métadonnées GPS, contenu caché supprimés). Ancienne photo effacée du disque.
+- Date de naissance toujours facultative. Doublons refusés dans l'équipe : même joueur (nom + prénom, sauf dates de
+  naissance différentes) ou même numéro de maillot ; le contrôle « joueur déjà dans une autre équipe en lice » reste.
+- Feuille de match PDF (FeuilleMatchPdf, /gestion-matchs/{match}/feuille.pdf, admin + gestionnaire attitré) : A4 fond
+  blanc, 3 pages : feuille (2 colonnes, 20 joueurs max par équipe : n°, nom, n° de licence, statut, QR code du numéro
+  de licence lu par « Contrôle à l'entrée »), contrôle des joueurs (cases présent / identité), rapport des officiels
+  (buts, cartons, remplacements, incidents réels + lignes vides, rapports arbitre / commissaire, signatures).
+  QR codes vérifiés : les 20 codes d'une feuille se décodent depuis le PDF.
+- Liste des équipes inscrites PDF (ListeEquipesPdf, bouton « Équipes inscrites (PDF) » sur la fiche tournoi) :
+  n°, équipe, ville, statut, poule ou tête de série, joueurs, licences actives, date d'inscription. Aucune donnée privée.
+- Tests : Lot63JoueursTest, Lot63DocumentsTest. Aucune migration.

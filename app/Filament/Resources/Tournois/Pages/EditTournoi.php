@@ -17,6 +17,8 @@ class EditTournoi extends EditRecord
     {
         return [
             $this->actionAnnoncerChangement(),
+            Action::make('listeEquipes')->label('Équipes inscrites (PDF)')->icon('heroicon-o-printer')->color('gray')
+                ->url(fn () => route('admin.tournois.equipes.pdf', $this->record->id), shouldOpenInNewTab: true),
             Action::make('rappelTirage')->label('Envoyer le rappel du tirage')->icon('heroicon-o-envelope')->color('gray')
                 ->visible(fn () => $this->record->tirageAVenir())
                 ->requiresConfirmation()->modalHeading('Envoyer le rappel du tirage au sort')

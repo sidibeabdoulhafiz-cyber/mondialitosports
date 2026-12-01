@@ -8,7 +8,13 @@
     $champ = 'min-h-11 w-full rounded-xl border border-ms-ligne bg-white px-3 text-base focus:border-ms-bleu focus:ring-2 focus:ring-ms-bleu/30';
 @endphp
 <div class="mx-auto max-w-4xl space-y-4" wire:poll.20s.visible>
-    <x-ms.retour :secours="route('gestion.matchs')" libelle="Mes matchs" />
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <x-ms.retour :secours="route('gestion.matchs')" libelle="Mes matchs" />
+        <a href="{{ route('gestion.match.pdf', $m) }}" target="_blank" rel="noopener" class="ms-focus inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
+            Feuille PDF à imprimer
+        </a>
+    </div>
 
     {{-- Tableau d'affichage --}}
     <section class="overflow-hidden rounded-3xl bg-ms-navy text-white" aria-label="Score">

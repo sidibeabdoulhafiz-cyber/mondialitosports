@@ -10,6 +10,7 @@ use App\Services\EffectifService;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Effectif d'une équipe, géré par son président (ou un administrateur) :
@@ -19,6 +20,7 @@ use Livewire\Component;
 class Effectif extends Component
 {
     use Concerns\AccesEquipe;
+    use WithFileUploads;
 
     public Equipe $equipe;
 
@@ -32,6 +34,11 @@ class Effectif extends Component
     public ?int $poste_id = null;
     public ?string $dorsard = null;
     public ?string $date_naissance = null;
+
+    /** Photo envoyée par le président (facultative), photo actuelle, demande de retrait de la photo. */
+    public $photo = null;
+    public ?string $photoActuelle = null;
+    public bool $sansPhoto = false;
 
     /** Demande de retrait : joueur visé et motif. */
     public ?int $retrait = null;
@@ -58,7 +65,7 @@ class Effectif extends Component
         if (! $this->garde()) {
             return;
         }
-        $this->reset(['edition', 'prenom', 'nom', 'poste_id', 'dorsard', 'date_naissance']);
+        $this->reset(['edition', 'prenom', 'nom', 'poste_id', 'dorsard', 'date_naissance', 'photo', 'photoActuelle', 'sansPhoto']);
         $this->resetValidation();
         $this->formulaire = true;
     }
@@ -75,6 +82,9 @@ class Effectif extends Component
         $this->poste_id = $j->poste_id;
         $this->dorsard = $j->dorsard !== null ? (string) $j->dorsard : null;
         $this->date_naissance = $j->date_naissance?->toDateString();
+        $this->photo = null;
+        $this->photoActuelle = $j->photo;
+        $this->sansPhoto = false;
         $this->resetValidation();
         $this->formulaire = true;
     }
@@ -98,20 +108,39 @@ class Effectif extends Component
             'poste_id' => ['nullable', 'exists:postes,id'],
             'dorsard' => ['nullable', 'integer', 'min:0', 'max:99'],
             'date_naissance' => ['nullable', 'date', 'before:today'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=120,min_height=120'],
         ], [
+            'photo.image' => 'Choisissez une photo (JPG, PNG ou WebP).',
+            'photo.mimes' => 'Formats acceptés : JPG, PNG ou WebP.',
+            'photo.max' => 'La photo ne doit pas dépasser 5 Mo.',
+            'photo.dimensions' => 'Photo trop petite : 120 × 120 pixels au minimum.',
             'prenom.required' => 'Indiquez le prénom du joueur.',
             'nom.required' => 'Indiquez le nom du joueur.',
             'dorsard.max' => 'Numéro de maillot entre 0 et 99.',
             'date_naissance.before' => 'La date de naissance doit être passée.',
         ]);
 
+        unset($d['photo']);
+        if ($this->photo) {
+            $d['photo'] = $this->service()->enregistrerPhoto($this->photo);
+        } elseif ($this->sansPhoto) {
+            $d['photo'] = null;
+        }
+
         $u = auth()->user();
-        if ($this->edition) {
-            $this->service()->corriger($u, $this->joueur($this->edition), $d);
-            $message = 'Joueur corrigé.';
-        } else {
-            $this->service()->ajouter($u, $this->equipe, $d);
-            $message = trim($d['prenom'].' '.$d['nom']).' est ajouté à l’effectif.';
+        try {
+            if ($this->edition) {
+                $this->service()->corriger($u, $this->joueur($this->edition), $d);
+                $message = 'Joueur corrigé.';
+            } else {
+                $this->service()->ajouter($u, $this->equipe, $d);
+                $message = trim($d['prenom'].' '.$d['nom']).' est ajouté à l’effectif.';
+            }
+        } catch (ValidationException $e) {
+            if (filled($d['photo'] ?? null)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($d['photo']);   // pas de fichier orphelin
+            }
+            throw $e;
         }
         $this->fermer();
         session()->flash('succes', $message);

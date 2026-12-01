@@ -40,6 +40,8 @@ class ViewTournoi extends ViewRecord
     {
         return [
             EditAction::make()->label('Modifier'),
+            \Filament\Actions\Action::make('listeEquipes')->label('Équipes inscrites (PDF)')->icon(Heroicon::OutlinedPrinter)->color('gray')
+                ->url(fn () => route('admin.tournois.equipes.pdf', $this->record->id), shouldOpenInNewTab: true),
             ActionGroup::make(TournoiResource::actionsStatut())->label('Statut et actions')->icon(Heroicon::OutlinedEllipsisVertical)->button()->color('gray'),
         ];
     }

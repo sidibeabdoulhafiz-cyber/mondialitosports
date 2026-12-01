@@ -119,8 +119,49 @@ class EffectifService
         }
     }
 
+    /**
+     * Photo d'un joueur : réenregistrée en JPEG carré 600 × 600 (recadrée au centre). Le fichier envoyé n'est jamais
+     * gardé tel quel : ce qui pourrait s'y cacher (script, position GPS des métadonnées) disparaît.
+     */
+    public function enregistrerPhoto(\Illuminate\Http\UploadedFile $fichier): string
+    {
+        $im = @imagecreatefromstring((string) file_get_contents($fichier->getRealPath()));
+        if (! $im) {
+            throw ValidationException::withMessages(['photo' => 'Cette image est illisible. Essayez une autre photo.']);
+        }
+        if (! imageistruecolor($im)) {
+            imagepalettetotruecolor($im);
+        }
+        $carre = imagecreatetruecolor(600, 600);
+        imagefill($carre, 0, 0, imagecolorallocate($carre, 255, 255, 255));
+        \App\Support\Gd::couvrir($carre, $im, 0, 0, 600, 600, 0.3);   // un peu vers le haut : le visage
+        $chemin = 'joueurs/'.\Illuminate\Support\Str::random(24).'.jpg';
+        \Illuminate\Support\Facades\Storage::disk('public')->put($chemin, \App\Support\Gd::jpeg($carre, 85));
+
+        return $chemin;
+    }
+
+    /** Même joueur deux fois dans l'équipe, ou numéro de maillot déjà porté : refusé. */
+    private function verifierDoublonEquipe(Equipe $equipe, array $d, ?int $sauf = null): void
+    {
+        $n = self::normaliser($d['nom'] ?? '');
+        $p = self::normaliser($d['prenom'] ?? '');
+        $dn = filled($d['date_naissance'] ?? null) ? Carbon::parse($d['date_naissance'])->toDateString() : null;
+        foreach (Joueur::where('equipe_id', $equipe->id)->actifs()->when($sauf, fn ($q) => $q->whereKeyNot($sauf))->get() as $j) {
+            $memeNom = self::normaliser($j->nom) === $n && self::normaliser($j->prenom) === $p;
+            $dj = $j->date_naissance?->toDateString();
+            if ($memeNom && ($dn === null || $dj === null || $dn === $dj)) {
+                throw ValidationException::withMessages(['nom' => trim($j->prenom.' '.$j->nom).' figure déjà dans l’effectif. S’il s’agit d’un homonyme, indiquez les dates de naissance des deux joueurs.']);
+            }
+            if (filled($d['dorsard'] ?? null) && $j->dorsard !== null && (int) $j->dorsard === (int) $d['dorsard']) {
+                throw ValidationException::withMessages(['dorsard' => 'Le numéro '.$d['dorsard'].' est déjà porté par '.trim($j->prenom.' '.$j->nom).'.']);
+            }
+        }
+    }
+
     private function verifierMercenaire(Equipe $equipe, array $d, ?int $sauf = null): void
     {
+        $this->verifierDoublonEquipe($equipe, $d, $sauf);
         if ($autre = $this->equipeEnLiceDeCeJoueur($equipe, $d['nom'], $d['prenom'], $d['date_naissance'] ?? null, $sauf)) {
             throw ValidationException::withMessages(['nom' => 'Ce joueur est déjà inscrit dans l’équipe « '.$autre->nom.' », encore en lice dans ce tournoi. Il ne pourra rejoindre une autre équipe que si la sienne est disqualifiée ou éliminée.']);
         }

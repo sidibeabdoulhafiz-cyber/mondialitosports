@@ -162,6 +162,16 @@ Route::middleware(['auth', \App\Http\Middleware\AdresseConfirmee::class])->group
     // Gestionnaires de match : feuilles des matchs qui leur sont confiés (mission §7)
     Route::get('/gestion-matchs', \App\Livewire\Gestion\MesMatchs::class)->name('gestion.matchs');
     Route::get('/gestion-matchs/{fixture}', \App\Livewire\Gestion\Console::class)->whereNumber('fixture')->name('gestion.match');
+    // Feuille de match imprimable (PDF) : administration et gestionnaire attitré (mission §8)
+    Route::get('/gestion-matchs/{fixture}/feuille.pdf', function (\App\Models\Fixture $fixture, \App\Services\FeuilleMatchPdf $pdf) {
+        abort_unless(auth()->user()->can('gerer', $fixture), 403);
+        $contenu = $pdf->pdf($fixture);
+        abort_unless($contenu, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+
+        return response($contenu, 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.$pdf->nomFichier($fixture).'.pdf"',
+            'Cache-Control' => 'private, no-store']);
+    })->whereNumber('fixture')->middleware('throttle:20,1')->name('gestion.match.pdf');
 
     // Contrôle à l'entrée (administrateurs et comptes « contrôleur ») : le QR code du billet ouvre cette page
     Route::get('/controle', \App\Livewire\Billets\Controle::class)->name('billets.controle.index');
@@ -171,6 +181,15 @@ Route::middleware(['auth', \App\Http\Middleware\AdresseConfirmee::class])->group
 // ══════════════════════════════════════════════════════
 // ADMINISTRATION : le back-office Filament est sur /admin (app/Filament).
 // Seule la capture des justificatifs reste ici : stockée hors du dossier public, réservée aux administrateurs.
+// La liste imprimable des équipes inscrites (PDF, sans données privées) aussi.
+Route::middleware(['auth', 'verified', 'admin'])
+    ->get('/admin-documents/tournois/{tournoi}/equipes-inscrites.pdf', function (\App\Models\Tournoi $tournoi, \App\Services\ListeEquipesPdf $pdf) {
+        $contenu = $pdf->pdf($tournoi);
+        abort_unless($contenu, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+
+        return response($contenu, 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$pdf->nomFichier($tournoi).'.pdf"', 'Cache-Control' => 'private, no-store']);
+    })->whereNumber('tournoi')->name('admin.tournois.equipes.pdf');
 // ══════════════════════════════════════════════════════
 Route::middleware(['auth', 'verified', 'admin'])
     ->get('/justificatifs/{paiement}', [\App\Http\Controllers\CaptureController::class, 'show'])
