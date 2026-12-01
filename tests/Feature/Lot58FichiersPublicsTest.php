@@ -20,3 +20,13 @@ test('justificatifs privés : jamais servis par /storage', function () {
     $this->get('/storage/justificatifs/recu.png')->assertNotFound();
     @unlink(storage_path('app/private/justificatifs/recu.png'));
 });
+
+test('FICHIERS_DANS_PUBLIC : photos et visuels rangés dans public/storage', function () {
+    config(['filesystems.disks.public.root' => public_path('storage-essai')]);
+    \Illuminate\Support\Facades\Storage::forgetDisk('public');
+    expect(\App\Support\Fichiers::chemin('actualites'))->toBe(public_path('storage-essai/actualites'));
+    \Illuminate\Support\Facades\Storage::disk('public')->put('actualites/a.txt', 'x');
+    expect(is_file(public_path('storage-essai/actualites/a.txt')))->toBeTrue();
+    File::deleteDirectory(public_path('storage-essai'));
+    \Illuminate\Support\Facades\Storage::forgetDisk('public');
+});

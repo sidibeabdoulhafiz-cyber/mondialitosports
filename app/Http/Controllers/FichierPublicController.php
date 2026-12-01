@@ -15,7 +15,7 @@ class FichierPublicController extends Controller
 
     public function __invoke(string $chemin): BinaryFileResponse
     {
-        $base = realpath(storage_path('app/public'));
+        $base = realpath(\App\Support\Fichiers::chemin());
         $fichier = $base ? realpath($base.DIRECTORY_SEPARATOR.$chemin) : false;
 
         abort_unless(

@@ -26,7 +26,7 @@ class GuidePdf
         if (! Gd::disponible()) {
             return null;
         }
-        $chemin = storage_path('app/public/visuels/guide-'.self::VERSION.'-'.Guide::empreinte().'.pdf');
+        $chemin = \App\Support\Fichiers::chemin('visuels/guide-'.self::VERSION.'-'.Guide::empreinte().'.pdf');
         if (! is_file($chemin)) {
             File::ensureDirectoryExists(dirname($chemin));
             foreach (glob(dirname($chemin).'/guide-*.pdf') ?: [] as $ancien) {

@@ -40,9 +40,11 @@ return [
             'report' => false,
         ],
 
+        // Photos et documents envoyés. FICHIERS_DANS_PUBLIC=true : rangés directement dans public/storage (vrai dossier),
+        // pour les hébergeurs qui ne suivent pas le lien public/storage → storage/app/public (LWS).
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            'root' => env('FICHIERS_DANS_PUBLIC', false) ? public_path('storage') : storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,

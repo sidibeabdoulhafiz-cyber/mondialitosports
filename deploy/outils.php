@@ -280,3 +280,36 @@ function ecarter_index_html() {
         }
     }
 }
+
+/** Écrit (ou remplace) une ligne CLE=valeur dans le .env. */
+function ecrire_env($cle, $valeur) {
+    $f = racine().'/.env';
+    $contenu = (string) file_get_contents($f);
+    $ligne = $cle.'='.$valeur;
+    if (preg_match('/^'.preg_quote($cle, '/').'=.*$/m', $contenu)) {
+        $contenu = preg_replace('/^'.preg_quote($cle, '/').'=.*$/m', $ligne, $contenu);
+    } else {
+        $contenu = rtrim($contenu)."\n\n# Photos rangées dans public/storage (l'hébergeur ne suit pas les liens)\n".$ligne."\n";
+    }
+    file_put_contents($f, $contenu);
+}
+
+/**
+ * Photos et documents envoyés rangés dans un vrai dossier public/storage (au lieu du lien vers storage/app/public) :
+ * pour les hébergeurs dont le serveur web ne suit pas ce lien. Les fichiers existants sont recopiés.
+ */
+function fichiers_dans_public() {
+    $lien = racine().'/public/storage';
+    $source = racine().'/storage/app/public';
+    if (is_link($lien)) {
+        unlink($lien);
+    }
+    if (! is_dir($lien)) {
+        mkdir($lien, 0755, true);
+    }
+    if (is_dir($source)) {
+        copier_dossier($source, $lien, array('.gitignore'));
+    }
+    ecrire_env('FICHIERS_DANS_PUBLIC', 'true');
+    ok('Photos rangées dans '.$lien.' (vrai dossier, plus de lien).');
+}

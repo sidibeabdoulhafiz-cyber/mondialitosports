@@ -81,7 +81,7 @@ final class Gd
         if (blank($chemin)) {
             return null;
         }
-        $fichier = is_file($chemin) ? $chemin : storage_path('app/public/'.ltrim($chemin, '/'));
+        $fichier = is_file($chemin) ? $chemin : \App\Support\Fichiers::chemin(ltrim($chemin, '/'));
         if (! is_file($fichier) || filesize($fichier) > 15 * 1024 * 1024) {
             return null;
         }

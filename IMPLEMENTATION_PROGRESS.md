@@ -647,3 +647,4 @@ Tests : **107/107**.
 ## Lot 58 : photos envoyées visibles en production (LWS)
 - Les photos /storage/… renvoyaient 404 : LWS ne suit pas le lien public/storage, et la route automatique du disque privé (« serve ») prenait l'adresse /storage/….
 - Route automatique du disque privé coupée ; nouvelle route /storage/{chemin} qui sert les fichiers du disque public (images, PDF, vidéos), sans possibilité de sortir du dossier, avec cache navigateur 30 jours. Les justificatifs privés restent inaccessibles.
+- Complément : les photos restaient introuvables chez LWS (le serveur ne passe pas la main au site pour les fichiers .png/.jpg). Option FICHIERS_DANS_PUBLIC=true : photos et visuels rangés dans un vrai dossier public/storage, servis comme le logo. Bascule en une commande : php deploy/mettre-a-jour.php --fichiers-dans-public (recopie des photos existantes, .env mis à jour).

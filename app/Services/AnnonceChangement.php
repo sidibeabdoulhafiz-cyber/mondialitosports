@@ -186,14 +186,14 @@ class AnnonceChangement
         $dossier = $type === 'annonce' ? 'annonces' : 'actualites';
         $chemin = $dossier.'/info-'.Str::random(10).'.jpg';
         if (Gd::disponible()) {
-            File::ensureDirectoryExists(storage_path('app/public/'.$dossier));
-            file_put_contents(storage_path('app/public/'.$chemin), app(VisuelPartage::class)->imageMarque());
+            File::ensureDirectoryExists(\App\Support\Fichiers::chemin($dossier));
+            file_put_contents(\App\Support\Fichiers::chemin($chemin), app(VisuelPartage::class)->imageMarque());
 
             return $chemin;
         }
         if (is_file(public_path('images/partage-defaut.jpg'))) {
-            File::ensureDirectoryExists(storage_path('app/public/'.$dossier));
-            copy(public_path('images/partage-defaut.jpg'), storage_path('app/public/'.$chemin));
+            File::ensureDirectoryExists(\App\Support\Fichiers::chemin($dossier));
+            copy(public_path('images/partage-defaut.jpg'), \App\Support\Fichiers::chemin($chemin));
 
             return $chemin;
         }

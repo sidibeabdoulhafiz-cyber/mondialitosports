@@ -64,7 +64,7 @@ class VisuelPartage
         if (! Gd::disponible()) {
             return null;
         }
-        $dossier = storage_path('app/public/visuels');
+        $dossier = \App\Support\Fichiers::chemin('visuels');
         $chemin = $dossier.'/'.$type.'-'.$id.'-'.$format.'-'.substr($empreinte, 0, 12).'.jpg';
         if (! is_file($chemin)) {
             File::ensureDirectoryExists($dossier);

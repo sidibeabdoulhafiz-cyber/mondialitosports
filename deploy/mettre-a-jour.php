@@ -28,11 +28,18 @@ composer('install --no-dev --optimize-autoloader --no-interaction --no-progress'
 etape('Base de données');
 artisan('migrate --force');
 
+if (in_array('--fichiers-dans-public', array_slice($_SERVER['argv'], 1), true)) {
+    etape('Photos');
+    fichiers_dans_public();
+}
+
 etape('Optimisation');
 artisan('optimize:clear');
 artisan('optimize');
 droits();
-lier_images();
+if (empty(lire_env()['FICHIERS_DANS_PUBLIC'])) {
+    lier_images();
+}
 reparer_lien_web();
 ecarter_index_html();
 

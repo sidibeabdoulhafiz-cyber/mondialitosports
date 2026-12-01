@@ -43,6 +43,7 @@ foreach (array('htdocs', 'public_html', 'www') as $nom) {
 foreach (glob(maison().'/htdocs.ancien*') ?: array() as $a) {
     $ligne('Ancien dossier gardé', $a);
 }
+$ligne('Photos rangées dans', (lire_env()['FICHIERS_DANS_PUBLIC'] ?? '') === 'true' ? 'public/storage (vrai dossier)' : 'storage/app/public (par un lien)');
 $img = racine().'/public/storage';
 $ligne('Lien des images', is_link($img) ? readlink($img).(strpos(readlink($img), '/') === 0 ? '  (ABSOLU : à corriger)' : '  (relatif)') : 'absent');
 $ligne('Mode de branchement', is_file(fichier_mode()) ? trim(file_get_contents(fichier_mode())) : '(aucun : --lier-public pas encore fait)');
@@ -78,7 +79,8 @@ foreach (array('http://mondialitosports.com/', 'https://mondialitosports.com/') 
 // Images vues de l'extérieur : un fichier du site et une photo envoyée
 $photo = null;
 foreach (array('actualites', 'tournois', 'equipes', 'annonces', 'matchs', 'logos') as $dossier) {
-    $liste = glob(racine().'/storage/app/public/'.$dossier.'/*.{jpg,jpeg,png,webp}', GLOB_BRACE) ?: array();
+    $base = (lire_env()['FICHIERS_DANS_PUBLIC'] ?? '') === 'true' ? racine().'/public/storage' : racine().'/storage/app/public';
+    $liste = glob($base.'/'.$dossier.'/*.{jpg,jpeg,png,webp}', GLOB_BRACE) ?: array();
     if ($liste) {
         $photo = '/storage/'.$dossier.'/'.basename($liste[0]);
         break;

@@ -47,7 +47,7 @@ class AfficheCalendrier
     {
         $groupes = $this->matchs($t, $poule);
         $empreinte = substr(md5(self::VERSION.'|'.$t->nom.'|'.$t->updated_at.'|'.$groupes->flatten()->map(fn ($f) => $f->id.':'.$f->updated_at.':'.$f->equipeDomicile?->nom.':'.$f->equipeExterieur?->nom.':'.$f->equipeDomicile?->logo.':'.$f->equipeExterieur?->logo)->implode(',')), 0, 12);
-        $dossier = storage_path('app/public/visuels');
+        $dossier = \App\Support\Fichiers::chemin('visuels');
         $prefixe = 'calendrier-'.$t->id.'-'.($poule?->id ?? 'tout').'-';
         $existants = glob($dossier.'/'.$prefixe.$empreinte.'-*.jpg') ?: [];
         if ($existants) {
