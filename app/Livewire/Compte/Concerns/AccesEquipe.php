@@ -3,7 +3,6 @@
 namespace App\Livewire\Compte\Concerns;
 
 use App\Models\Equipe;
-use App\Services\EffectifService;
 
 /**
  * Pages de gestion d'une équipe (espace président).
@@ -16,7 +15,7 @@ trait AccesEquipe
 {
     protected function peutGererCetteEquipe(): bool
     {
-        return app(EffectifService::class)->peutGerer(auth()->user(), $this->equipe);
+        return (bool) auth()->user()?->can('gerer', $this->equipe);
     }
 
     /** À appeler dans mount() et au début de chaque action. Retourne false (et redirige) si l'accès est perdu. */
@@ -24,7 +23,7 @@ trait AccesEquipe
     {
         $equipe ??= $this->equipe;
         $u = auth()->user();
-        if ($u && app(EffectifService::class)->peutGerer($u, $equipe)) {
+        if ($u?->can('gerer', $equipe)) {
             return true;
         }
         if ($u && (int) $equipe->president_id === (int) $u->id) {

@@ -38,10 +38,10 @@ class Inscription extends Component
         return max(0, (int) $this->tournoi->max_equipe - $this->tournoi->equipes()->where('statut', 'approuve')->count());
     }
 
-    public function inscrire(PaiementService $paiements)
+    public function inscrire(PaiementService $paiements): void
     {
         // Seuls les présidents validés par l'administration (et les administrateurs) inscrivent une équipe
-        abort_unless(auth()->user()->peutGererEquipe(), 403);
+        abort_unless(auth()->user()->can('gerer-des-equipes'), 403);
         abort_unless($this->tournoi->statut?->value === 'ouvert' && $this->placesRestantes() > 0, 403);
         abort_if($this->monEquipe() !== null, 403);
 
@@ -60,6 +60,16 @@ class Inscription extends Component
             'logo.max' => 'Le logo ne doit pas dépasser 3 Mo.',
         ]);
 
+        // Double clic ou deux onglets : une seule inscription à la fois par président et par tournoi
+        if (! \App\Support\UneSeuleFois::executer('inscription:'.$this->tournoi->id.':'.auth()->id(), fn () => $this->enregistrer($paiements))) {
+            $this->addError('nom', 'Votre inscription est déjà en cours d’envoi.');
+        }
+    }
+
+    private function enregistrer(PaiementService $paiements): void
+    {
+        abort_if($this->monEquipe() !== null, 403);   // vérifié à nouveau sous verrou
+
         $user = auth()->user();
         $equipe = new Equipe;
         $equipe->forceFill([
@@ -77,12 +87,13 @@ class Inscription extends Component
         if ($montant > 0) {
             $paiement = $paiements->demander($equipe, 'inscription', $montant, $user);
 
-            return $this->redirectRoute('paiements.suivi', $paiement, navigate: true);
+            $this->redirectRoute('paiements.suivi', $paiement, navigate: true);
+
+            return;
         }
 
         session()->flash('succes', 'Inscription envoyée : l’organisation va la valider.');
-
-        return $this->redirectRoute('compte.equipes', navigate: true);
+        $this->redirectRoute('compte.equipes', navigate: true);
     }
 
     private function monEquipe(): ?Equipe

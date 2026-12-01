@@ -17,7 +17,7 @@ class Billet extends Component
 
     public function mount(Ticket $ticket): void
     {
-        abort_unless($ticket->commande?->user_id === auth()->id(), 404);
+        abort_unless(auth()->user()?->can('voir', $ticket), 404);
         $this->ticket = $ticket->load(['offre.tournoi', 'offre.fixture.equipeDomicile', 'offre.fixture.equipeExterieur']);
     }
 

@@ -26,7 +26,7 @@ class Controle extends Component
 
     public function mount(?string $code = null): void
     {
-        abort_unless(auth()->user()?->peutControler(), 403, 'Page réservée aux agents de contrôle Mondialito.');
+        abort_unless(auth()->user()?->can('controler-billets'), 403, 'Page réservée aux agents de contrôle Mondialito.');
         if ($code) {
             $this->ticket = Ticket::with('offre.tournoi')->where('code', $code)->first();
             if (! $this->ticket) {

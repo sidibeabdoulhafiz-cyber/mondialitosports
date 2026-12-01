@@ -652,3 +652,18 @@ Tests : **107/107**.
 ## Lot 59 : favicon Mondialito
 - L'icône d'onglet était celle de Laravel (et absente des pages du site) : remplacée par la silhouette Mondialito (ballon jaune) sur fond bleu nuit.
 - favicon.ico (16, 32, 48), favicon.svg, favicon-32.png, apple-touch-icon.png (180) ; annoncés sur le site, l'espace tournoi, l'admin et les pages d'erreur, avec ?v=3 pour forcer le rafraîchissement.
+
+## Lot 60 — Droits d'accès centralisés, tirage réservé aux présidents, anti double clic (mission P1)
+
+- Rapport d'audit initial et plan d'exécution : document « Mondialito Sport — Audit initial et plan d'exécution ».
+- Politiques Laravel (app/Policies) : Equipe `gerer`, Paiement `voir` / `agir`, Ticket `voir` ; portes de rôle
+  `administrer`, `controler-billets`, `gerer-des-equipes` (AppServiceProvider::configurerDroits). Les contrôles
+  dispersés de l'espace président, du suivi de paiement, des billets et du contrôle d'entrée passent par elles.
+- Rappel du tirage au sort (bande et boîte) : visible seulement par l'administration et les présidents des équipes
+  inscrites (en attente ou approuvées) du tournoi — `Tournoi::tirageConcerne()`. Changer la date ou le lieu du tirage
+  ne propose plus d'annonce publique : les présidents sont prévenus par le rappel e-mail.
+- Anti double clic : côté navigateur, boutons Livewire en cours (`data-loading`) et formulaires classiques
+  (`data-envoi`) inactifs ; côté serveur, `App\Support\UneSeuleFois` (verrou de cache expirant) appliqué à
+  l'inscription d'équipe, avec nouvelle vérification sous verrou.
+- Tests : Lot60DroitsTest (matrice rôle × page, politiques, verrou), Lot48TirageTest (visibilité du rappel).
+- Aucune migration. Déploiement : `php deploy/mettre-a-jour.php`.

@@ -151,3 +151,13 @@ img, svg, video, canvas, iframe { max-width: 100%; }
 
 /* Billets en vente, vote ouvert : l'icône « respire » pour attirer l'œil (désactivé si l'appareil demande moins d'animations) */
 @keyframes ms-clignote { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(254 245 3 / 0); } 50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgb(254 245 3 / .35); } }
+
+/*
+ * Anti double clic (mission §3) : pendant qu'une action Livewire est en cours, le bouton qui l'a lancée
+ * (attribut data-loading posé par Livewire) et les boutons d'envoi du formulaire concerné ne répondent plus.
+ * Les formulaires classiques reçoivent data-envoi (voir app.js). Le serveur protège aussi (UneSeuleFois).
+ */
+button[data-loading], a[data-loading], [role="button"][data-loading],
+form[data-loading] button[type="submit"], form[data-envoi] button[type="submit"] {
+    pointer-events: none; cursor: progress; opacity: .65;
+}

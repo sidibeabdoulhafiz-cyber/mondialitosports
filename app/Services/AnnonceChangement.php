@@ -23,7 +23,11 @@ class AnnonceChangement
     /** Champs suivis : leur modification propose une annonce. */
     public const CHAMPS_MATCH = ['date_planifie', 'terrain', 'equipe_domicile_id', 'equipe_exterieur_id', 'statut', 'est_publie'];
 
-    public const CHAMPS_TOURNOI = ['date_debut', 'date_fin', 'ville_id', 'nom', 'statut', 'montant_inscription', 'tirage_at', 'tirage_lieu'];
+    /**
+     * La date et le lieu du tirage n'y figurent pas : ils ne concernent que les présidents des équipes inscrites,
+     * prévenus par le rappel e-mail (RappelTirage), jamais par une annonce publique.
+     */
+    public const CHAMPS_TOURNOI = ['date_debut', 'date_fin', 'ville_id', 'nom', 'statut', 'montant_inscription'];
 
     /**
      * Ce qui a changé, prêt pour le formulaire d'annonce, ou null si rien d'intéressant pour le public.
@@ -116,8 +120,6 @@ class AnnonceChangement
         } elseif (in_array('ville_id', $changes, true)) {
             $ancienne = Ville::find($avant['ville_id'] ?? null)?->nom;
             [$sujet, $texte] = ['Changement de lieu', $nom.' ('.$periode($t->date_debut, $t->date_fin).') se jouera à '.($ville ?: 'un lieu qui sera communiqué').($ancienne ? ' et non plus à '.$ancienne : '').'.'];
-        } elseif (array_intersect(['tirage_at', 'tirage_lieu'], $changes) && $t->tirage_at) {
-            [$sujet, $texte] = ['Tirage au sort', 'Le tirage au sort de '.$t->nom.' aura lieu le '.$t->tirage_at->translatedFormat('l j F').' à '.$t->tirage_at->format('H\hi').($t->tirage_lieu ? ', '.$t->tirage_lieu : '').'.'];
         } else {
             [$sujet, $texte] = ['Information', 'Des informations ont changé pour '.$t->nom.'. Retrouvez tous les détails sur Mondialito Sports.'];
         }

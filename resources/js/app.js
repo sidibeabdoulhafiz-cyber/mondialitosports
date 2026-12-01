@@ -385,3 +385,18 @@ const suiviTournoi = (tournoiId) => ({
 });
 const enregistrerSuivi = () => window.Alpine.data('suiviTournoi', suiviTournoi);
 if (window.Alpine) enregistrerSuivi(); else document.addEventListener('alpine:init', enregistrerSuivi);
+
+/*
+ * Formulaires classiques (connexion, déconnexion, mot de passe…) : un second envoi pendant le premier est ignoré.
+ * Les formulaires Livewire (wire:submit) sont déjà protégés par Livewire. Délai de sécurité : 10 s
+ * (retour arrière du navigateur, téléchargement qui ne quitte pas la page).
+ */
+document.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (e.defaultPrevented || !(f instanceof HTMLFormElement) || f.target === '_blank'
+        || [...f.attributes].some((a) => a.name.startsWith('wire:submit'))) return;
+    if (f.dataset.envoi) { e.preventDefault(); return; }
+    f.dataset.envoi = '1';
+    setTimeout(() => { delete f.dataset.envoi; }, 10000);
+});
+window.addEventListener('pageshow', () => document.querySelectorAll('form[data-envoi]').forEach((f) => { delete f.dataset.envoi; }));

@@ -273,6 +273,23 @@ class Tournoi extends Model
         return $this->tirage_at && $this->tirage_at->greaterThan(now()->subHours(3)) && ! $this->tirageFait();
     }
 
+    /**
+     * Le tirage ne concerne que l'administration et les présidents des équipes inscrites
+     * (en attente ou approuvées) : eux seuls voient son rappel sur le site.
+     */
+    public function tirageConcerne(?User $u): bool
+    {
+        if (! $u) {
+            return false;
+        }
+        if ($u->estAdmin()) {
+            return true;
+        }
+
+        return $this->equipes()->where('president_id', $u->id)
+            ->whereIn('statut', [\App\Enums\StatutEquipe::Approuve, \App\Enums\StatutEquipe::EnAttente])->exists();
+    }
+
     /** « Aujourd'hui », « Demain », « Dans 5 jours ». */
     public function compteTirage(): ?string
     {

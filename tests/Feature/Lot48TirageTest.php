@@ -21,6 +21,7 @@ beforeEach(function () {
 });
 
 test('tirage à venir : boîte sur l’accueil du tournoi, bande sur les autres pages ; disparaît une fois fait', function () {
+    $this->actingAs($this->presidents[0]);
     $this->get(route('tournois.show', $this->t))->assertOk()->assertSee('Tirage au sort')->assertSee('Dans 5 jours')->assertSee('Mairie de Toumodi');
     $this->get(route('tournois.matchs', $this->t))->assertOk()->assertSee('Tirage au sort')->assertSee('Dans 5 jours');
 
@@ -63,4 +64,24 @@ test('admin : envoi manuel du rappel depuis le tournoi', function () {
         ->assertFormFieldExists('tirage_at')->callAction('rappelTirage')->assertNotified();
     Mail::assertSent(RappelTirage::class, 2);
     expect((new RappelTirage($this->t, $this->presidents[0]))->render())->toContain('Mairie de Toumodi');
+});
+
+test('rappel du tirage réservé aux présidents des équipes inscrites et à l’administration (mission §4)', function () {
+    $this->get(route('tournois.show', $this->t))->assertOk()->assertDontSee('Mairie de Toumodi');           // visiteur
+    $this->actingAs(User::factory()->create(['role' => 'spectateur']));
+    $this->get(route('tournois.show', $this->t))->assertOk()->assertDontSee('Mairie de Toumodi');           // spectateur
+    $this->actingAs(User::factory()->create(['role' => 'president']));
+    $this->get(route('tournois.matchs', $this->t))->assertOk()->assertDontSee('Mairie de Toumodi');         // président d'un autre tournoi
+    $this->actingAs($this->presidents[2]);
+    $this->get(route('tournois.show', $this->t))->assertOk()->assertDontSee('Mairie de Toumodi');           // équipe refusée
+    foreach ([$this->presidents[0], $this->presidents[1], User::where('role', 'admin')->firstOrFail()] as $u) {
+        $this->actingAs($u);
+        $this->get(route('tournois.show', $this->t))->assertOk()->assertSee('Mairie de Toumodi');
+    }
+});
+
+test('changer la date du tirage ne propose plus d’annonce publique', function () {
+    $avant = $this->t->only(['tirage_at', 'tirage_lieu']);
+    $this->t->update(['tirage_at' => now()->addDays(8), 'tirage_lieu' => 'Stade municipal']);
+    expect(app(\App\Services\AnnonceChangement::class)->preparer($this->t->fresh(), $avant))->toBeNull();
 });

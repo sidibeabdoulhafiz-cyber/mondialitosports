@@ -149,7 +149,7 @@ Route::middleware(['auth', \App\Http\Middleware\AdresseConfirmee::class])->group
     Route::get('/paiement/{paiement}', \App\Livewire\Paiements\Suivi::class)->name('paiements.suivi');
     // Retour de la page de paiement SasPay : on redemande le statut à SasPay, puis on affiche le suivi
     Route::get('/paiement/{paiement}/retour', function (\App\Models\Paiement $paiement, \App\Services\SasPay $saspay) {
-        abort_unless($paiement->user_id === auth()->id() || auth()->user()?->estAdmin(), 404);
+        abort_unless(auth()->user()?->can('voir', $paiement), 404);
         $statut = $saspay->verifier($paiement);
         session()->flash($statut === 'PAID' ? 'succes' : 'info', $statut === 'PAID'
             ? 'Paiement reçu, merci ! '.$paiement->refresh()->libelle().' : c’est confirmé.'

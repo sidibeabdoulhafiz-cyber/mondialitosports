@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configurerDroits();
 
         // Adresse d'expédition invalide dans le .env (ex. « smtp-relay.brevo.com ») : au lieu d'une erreur 500
         // à l'inscription, on expédie depuis l'adresse de contact du site et on le signale dans le journal.
@@ -84,5 +85,18 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Password::defaults(fn (): Password => Password::min(8)->letters()->numbers());
+    }
+
+    /**
+     * Droits d'accès centralisés (mission §1 et §4). Les règles par objet sont dans app/Policies
+     * (Equipe : gerer · Paiement : voir, agir · Ticket : voir) ; ici les droits liés au rôle.
+     * Toute nouvelle page doit passer par l'une de ces portes, et tests/Feature/Lot60DroitsTest.php
+     * vérifie la matrice rôle × page.
+     */
+    private function configurerDroits(): void
+    {
+        \Illuminate\Support\Facades\Gate::define('administrer', fn (\App\Models\User $u) => $u->estAdmin());
+        \Illuminate\Support\Facades\Gate::define('controler-billets', fn (\App\Models\User $u) => $u->peutControler());
+        \Illuminate\Support\Facades\Gate::define('gerer-des-equipes', fn (\App\Models\User $u) => $u->peutGererEquipe());
     }
 }

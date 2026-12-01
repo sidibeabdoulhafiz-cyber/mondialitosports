@@ -1,9 +1,10 @@
 {{--
     Rappel du tirage au sort, étape phare du tournoi : date, heure, lieu, compte à rebours.
     format = 'boite' (accueil du tournoi) ou 'bande' (haut des autres pages du tournoi).
+    Réservé à l'administration et aux présidents des équipes inscrites (mission §4) : le public ne le voit pas.
 --}}
 @props(['tournoi', 'format' => 'boite'])
-@if ($tournoi?->tirageAVenir())
+@if ($tournoi?->tirageAVenir() && $tournoi->tirageConcerne(auth()->user()))
     @php
         $t = $tournoi;
         $quand = ucfirst($t->tirage_at->translatedFormat('l j F')).' à '.$t->tirage_at->format('H\hi');

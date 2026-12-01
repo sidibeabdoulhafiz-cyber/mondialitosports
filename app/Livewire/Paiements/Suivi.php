@@ -42,7 +42,7 @@ class Suivi extends Component
     public function mount(Paiement $paiement): void
     {
         $u = auth()->user();
-        abort_unless($u && ($paiement->user_id === $u->id || $u->estAdmin()), 404);
+        abort_unless($u?->can('voir', $paiement), 404);
         $this->paiement = $paiement;
     }
 
@@ -58,7 +58,7 @@ class Suivi extends Component
     /** Résultat de la lecture de la capture (fait dans le navigateur) : les valeurs trouvées remplissent et verrouillent les champs. */
     public function appliquerLecture(array $r): void
     {
-        abort_unless($this->paiement->user_id === auth()->id() && $this->paiement->peutRecevoirJustificatif(), 403);
+        abort_unless(auth()->user()?->can('agir', $this->paiement) && $this->paiement->peutRecevoirJustificatif(), 403);
 
         $lu = [];
         $tx = strtoupper(preg_replace('/[^A-Za-z0-9_\-]/', '', (string) ($r['transaction_id'] ?? '')));
@@ -96,7 +96,7 @@ class Suivi extends Component
 
     public function envoyer(PaiementService $service): void
     {
-        abort_unless($this->paiement->user_id === auth()->id(), 403);
+        abort_unless(auth()->user()?->can('agir', $this->paiement), 403);
 
         // Les valeurs lues sur la capture priment : un champ grisé ne peut pas être changé.
         $this->transaction_id = $this->lu['transaction_id'] ?? $this->transaction_id;
@@ -135,7 +135,7 @@ class Suivi extends Component
     /** Paiement en ligne SasPay : on crée la page de paiement et on y envoie le client. */
     public function payerEnLigne(\App\Services\SasPay $saspay)
     {
-        abort_unless($this->paiement->user_id === auth()->id() && $this->paiement->peutRecevoirJustificatif(), 403);
+        abort_unless(auth()->user()?->can('agir', $this->paiement) && $this->paiement->peutRecevoirJustificatif(), 403);
         try {
             return $this->redirect($saspay->creerSession($this->paiement));
         } catch (\RuntimeException $e) {

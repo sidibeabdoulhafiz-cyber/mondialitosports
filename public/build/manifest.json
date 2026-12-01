@@ -31,7 +31,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-C96mIMkz.css",
+    "file": "assets/app-8IAUutlL.css",
     "name": "app",
     "names": [
       "app.css"
@@ -49,7 +49,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BSa9Ljzj.js",
+    "file": "assets/app-D04tD7WA.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
