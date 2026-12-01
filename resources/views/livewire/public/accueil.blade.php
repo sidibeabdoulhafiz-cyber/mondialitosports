@@ -187,7 +187,7 @@
                 <h2 id="titre-services" class="ms-titre text-2xl sm:text-4xl">Plus qu’un média</h2>
                 <p class="mt-3 text-ms-gris">Informer, couvrir, valoriser et promouvoir : Mondialito Sports accompagne les sportifs, les clubs, les organisateurs et les partenaires qui font vivre le sport.</p>
             </div>
-            <div class="ms-defile -mx-4 mt-6 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+            <div class="mt-6 grid grid-cols-1 gap-3 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                 @foreach ([
                     ['Média sportif', 'Site d’information, réseaux sociaux, vidéos, reportages et interviews : l’actualité de toutes les disciplines.',
                         'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'],
@@ -202,14 +202,16 @@
                     ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.',
                         'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12H3zM3 12h18m-9-1v2'],
                 ] as $i => [$titre, $texte, $icone])
-                    <article class="group relative w-[80%] shrink-0 snap-start overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-ms-ligne transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgba(0,10,103,.35)] hover:ring-ms-bleu/30 sm:w-auto sm:p-7">
-                        <span class="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-ms-ciel transition duration-300 group-hover:scale-125" aria-hidden="true"></span>
-                        <span class="ms-titre pointer-events-none absolute right-5 top-4 text-sm text-ms-bleu/50" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
-                        <span class="relative grid size-14 place-items-center rounded-2xl bg-ms-navy text-ms-jaune shadow-[0_10px_20px_-10px_rgba(0,10,103,.7)] transition duration-300 group-hover:rotate-[-6deg] group-hover:bg-ms-bleu" aria-hidden="true">
-                            <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icone }}"/></svg>
+                    <article class="group relative flex items-start gap-4 overflow-hidden rounded-2xl bg-white p-4 ring-1 ring-ms-ligne transition duration-300 sm:block sm:rounded-3xl sm:p-7 sm:hover:-translate-y-1 sm:hover:shadow-[0_18px_40px_-20px_rgba(0,10,103,.35)] sm:hover:ring-ms-bleu/30">
+                        <span class="pointer-events-none absolute -right-8 -top-8 hidden size-28 rounded-full bg-ms-ciel transition duration-300 group-hover:scale-125 sm:block" aria-hidden="true"></span>
+                        <span class="ms-titre pointer-events-none absolute right-5 top-4 hidden text-sm text-ms-bleu/50 sm:block" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
+                        <span class="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-ms-navy text-ms-jaune shadow-[0_10px_20px_-10px_rgba(0,10,103,.7)] transition duration-300 sm:size-14 sm:group-hover:rotate-[-6deg] sm:group-hover:bg-ms-bleu" aria-hidden="true">
+                            <svg class="size-6 sm:size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icone }}"/></svg>
                         </span>
-                        <h3 class="relative mt-5 text-lg font-bold">{{ $titre }}</h3>
-                        <p class="relative mt-2 text-sm leading-relaxed text-ms-gris">{{ $texte }}</p>
+                        <div class="relative min-w-0">
+                            <h3 class="text-base font-bold sm:mt-5 sm:text-lg">{{ $titre }}</h3>
+                            <p class="mt-1 text-sm leading-relaxed text-ms-gris sm:mt-2">{{ $texte }}</p>
+                        </div>
                     </article>
                 @endforeach
             </div>
