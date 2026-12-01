@@ -31,6 +31,7 @@
                 @endforeach
             </ul>
         </section>
+        <div class="space-y-6">
         <aside class="ms-carte h-fit p-5" aria-labelledby="t-buteurs">
             <h2 id="t-buteurs" class="ms-titre text-xl">Meilleurs buteurs de l’équipe</h2>
             <ol class="mt-3 space-y-2">
@@ -45,5 +46,7 @@
                 @endforelse
             </ol>
         </aside>
+        @include('livewire.carrieres.partials.csc', ['csc' => $csc, 'cle' => 'club', 'avecTournoi' => true])
+        </div>
     </div>
 </div>

@@ -29,6 +29,7 @@ class FicheClub extends Component
         return view('livewire.carrieres.fiche-club', [
             'bilan' => $bilan, 'totaux' => $stats->totaux($bilan),
             'buteurs' => $stats->buteurs($bilan->pluck('equipe.id')),
+            'csc' => $stats->butsContreSonCamp($bilan->pluck('equipe.id')),
         ])->title($this->club->nom.' · Bilan | Mondialito Sports');
     }
 }

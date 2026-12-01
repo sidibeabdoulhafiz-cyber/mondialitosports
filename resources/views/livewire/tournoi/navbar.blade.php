@@ -6,6 +6,7 @@
         ['Classements', route('tournois.classements', $t), 'tournois.classements'],
         ['Phase finale', route('tournois.phase-finale', $t), 'tournois.phase-finale'],
         ['Équipes', route('tournois.equipes', $t), 'tournois.equipes'],
+        ['Statistiques', route('tournois.statistiques', $t), 'tournois.statistiques'],
         ['Comment se joue', route('tournois.schema', $t), 'tournois.schema'],
     ] : [];
     if ($t?->statut?->value === 'ouvert' && \App\Support\Acces::voitInscription()) {

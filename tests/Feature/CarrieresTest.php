@@ -180,3 +180,19 @@ test('durée de garde des alertes pour un téléphone hors connexion', function 
         ->and((new NotificationPush(['declencheur' => 'manuel']))->optionsEnvoi()['TTL'])->toBe(28 * 86400)
         ->and((new NotificationPush(['declencheur' => 'match_termine']))->optionsEnvoi()['urgency'])->toBe('high');
 });
+
+test('statistiques du tournoi : buteurs et bloc des buts contre son camp', function () {
+    $t = tournoiCarriere('Stats');
+    $a = equipeCarriere($t, 'Lions');
+    $b = equipeCarriere($t, 'Aigles');
+    $j = joueurCarriere($a, 'Koffi', 'Yao', '2001-05-04');
+    $d = joueurCarriere($b, 'Ali', 'Defenseur', '2000-02-02');
+    $m = matchCarriere($t, $a, $b, 2, 0);
+    But::create(['fixture_id' => $m->id, 'joueur_id' => $j->id, 'equipe_id' => $a->id, 'minute' => 10, 'type' => 'normal']);
+    But::create(['fixture_id' => $m->id, 'joueur_id' => $d->id, 'equipe_id' => $b->id, 'minute' => 55, 'type' => 'csc']);
+
+    $s = app(StatistiquesCarriere::class)->tournoi($t);
+    expect($s['chiffres']['csc'])->toBe(1)->and($s['buteurs']->first()->buts)->toBe(1)->and($s['csc']->first()->joueur_id)->toBe($d->id);
+    $this->get(route('tournois.statistiques', $t))->assertOk()->assertSee('Buts contre son camp')->assertSee('Ali Defenseur')->assertSee('Koffi Yao');
+    expect(app(StatistiquesCarriere::class)->sportif($d->sportif)['totaux'])->toMatchArray(['buts' => 0, 'csc' => 1]);
+});

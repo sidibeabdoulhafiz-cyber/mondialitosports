@@ -3,17 +3,17 @@
         ['Accueil', route('accueil'), request()->routeIs('accueil')],
         ['Actualités', route('actualites'), request()->routeIs('actualites', 'actualites.*')],
         ['Tournois', route('tournois'), request()->routeIs('tournois', 'tournois.*')],
-        ['Statistiques', route('carrieres'), request()->routeIs('carrieres', 'carrieres.*')],
         ...($billetsEnVente ? [['Billetterie', route('tournois.billets', $tournoiActif), false]] : []),
         ...($voteOuvert ? [['Votes', route('tournois.votes', $tournoiActif), false]] : []),
         ['À propos', route('apropos'), request()->routeIs('apropos')],
         ['Contact', route('contact'), request()->routeIs('contact')],
     ];
-    // Téléphone : barre du bas façon application (4 onglets + « Plus »). Billets en vente ou vote ouvert
-    // prennent la place d'« Actualités », qui passe dans « Plus ».
+    // Téléphone : barre du bas façon application (4 onglets + « Plus »). Site institutionnel : Accueil, Actualités et
+    // À propos restent toujours visibles ; la 4e place, à côté de « Plus », revient à la Billetterie quand elle est
+    // ouverte (sinon au vote ouvert, sinon aux Tournois). Les statistiques sont dans le pied de page et le tournoi.
     $parNom = collect($liens)->keyBy(0);
-    $chaud = collect($liens)->first(fn ($l) => in_array($l[0], ['Billetterie', 'Votes'], true));
-    $bas = collect([$parNom['Accueil'], $chaud ?? $parNom['Actualités'], $parNom['Tournois'], $parNom['Statistiques']]);
+    $chaud = collect($liens)->first(fn ($l) => $l[0] === 'Billetterie') ?? collect($liens)->first(fn ($l) => $l[0] === 'Votes');
+    $bas = collect([$parNom['Accueil'], $parNom['Actualités'], $parNom['À propos'], $chaud ?? $parNom['Tournois']]);
     $plus = collect($liens)->reject(fn ($l) => $bas->contains(fn ($b) => $b[0] === $l[0]))
         ->concat([['Palmarès', route('palmares'), request()->routeIs('palmares')], ['Historique', route('historique'), request()->routeIs('historique')],
             ['Alertes', route('alertes'), request()->routeIs('alertes')]])->values();
@@ -30,7 +30,7 @@
         <nav class="hidden min-w-0 flex-1 items-center gap-0.5 lg:flex" aria-label="Navigation principale">
             @foreach ($liens as [$libelle, $url, $actif])
                 <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
-                    class="ms-focus relative shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors {{ in_array($libelle, ['À propos', 'Contact'], true) ? ($chaud ? 'hidden' : 'hidden xl:flex') : 'flex' }} {{ $actif ? 'bg-white/12 text-white' : 'text-white/75 hover:text-white' }}">
+                    class="ms-focus relative shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors {{ $libelle === 'Contact' ? ($chaud ? 'hidden' : 'hidden xl:flex') : 'flex' }} {{ $actif ? 'bg-white/12 text-white' : 'text-white/75 hover:text-white' }}">
                     <x-ms.icone-onglet :nom="$libelle" :class="\Illuminate\Support\Arr::toCssClasses(['size-4 shrink-0', 'hidden xl:block' => ! in_array($libelle, ['Billetterie', 'Votes'], true), 'text-ms-jaune' => in_array($libelle, ['Billetterie', 'Votes'], true) || $actif])" />
                     {{ $libelle }}
                     @if ($libelle === 'Tournois' && $enDirect)<span class="ms-direct-point size-1.5 rounded-full bg-ms-jaune" aria-hidden="true"></span><span class="sr-only">(match en direct)</span>@endif
@@ -124,7 +124,7 @@
                             <span class="absolute right-2 top-0.5"><x-ms.point-clignotant couleur="rouge" /></span>
                         @endif
                     </span>
-                    <span class="max-w-full truncate">{{ $libelle === 'Statistiques' ? 'Stats' : $libelle }}</span>
+                    <span class="max-w-full truncate">{{ $libelle }}</span>
                     @if ($libelle === 'Tournois' && $enDirect)<span class="sr-only">(match en direct)</span>@endif
                 </a>
             </li>

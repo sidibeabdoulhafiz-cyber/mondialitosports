@@ -130,7 +130,7 @@ Route::get('/tournoi-actif/{rubrique?}', function (?string $rubrique = null) {
     if (! $t) {
         return redirect()->route('tournois');
     }
-    $routes = ['matchs' => 'tournois.matchs', 'classements' => 'tournois.classements', 'equipes' => 'tournois.equipes', 'phase-finale' => 'tournois.phase-finale', 'inscription' => 'tournois.inscription'];
+    $routes = ['matchs' => 'tournois.matchs', 'classements' => 'tournois.classements', 'equipes' => 'tournois.equipes', 'phase-finale' => 'tournois.phase-finale', 'inscription' => 'tournois.inscription', 'statistiques' => 'tournois.statistiques'];
 
     return redirect()->route($routes[$rubrique] ?? 'tournois.show', $t);
 })->name('tournoi.actif');
@@ -145,6 +145,7 @@ Route::prefix('tournois/{tournoi:slug}')->group(function () {
     Route::get('/classements', ClassementsPoule::class)->name('tournois.classements');
     Route::get('/phase-finale', PhaseFinale::class)->name('tournois.phase-finale');
     Route::get('/comment-se-joue', Schema::class)->name('tournois.schema');
+    Route::get('/statistiques', \App\Livewire\Tournoi\Statistiques::class)->name('tournois.statistiques');
     Route::get('/equipes', Equipes::class)->name('tournois.equipes');
     Route::get('/billetterie', Billets::class)->name('tournois.billets');
     Route::get('/votes', Votes::class)->name('tournois.votes');

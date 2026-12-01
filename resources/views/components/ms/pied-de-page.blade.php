@@ -45,6 +45,7 @@
                 <li><a href="{{ route('votes') }}" wire:navigate class="{{ $lien }}">Votes et distinctions</a></li>
                 <li><a href="{{ route('historique') }}" wire:navigate class="{{ $lien }}">Historique</a></li>
                 <li><a href="{{ route('palmares') }}" wire:navigate class="{{ $lien }}">Palmarès</a></li>
+                <li><a href="{{ route('carrieres') }}" wire:navigate class="{{ $lien }}">Statistiques et carrières</a></li>
                 <li><a href="{{ route('apropos') }}" wire:navigate class="{{ $lien }} font-semibold text-white/90">À propos de Mondialito</a></li>
             </ul>
         </nav>

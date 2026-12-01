@@ -91,19 +91,21 @@ class StatistiquesCarriere
             ->filter(fn ($j) => $j->equipe?->tournoi?->estPublic());
         $ids = $fiches->pluck('id');
         $matchsPublics = Fixture::publics()->select('id');
-        $buts = But::whereIn('joueur_id', $ids)->whereNull('annule_at')->whereIn('fixture_id', $matchsPublics)->get()
-            ->reject(fn ($b) => ($b->type?->value ?? $b->type) === 'csc')->groupBy('joueur_id');
+        $tousButs = But::whereIn('joueur_id', $ids)->whereNull('annule_at')->whereIn('fixture_id', $matchsPublics)->get();
+        $buts = $tousButs->reject(fn ($b) => ($b->type?->value ?? $b->type) === 'csc')->groupBy('joueur_id');
+        $csc = $tousButs->filter(fn ($b) => ($b->type?->value ?? $b->type) === 'csc')->groupBy('joueur_id');
         $cartons = Carton::whereIn('joueur_id', $ids)->whereNull('annule_at')->whereIn('fixture_id', Fixture::publics()->select('id'))->get()->groupBy('joueur_id');
         $distinctions = Distinction::validees()->whereIn('joueur_id', $ids)->with('tournoi')->get();
         $bilans = $this->bilanEquipes($fiches->pluck('equipe')->filter()->unique('id')->values())->keyBy(fn ($l) => $l['equipe']->id);
 
-        $saisons = $fiches->map(function (Joueur $j) use ($buts, $cartons, $bilans, $distinctions) {
+        $saisons = $fiches->map(function (Joueur $j) use ($buts, $csc, $cartons, $bilans, $distinctions) {
             $c = $cartons->get($j->id, collect());
             $b = $bilans->get($j->equipe_id);
 
             return [
                 'fiche' => $j, 'tournoi' => $j->equipe->tournoi, 'equipe' => $j->equipe,
                 'buts' => $buts->get($j->id, collect())->count(),
+                'csc' => $csc->get($j->id, collect())->count(),
                 'jaunes' => $c->filter(fn ($x) => ($x->type?->value ?? $x->type) === 'jaune')->count(),
                 'rouges' => $c->filter(fn ($x) => in_array($x->type?->value ?? $x->type, ['rouge', 'jaune_rouge'], true))->count(),
                 'matchs_equipe' => $b['joues'] ?? 0,
@@ -117,7 +119,7 @@ class StatistiquesCarriere
             'totaux' => [
                 'tournois' => $saisons->pluck('tournoi.id')->unique()->count(),
                 'clubs' => $saisons->map(fn ($l) => $l['equipe']->club_id ?: 'e'.$l['equipe']->id)->unique()->count(),
-                'buts' => $saisons->sum('buts'), 'jaunes' => $saisons->sum('jaunes'), 'rouges' => $saisons->sum('rouges'),
+                'buts' => $saisons->sum('buts'), 'csc' => $saisons->sum('csc'), 'jaunes' => $saisons->sum('jaunes'), 'rouges' => $saisons->sum('rouges'),
                 'matchs_equipe' => $saisons->sum('matchs_equipe'),
                 'titres' => $saisons->where('resultat', 'Champion')->count(),
                 'distinctions' => $saisons->sum(fn ($l) => count($l['distinctions'])),
@@ -140,6 +142,42 @@ class StatistiquesCarriere
     public function equipesDe(string $colonne, int $id): Collection
     {
         return Equipe::where($colonne, $id)->whereHas('tournoi', fn ($q) => $q->publics())->get();
+    }
+
+    /** Buts contre son camp (non annulés, matchs publics) d'un ensemble d'équipes : qui, quand, contre qui. */
+    public function butsContreSonCamp(Collection $equipeIds): Collection
+    {
+        return But::with(['joueur.sportif', 'equipe', 'fixture.equipeDomicile', 'fixture.equipeExterieur', 'fixture.tournoi'])
+            ->whereIn('equipe_id', $equipeIds)->where('type', 'csc')->whereNull('annule_at')
+            ->whereIn('fixture_id', Fixture::publics()->select('id'))->orderByDesc('id')->get();
+    }
+
+    /** Statistiques d'un tournoi : chiffres clés, buteurs, attaques, défenses, discipline, buts contre son camp. */
+    public function tournoi(Tournoi $t): array
+    {
+        $equipes = Equipe::where('tournoi_id', $t->id)->where('statut', 'approuve')->get();
+        $ids = $equipes->pluck('id');
+        $matchs = Fixture::publics()->where('tournoi_id', $t->id)->where('statut', 'termine')->count();
+        $buts = But::whereIn('fixture_id', Fixture::publics()->where('tournoi_id', $t->id)->select('id'))->whereNull('annule_at')->get();
+        $cartons = Carton::with('equipe')->whereIn('fixture_id', Fixture::publics()->where('tournoi_id', $t->id)->select('id'))->whereNull('annule_at')->get();
+        $estRouge = fn ($c) => in_array($c->type?->value ?? $c->type, ['rouge', 'jaune_rouge'], true);
+        $bilan = $this->bilanEquipes($equipes)->filter(fn ($l) => $l['joues'] > 0)->values();
+
+        return [
+            'chiffres' => [
+                'matchs' => $matchs, 'buts' => $buts->count(),
+                'moyenne' => $matchs ? round($buts->count() / max(1, $matchs), 2) : null,
+                'jaunes' => $cartons->reject($estRouge)->count(), 'rouges' => $cartons->filter($estRouge)->count(),
+                'csc' => $buts->filter(fn ($b) => ($b->type?->value ?? $b->type) === 'csc')->count(),
+            ],
+            'buteurs' => $this->buteurs($ids, 10),
+            'attaques' => $bilan->sortByDesc('bp')->take(5)->values(),
+            'defenses' => $bilan->sortBy(fn ($l) => [$l['bc'] / max(1, $l['joues']), -$l['joues']])->take(5)->values(),
+            'discipline' => $cartons->groupBy('equipe_id')->map(fn ($g) => ['equipe' => $g->first()->equipe,
+                'jaunes' => $g->reject($estRouge)->count(), 'rouges' => $g->filter($estRouge)->count()])
+                ->sortByDesc(fn ($l) => $l['rouges'] * 3 + $l['jaunes'])->take(5)->values(),
+            'csc' => $this->butsContreSonCamp($ids),
+        ];
     }
 
     public static function tournoiPublic(?Tournoi $t): bool

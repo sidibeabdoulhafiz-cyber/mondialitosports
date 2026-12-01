@@ -13,7 +13,7 @@
             </div>
             <div class="mt-6">
                 @include('livewire.carrieres.partials.tuiles', ['tuiles' => [
-                    ['Tournois', $c['totaux']['tournois']], ['Buts', $c['totaux']['buts']],
+                    ['Tournois', $c['totaux']['tournois']], ['Buts', $c['totaux']['buts'].($c['totaux']['csc'] ? ' (+'.$c['totaux']['csc'].' csc)' : '')],
                     ['Cartons J / R', $c['totaux']['jaunes'].' / '.$c['totaux']['rouges']], ['Titres', $c['totaux']['titres']],
                 ]])
             </div>
@@ -32,8 +32,8 @@
                             @if ($l['equipe']->club)<a href="{{ route('carrieres.club', $l['equipe']->club) }}" wire:navigate class="ms-lien">{{ $l['equipe']->nom }}</a>@else{{ $l['equipe']->nom }}@endif
                             @if ($l['fiche']->dorsard) · n° {{ $l['fiche']->dorsard }}@endif
                         </p>
-                        <dl class="mt-3 grid grid-cols-4 gap-2 text-center">
-                            @foreach ([['Buts', $l['buts']], ['Jaunes', $l['jaunes']], ['Rouges', $l['rouges']], ['Matchs', $l['matchs_equipe']]] as [$lib, $val])
+                        <dl class="mt-3 grid grid-cols-5 gap-1.5 text-center">
+                            @foreach ([['Buts', $l['buts']], ['Csc', $l['csc']], ['Jaunes', $l['jaunes']], ['Rouges', $l['rouges']], ['Matchs', $l['matchs_equipe']]] as [$lib, $val])
                                 <div class="rounded-xl bg-white py-2 ring-1 ring-ms-ligne">
                                     <dt class="text-[11px] font-semibold uppercase tracking-wide text-ms-gris">{{ $lib }}</dt>
                                     <dd class="ms-titre text-xl tabular-nums">{{ $val }}</dd>
@@ -52,7 +52,7 @@
             <div class="mt-3 hidden overflow-x-auto sm:block">
                 <table class="w-full min-w-[620px] text-left text-sm">
                     <thead class="text-xs uppercase tracking-wide text-ms-gris">
-                        <tr><th scope="col" class="py-2 pr-3">Tournoi</th><th scope="col" class="pr-3">Équipe</th><th scope="col" class="pr-2 text-right">Buts</th>
+                        <tr><th scope="col" class="py-2 pr-3">Tournoi</th><th scope="col" class="pr-3">Équipe</th><th scope="col" class="pr-2 text-right">Buts</th><th scope="col" class="pr-2 text-right" title="Buts contre son camp">CSC</th>
                             <th scope="col" class="pr-2 text-right" title="Cartons jaunes">CJ</th><th scope="col" class="pr-2 text-right" title="Cartons rouges">CR</th>
                             <th scope="col" class="pr-2 text-right" title="Matchs terminés de son équipe">Matchs éq.</th><th scope="col">Résultat · distinctions</th></tr>
                     </thead>
@@ -64,6 +64,7 @@
                                 <td class="pr-3">@if ($l['equipe']->club)<a href="{{ route('carrieres.club', $l['equipe']->club) }}" wire:navigate class="ms-lien">{{ $l['equipe']->nom }}</a>@else{{ $l['equipe']->nom }}@endif
                                     @if ($l['fiche']->dorsard)<span class="text-xs text-ms-gris"> · n° {{ $l['fiche']->dorsard }}</span>@endif</td>
                                 <td class="pr-2 text-right font-bold tabular-nums">{{ $l['buts'] }}</td>
+                                <td class="pr-2 text-right tabular-nums">{{ $l['csc'] }}</td>
                                 <td class="pr-2 text-right tabular-nums">{{ $l['jaunes'] }}</td>
                                 <td class="pr-2 text-right tabular-nums">{{ $l['rouges'] }}</td>
                                 <td class="pr-2 text-right tabular-nums">{{ $l['matchs_equipe'] }}</td>
@@ -77,7 +78,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="mt-3 text-xs text-ms-gris">Les buts contre son camp et les buts ou cartons annulés ne comptent pas. Les statistiques sont conservées par la plateforme même quand le joueur change d’équipe.</p>
+            <p class="mt-3 text-xs text-ms-gris">Les buts contre son camp (CSC) sont comptés à part, jamais dans les buts du joueur ; les buts et cartons annulés ne comptent pas. Les statistiques sont conservées par la plateforme même quand le joueur change d’équipe.</p>
         </section>
     </div>
 </div>
