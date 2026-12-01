@@ -643,3 +643,7 @@ Tests : **107/107**.
 - Espace personnel, billets, paiements, équipes, contrôle : fermés tant que l'adresse n'est pas confirmée par le code ; la page du code s'ouvre et un code part tout seul s'il n'y en a pas de valide (sans renvoi à chaque visite). La page d'origine est gardée pour après.
 - php artisan mail:tester adresse@… : essaie Brevo (API), le SMTP actuel, SMTP 465 et 587, sendmail, et affiche l'erreur exacte de chacun.
 - Envoi en secours par sendmail du serveur avant le journal ; délai SMTP limité à 20 s.
+
+## Lot 58 : photos envoyées visibles en production (LWS)
+- Les photos /storage/… renvoyaient 404 : LWS ne suit pas le lien public/storage, et la route automatique du disque privé (« serve ») prenait l'adresse /storage/….
+- Route automatique du disque privé coupée ; nouvelle route /storage/{chemin} qui sert les fichiers du disque public (images, PDF, vidéos), sans possibilité de sortir du dossier, avec cache navigateur 30 jours. Les justificatifs privés restent inaccessibles.

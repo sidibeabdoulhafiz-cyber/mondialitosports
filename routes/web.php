@@ -20,6 +20,8 @@ Route::get('/actualites', ListeActualites::class)->name('actualites');
 Route::get('/actualites/sujet/{sujet}', ListeActualites::class)->name('actualites.sujet');
 Route::get('/actualites/flux.xml', [SeoController::class, 'flux'])->name('actualites.flux');
 Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show');
+// Photos envoyées (/storage/…) quand l'hébergeur ne suit pas le lien public/storage
+Route::get('/storage/{chemin}', \App\Http\Controllers\FichierPublicController::class)->where('chemin', '.+')->name('fichiers.public');
 // Visuels de partage aux couleurs Mondialito (miniature des liens + affiche à télécharger)
 Route::get('/visuels/match/{fixture}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'match'])->whereNumber('fixture')->whereIn('format', ['lien', 'affiche'])->name('visuels.match');
 Route::get('/visuels/actualite/{actualite}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'actualite'])->whereNumber('actualite')->whereIn('format', ['lien', 'affiche'])->name('visuels.actualite');

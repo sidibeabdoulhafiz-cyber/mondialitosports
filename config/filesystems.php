@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Pas de route automatique : elle prenait l'adresse /storage/… des photos publiques (404 en production).
+            // Les fichiers privés (justificatifs) passent par leur propre contrôleur réservé aux administrateurs.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
