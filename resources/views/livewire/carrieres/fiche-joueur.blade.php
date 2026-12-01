@@ -22,7 +22,34 @@
     <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <section class="ms-carte p-5" aria-labelledby="t-parcours">
             <h2 id="t-parcours" class="ms-titre text-2xl">Parcours, tournoi par tournoi</h2>
-            <div class="mt-3 overflow-x-auto">
+            {{-- Téléphone : une carte par tournoi --}}
+            <ul class="mt-4 space-y-3 sm:hidden">
+                @foreach ($c['saisons'] as $l)
+                    <li class="rounded-2xl bg-ms-fond p-4" wire:key="sm-{{ $l['fiche']->id }}">
+                        <a href="{{ route('tournois.show', $l['tournoi']) }}" wire:navigate class="ms-lien block font-bold leading-snug">{{ $l['tournoi']->nom }}</a>
+                        <p class="mt-0.5 text-sm text-ms-gris">
+                            @if ($l['tournoi']->date_debut){{ $l['tournoi']->date_debut->translatedFormat('F Y') }} · @endif
+                            @if ($l['equipe']->club)<a href="{{ route('carrieres.club', $l['equipe']->club) }}" wire:navigate class="ms-lien">{{ $l['equipe']->nom }}</a>@else{{ $l['equipe']->nom }}@endif
+                            @if ($l['fiche']->dorsard) · n° {{ $l['fiche']->dorsard }}@endif
+                        </p>
+                        <dl class="mt-3 grid grid-cols-4 gap-2 text-center">
+                            @foreach ([['Buts', $l['buts']], ['Jaunes', $l['jaunes']], ['Rouges', $l['rouges']], ['Matchs', $l['matchs_equipe']]] as [$lib, $val])
+                                <div class="rounded-xl bg-white py-2 ring-1 ring-ms-ligne">
+                                    <dt class="text-[11px] font-semibold uppercase tracking-wide text-ms-gris">{{ $lib }}</dt>
+                                    <dd class="ms-titre text-xl tabular-nums">{{ $val }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                        @if ($l['resultat'] || $l['distinctions'])
+                            <p class="mt-3 flex flex-wrap gap-1.5">
+                                @if ($l['resultat'])<span class="rounded-full {{ $l['resultat'] === 'Champion' ? 'bg-ms-jaune' : 'bg-white' }} px-2.5 py-0.5 text-xs font-bold text-ms-navy">{{ $l['resultat'] }}</span>@endif
+                                @foreach ($l['distinctions'] as $d)<span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-900">{{ $d }}</span>@endforeach
+                            </p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+            <div class="mt-3 hidden overflow-x-auto sm:block">
                 <table class="w-full min-w-[620px] text-left text-sm">
                     <thead class="text-xs uppercase tracking-wide text-ms-gris">
                         <tr><th scope="col" class="py-2 pr-3">Tournoi</th><th scope="col" class="pr-3">Équipe</th><th scope="col" class="pr-2 text-right">Buts</th>

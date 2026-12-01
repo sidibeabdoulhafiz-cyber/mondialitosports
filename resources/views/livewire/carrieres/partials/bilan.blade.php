@@ -1,5 +1,29 @@
 {{-- Bilan par participation : $bilan (StatistiquesCarriere::bilanEquipes), $avecEquipe (afficher le nom de l'équipe) --}}
-<div class="overflow-x-auto">
+<ul class="space-y-3 sm:hidden">
+    @foreach ($bilan as $l)
+        <li class="rounded-2xl bg-ms-fond p-4" wire:key="bm-{{ $l['equipe']->id }}">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <a href="{{ route('tournois.show', $l['tournoi']) }}" wire:navigate class="ms-lien block font-bold leading-snug">{{ $l['tournoi']->nom }}</a>
+                    <p class="mt-0.5 text-sm text-ms-gris">
+                        @if ($l['tournoi']->date_debut){{ $l['tournoi']->date_debut->translatedFormat('F Y') }}@endif
+                        @if ($avecEquipe ?? false) · @if ($l['equipe']->club)<a href="{{ route('carrieres.club', $l['equipe']->club) }}" wire:navigate class="ms-lien">{{ $l['equipe']->nom }}</a>@else{{ $l['equipe']->nom }}@endif @endif
+                    </p>
+                </div>
+                @if ($l['resultat'])<span class="shrink-0 rounded-full {{ $l['resultat'] === 'Champion' ? 'bg-ms-jaune' : 'bg-white' }} px-2.5 py-0.5 text-xs font-bold text-ms-navy">{{ $l['resultat'] }}</span>@endif
+            </div>
+            <dl class="mt-3 grid grid-cols-5 gap-1.5 text-center">
+                @foreach ([['J', $l['joues']], ['G', $l['gagnes']], ['N', $l['nuls']], ['P', $l['perdus']], ['Buts', $l['bp'].'-'.$l['bc']]] as [$lib, $val])
+                    <div class="rounded-xl bg-white py-2 ring-1 ring-ms-ligne">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wide text-ms-gris">{{ $lib }}</dt>
+                        <dd class="ms-titre text-lg tabular-nums">{{ $val }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        </li>
+    @endforeach
+</ul>
+<div class="hidden overflow-x-auto sm:block">
     <table class="w-full min-w-[560px] text-left text-sm">
         <caption class="sr-only">Bilan par tournoi</caption>
         <thead class="text-xs uppercase tracking-wide text-ms-gris">
@@ -33,4 +57,4 @@
         </tbody>
     </table>
 </div>
-<p class="mt-2 text-xs text-ms-gris">Un match gagné aux tirs au but compte comme une victoire. Seuls les matchs terminés comptent.</p>
+<p class="mt-2 text-xs text-ms-gris">J joués, G gagnés, N nuls, P perdus. Un match gagné aux tirs au but compte comme une victoire. Seuls les matchs terminés comptent.</p>
