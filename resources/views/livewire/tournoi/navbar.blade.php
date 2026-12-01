@@ -28,7 +28,7 @@
 --}}
 <div class="contents">
 <header class="sticky top-0 z-30 bg-ms-navy/95 text-white shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur supports-[backdrop-filter]:bg-ms-navy/85">
-    <div class="mx-auto flex max-w-7xl items-center gap-2 px-2 pb-2 2xl:max-w-[1500px] pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-2 pb-2 xl:max-w-[1320px] xl:gap-4 xl:pb-3 2xl:max-w-[1800px] pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
         <a href="{{ route('accueil') }}" wire:navigate
             class="ms-focus group inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-1 text-sm font-bold text-ms-navy shadow-sm transition hover:bg-ms-jaune xl:pr-4"
             aria-label="Retour au site officiel Mondialito Sports">
@@ -55,8 +55,8 @@
                 @foreach ($onglets as $k => [$libelle, $url, $nomRoute])
                     @php $actif = request()->routeIs($nomRoute); @endphp
                     <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif data-onglet="{{ $k }}" data-rang="{{ $actif ? 0 : $rang($libelle) * 100 + $k }}"
-                        class="ms-focus inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors {{ $actif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        <x-ms.icone-onglet :nom="$libelle" :epais="$actif" :class="\Illuminate\Support\Arr::toCssClasses(['mr-1.5 size-4 shrink-0', 'text-ms-jaune' => ! $actif && $estChaud($libelle)])" />
+                        class="ms-focus inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors xl:min-h-11 xl:px-3.5 xl:text-[15px] 2xl:px-4 2xl:text-base {{ $actif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <x-ms.icone-onglet :nom="$libelle" :epais="$actif" :class="\Illuminate\Support\Arr::toCssClasses(['mr-1.5 size-4 shrink-0 2xl:mr-2 2xl:size-5', 'text-ms-jaune' => ! $actif && $estChaud($libelle)])" />
                         {{ $libelle }}
                         @if ($estChaud($libelle))
                             <x-ms.point-clignotant class="ml-1.5" /><span class="sr-only">{{ $libelle === 'Votes' ? '(vote ouvert)' : '(en vente)' }}</span>
@@ -65,7 +65,7 @@
                 @endforeach
                 <div x-ref="plus" x-show="caches.length" x-cloak class="relative shrink-0" x-on:keydown.escape.window="ouvert = false" x-on:click.outside="ouvert = false">
                     <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
-                        class="ms-focus inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors"
+                        class="ms-focus inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors xl:min-h-11 xl:text-[15px] 2xl:text-base"
                         x-bind:class="cacheActif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white'">
                         Plus
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
