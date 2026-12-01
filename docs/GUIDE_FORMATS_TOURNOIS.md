@@ -130,5 +130,5 @@ L'enregistrement est refusé tant que la configuration n'est pas valable pour le
 nombre ; adaptez le nombre de qualifiées directes et les étapes (la vérification guide).
 
 **Résultat modifié après la clôture d'une étape** : le site ne recalcule jamais en silence. Il refuse de préparer
-l'étape suivante et l'inscrit au journal. Phases finales → « Rouvrir le tour » (motif obligatoire, seulement si
+l'étape suivante et l'inscrit au journal. Phases finales → « Rouvrir le dernier tour » (motif obligatoire, seulement si
 l'étape suivante n'a pas été préparée), puis « Préparer » de nouveau.
