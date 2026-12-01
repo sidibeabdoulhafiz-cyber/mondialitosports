@@ -449,3 +449,38 @@ window.addEventListener('online', signalerAlertes);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') signalerAlertes(); });
 const enregistrerNouvellesAlertes = () => window.Alpine.data('nouvellesAlertes', nouvellesAlertes);
 window.Alpine ? enregistrerNouvellesAlertes() : document.addEventListener('alpine:init', enregistrerNouvellesAlertes);
+
+// Installation de l'application (PWA) : le navigateur propose l'installation, on la garde pour le bouton.
+let invitationInstallation = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    invitationInstallation = e;
+    window.dispatchEvent(new Event('ms-installable'));
+});
+window.addEventListener('appinstalled', () => { invitationInstallation = null; window.dispatchEvent(new Event('ms-installable')); });
+const installerApp = () => ({
+    visible: false,
+    aide: false,
+    init() {
+        this.calculer();
+        window.addEventListener('ms-installable', () => this.calculer());
+    },
+    calculer() {
+        const installe = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+        this.visible = !installe && (invitationInstallation !== null || ios);
+    },
+    async installer() {
+        if (invitationInstallation) {
+            invitationInstallation.prompt();
+            await invitationInstallation.userChoice.catch(() => null);
+            invitationInstallation = null;
+            this.calculer();
+            return;
+        }
+        this.aide = !this.aide;
+    },
+});
+window.installerApp = installerApp;
+const enregistrerInstaller = () => window.Alpine.data('installerApp', installerApp);
+window.Alpine ? enregistrerInstaller() : document.addEventListener('alpine:init', enregistrerInstaller);

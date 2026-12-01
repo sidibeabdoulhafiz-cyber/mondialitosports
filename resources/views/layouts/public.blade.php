@@ -3,7 +3,7 @@
 <head>
     @include('partials.head-site')
 </head>
-<body class="ms-page bg-white antialiased">
+<body class="ms-page bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] antialiased lg:pb-0">
     <livewire:public.navbar />
 
     <main id="contenu">

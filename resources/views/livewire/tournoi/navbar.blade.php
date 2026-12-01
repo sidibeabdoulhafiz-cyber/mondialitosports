@@ -48,11 +48,7 @@
                     @php $actif = request()->routeIs($nomRoute); @endphp
                     <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
                         class="ms-focus inline-flex min-h-10 shrink-0 snap-start items-center rounded-full px-3.5 text-sm font-semibold transition-colors {{ $actif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        @if ($libelle === 'Billetterie')
-                            <x-ms.icone-billet class="mr-1.5 size-4 {{ $actif ? '' : 'text-ms-jaune' }}" />
-                        @elseif ($libelle === 'Votes')
-                            <x-ms.icone-vote class="mr-1.5 size-4 {{ $actif ? '' : 'text-ms-jaune' }}" />
-                        @endif
+                        <x-ms.icone-onglet :nom="$libelle" :epais="$actif" :class="\Illuminate\Support\Arr::toCssClasses(['mr-1.5 size-4 shrink-0', 'text-ms-jaune' => ! $actif && in_array($libelle, ['Billetterie', 'Votes'], true)])" />
                         {{ $libelle }}
                         @if (($libelle === 'Billetterie' && $billetsEnVente) || ($libelle === 'Votes' && $voteOuvert))
                             <x-ms.point-clignotant class="ml-1.5" /><span class="sr-only">{{ $libelle === 'Votes' ? '(vote ouvert)' : '(en vente)' }}</span>
@@ -140,16 +136,6 @@
 @if ($onglets)
     @php
         // Barre du bas (téléphone) : 4 rubriques + « Plus ». Billets en vente ou vote ouvert prennent la 4e place.
-        $icones = [
-            'Accueil' => 'M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-5h3v5h5V9.5',
-            'Matchs' => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5 3.3 2.4-1.3 3.9h-4l-1.3-3.9L12 7.5Z',
-            'Classements' => 'M4 20V10m6 10V4m6 16v-7m4 7H2',
-            'Phase finale' => 'M7 4h10v3a5 5 0 0 1-10 0V4Zm5 8v4m-4 4h8m-8 0v-1.5h8V20M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3',
-            'Équipes' => 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-16.5a3.5 3.5 0 0 1 0 7m5 9.5a6 6 0 0 0-4-5.6',
-            'Inscription' => 'M12 5v14m-7-7h14',
-            'Licences' => 'M4 5h16v14H4zM8 10h5m-5 4h8',
-            'Comment se joue' => 'M4 6h4v4H4zM4 14h4v4H4zM16 10h4v4h-4zM8 8h3v8H8m3-4h5',
-        ];
         $chaud = fn ($o) => ($o[0] === 'Billetterie' && $billetsEnVente) || ($o[0] === 'Votes' && $voteOuvert);
         $parNom = collect($onglets)->keyBy(0);
         $quatrieme = collect($onglets)->first($chaud) ?? $parNom->get('Phase finale');
@@ -169,17 +155,12 @@
                 @php $actif = request()->routeIs($nomRoute); @endphp
                 <a href="{{ $url }}" wire:navigate role="menuitem" @if ($actif) aria-current="page" @endif
                     class="ms-focus flex min-h-12 items-center gap-3 rounded-2xl px-3 font-semibold {{ $actif ? 'bg-ms-navy text-white' : 'hover:bg-ms-fond' }}">
-                    @if ($libelle === 'Billetterie')
-                        <x-ms.icone-billet class="size-5 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
-                    @elseif ($libelle === 'Votes')
-                        <x-ms.icone-vote class="size-5 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
-                    @else
-                        <svg class="size-5 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icones[$libelle] ?? $icones['Accueil'] }}"/></svg>
-                    @endif
+                    <x-ms.icone-onglet :nom="$libelle" class="size-5 shrink-0 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
                     <span class="flex-1">{{ $libelle }}</span>
                     @if ($chaud([$libelle]))<x-ms.point-clignotant couleur="rouge" />@endif
                 </a>
             @endforeach
+            <div class="mt-1 border-t border-ms-ligne pt-1"><x-ms.installer-app /></div>
         </div>
 
         <ul class="mx-auto grid max-w-lg {{ $plus->isNotEmpty() ? 'grid-cols-5' : 'grid-cols-4' }}">
@@ -189,13 +170,7 @@
                     <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
                         class="ms-focus relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold {{ $actif ? 'text-ms-jaune' : 'text-white/75' }}">
                         <span class="relative grid h-8 w-14 place-items-center rounded-full {{ $actif ? 'bg-white/12' : '' }}">
-                            @if ($libelle === 'Billetterie')
-                                <x-ms.icone-billet class="size-6 text-ms-jaune" />
-                            @elseif ($libelle === 'Votes')
-                                <x-ms.icone-vote class="size-6 text-ms-jaune" />
-                            @else
-                                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $actif ? 2.4 : 1.9 }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icones[$libelle] }}"/></svg>
-                            @endif
+                            <x-ms.icone-onglet :nom="$libelle" :epais="$actif" :class="\Illuminate\Support\Arr::toCssClasses(['size-6', 'text-ms-jaune' => in_array($libelle, ['Billetterie', 'Votes'], true)])" />
                             @if ($chaud([$libelle]))<span class="absolute right-2 top-0.5"><x-ms.point-clignotant couleur="rouge" /></span>@endif
                         </span>
                         <span class="max-w-full truncate">{{ $libelle === 'Phase finale' ? 'Tableau' : $libelle }}</span>
