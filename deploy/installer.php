@@ -113,6 +113,8 @@ if (! $web) {
     echo '   '.php_bin().' '.racine()."/deploy/installer.php --lier-public\n";
 }
 
+ecarter_index_html();
+
 echo "\n";
 ok('Installation terminée.');
 echo "Tâche planifiée à créer dans le panneau LWS (Tâches cron), toutes les minutes :\n\n";

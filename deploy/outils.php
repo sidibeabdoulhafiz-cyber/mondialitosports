@@ -268,3 +268,15 @@ function reparer_lien_web() {
         }
     }
 }
+
+/** Page index.html laissée par l'hébergeur (page « Bravo ! Votre domaine… ») : elle masquerait l'accueil du site. */
+function ecarter_index_html() {
+    foreach (array_unique(array_filter(array(racine().'/public', dossier_web()))) as $d) {
+        foreach (array('index.html', 'index.htm', 'default.html') as $f) {
+            if (is_file($d.'/'.$f)) {
+                @rename($d.'/'.$f, $d.'/'.$f.'.hebergeur');
+                ok("Page de l’hébergeur écartée : $d/$f (renommée $f.hebergeur)");
+            }
+        }
+    }
+}
