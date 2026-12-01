@@ -492,14 +492,28 @@ const ongletsAdaptatifs = () => ({
     cacheActif: false,
     ouvert: false,
     pret: false,
+    position: { haut: 0, gauche: 0 },
     init() {
         this.$nextTick(() => this.calculer());
+        // Recalcul quand la barre change de largeur (fenêtre, bouton « Suivre » qui change de texte…)
+        // et quand un onglet change de taille (polices chargées).
         this.observateur = new ResizeObserver(() => this.calculer());
         this.observateur.observe(this.$el);
+        this.$el.querySelectorAll('[data-onglet]').forEach((o) => this.observateur.observe(o));
         document.fonts?.ready.then(() => this.calculer());
+        window.addEventListener('load', () => this.calculer(), { once: true });
+        setTimeout(() => this.calculer(), 600);
+    },
+    basculer() {
+        const r = this.$refs.boutonPlus.getBoundingClientRect();
+        this.position = { haut: r.bottom + 8, gauche: Math.max(8, Math.min(r.right - 256, window.innerWidth - 264)) };
+        this.ouvert = !this.ouvert;
     },
     destroy() { this.observateur?.disconnect(); },
     calculer() {
+        if (this.enCalcul) return;
+        this.enCalcul = true;
+        requestAnimationFrame(() => { this.enCalcul = false; });
         const nav = this.$el;
         const onglets = [...nav.querySelectorAll('[data-onglet]')];
         onglets.forEach((o) => { o.style.display = ''; });

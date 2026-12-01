@@ -27,7 +27,7 @@
     Le nom du tournoi n'y figure plus : il est dans l'en-tête sur l'image de couverture.
 --}}
 <div class="contents">
-<header class="sticky top-0 z-30 bg-ms-navy/95 text-white shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur supports-[backdrop-filter]:bg-ms-navy/85">
+<header class="sticky top-0 z-30 bg-ms-navy text-white shadow-[0_1px_0_rgba(255,255,255,.08)]">
     <div class="mx-auto flex max-w-7xl items-center gap-2 px-2 pb-2 xl:max-w-[1320px] xl:gap-4 xl:pb-3 2xl:max-w-[1800px] pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
         <a href="{{ route('accueil') }}" wire:navigate
             class="ms-focus group inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-1 text-sm font-bold text-ms-navy shadow-sm transition hover:bg-ms-jaune xl:pr-4"
@@ -51,7 +51,7 @@
                 $estChaud = fn ($l) => ($l === 'Billetterie' && $billetsEnVente) || ($l === 'Votes' && $voteOuvert);
                 $rang = fn ($l) => $l === 'Accueil' || $estChaud($l) ? 0 : (in_array($l, $principales, true) ? 10 + array_search($l, $principales, true) : 20);
             @endphp
-            <nav x-data="ongletsAdaptatifs" x-bind:class="pret ? '' : 'overflow-hidden'" class="relative hidden min-w-0 flex-1 items-center gap-1 md:flex" aria-label="Rubriques du tournoi">
+            <nav x-data="ongletsAdaptatifs" class="relative -my-1 hidden min-w-0 flex-1 items-center gap-1 overflow-hidden py-1 md:flex" aria-label="Rubriques du tournoi">
                 @foreach ($onglets as $k => [$libelle, $url, $nomRoute])
                     @php $actif = request()->routeIs($nomRoute); @endphp
                     <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif data-onglet="{{ $k }}" data-rang="{{ $actif ? 0 : $rang($libelle) * 100 + $k }}"
@@ -63,15 +63,18 @@
                         @endif
                     </a>
                 @endforeach
-                <div x-ref="plus" x-show="caches.length" x-cloak class="relative shrink-0" x-on:keydown.escape.window="ouvert = false" x-on:click.outside="ouvert = false">
-                    <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
+                <div x-ref="plus" x-show="caches.length" x-cloak class="relative shrink-0" x-on:keydown.escape.window="ouvert = false">
+                    <button type="button" x-ref="boutonPlus" x-on:click="basculer()" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
                         class="ms-focus inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors xl:min-h-11 xl:text-[15px] 2xl:text-base"
                         x-bind:class="cacheActif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white'">
                         Plus
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
-                    <div x-show="ouvert" x-cloak x-transition.opacity role="menu"
-                        class="absolute right-0 top-full z-40 mt-2 w-64 rounded-2xl bg-white p-1.5 text-sm text-ms-navy shadow-xl ring-1 ring-ms-ligne">
+                    {{-- Menu placé hors de la barre (qui masque tout ce qui dépasse) --}}
+                    <template x-teleport="body">
+                    <div x-show="ouvert" x-cloak x-transition.opacity role="menu" x-on:click.outside="if (! $refs.boutonPlus.contains($event.target)) ouvert = false"
+                        x-bind:style="`top: ${position.haut}px; left: ${position.gauche}px`"
+                        class="fixed z-50 w-64 rounded-2xl bg-white p-1.5 text-sm text-ms-navy shadow-xl ring-1 ring-ms-ligne">
                         @foreach ($onglets as $k => [$libelle, $url, $nomRoute])
                             @php $actif = request()->routeIs($nomRoute); @endphp
                             <a href="{{ $url }}" wire:navigate role="menuitem" x-show="caches.includes('{{ $k }}')"
@@ -81,6 +84,7 @@
                             </a>
                         @endforeach
                     </div>
+                    </template>
                 </div>
             </nav>
         @else
