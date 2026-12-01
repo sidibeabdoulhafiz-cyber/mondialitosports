@@ -12,4 +12,6 @@ enum TypePhase: string
     case DemiFin           = 'demi_finale';             // 2 équipes
     case TroisiemePlace    = 'troisieme_place';         // match de classement
     case Finale            = 'finale';                  // match final
+    case Tour              = 'tour';                    // élimination « tour par tour » : un tour quel que soit le nombre d'équipes (24, 12, 6…)
+    case Barrage           = 'barrage';                 // tour à nombre impair : match de qualification (ex. 3 équipes → 1 exemptée + 1 barrage)
 }

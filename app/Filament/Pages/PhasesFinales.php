@@ -54,6 +54,17 @@ class PhasesFinales extends Page
     /** Choix déjà faits (égalités, vainqueurs de barrages nuls), conservés pendant le calcul. */
     public array $choixQualif = [];
 
+    public function getSubheading(): ?string
+    {
+        $t = $this->tournoiId ? $this->tournoi() : null;
+
+        return match (true) {
+            $t?->estElimination() && $t->mode_elimination === 'tour_par_tour' => '1. Préparer le tirage du tour  2. Publier (e-mails aux présidents)  3. Programmer et jouer les matchs  4. Tour suivant, jusqu’au champion.',
+            (bool) $t?->estElimination() => '1. Têtes de série  2. Tirer le tableau  3. Matchs de chaque tour  4. Tour suivant, jusqu’au champion.',
+            default => $this->subheading,
+        };
+    }
+
     private function service(): PhaseFinaleService
     {
         return app(PhaseFinaleService::class);
@@ -83,10 +94,58 @@ class PhasesFinales extends Page
         $sans = fn () => ! $this->tournoiId;
         $elim = fn () => (bool) $this->tournoi()?->estElimination();
         $ed = fn () => app(\App\Services\EliminationDirecteService::class);
+        $tpt = fn () => $elim() && $this->tournoi()?->mode_elimination === 'tour_par_tour';
+        $moteur = fn () => app(\App\Services\Competition\Moteur::class);
+        $essayer = function (callable $f) {
+            try {
+                return $f();
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->persistent()->send();
+
+                return null;
+            }
+        };
 
         return [
+            Action::make('preparerTour')->icon(Heroicon::OutlinedSparkles)->color('primary')
+                ->label(fn () => $moteur()->brouillon($this->tournoi()) ? 'Refaire le brouillon' : 'Préparer le tirage du tour '.(($moteur()->dernierTour($this->tournoi())?->numero_tour ?? 0) + 1))
+                ->visible(fn () => $tpt() && ! $this->tournoi()?->champion_id)
+                ->requiresConfirmation()
+                ->modalDescription('Le serveur tire au sort les confrontations entre les équipes encore en lice (le tour précédent est d’abord clôturé). C’est un brouillon : rien n’est publié avant votre validation.')
+                ->action(function () use ($moteur, $essayer) {
+                    if ($essayer(fn () => $moteur()->preparer($this->tournoi(), auth()->user()))) {
+                        Notification::make()->success()->title('Brouillon prêt : vérifiez l’aperçu, puis publiez.')->send();
+                    }
+                }),
+            Action::make('publierTirage')->label('Publier le tirage')->icon(Heroicon::OutlinedMegaphone)->color('success')
+                ->visible(fn () => $tpt() && $moteur()->brouillon($this->tournoi()))
+                ->requiresConfirmation()->modalHeading('Publier le tirage ?')
+                ->modalDescription('Les matchs sont créés, le tirage est publié sur le site et chaque président reçoit sa rencontre par e-mail. Ensuite, il ne pourra être refait qu’avec un motif public, avant le premier match.')
+                ->action(function () use ($moteur, $essayer) {
+                    if ($p = $essayer(fn () => $moteur()->publier($moteur()->brouillon($this->tournoi()), auth()->user()))) {
+                        Notification::make()->success()->title($p->nom.' publié.')->body('Programmez les matchs (date, heure, terrain) ci-dessous.')->send();
+                    }
+                }),
+            Action::make('refaireTirage')->label('Refaire le tirage publié')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
+                ->visible(fn () => $tpt() && ! $moteur()->brouillon($this->tournoi()) && \App\Models\Tirage::where('tournoi_id', $this->tournoiId)->where('statut', 'publie')->exists())
+                ->modalDescription('Possible seulement si aucun match de ce tour n’a commencé. Le tirage actuel reste dans l’historique avec votre motif, visible par tous.')
+                ->schema([\Filament\Forms\Components\TextInput::make('motif')->label('Motif (public)')->required()->minLength(5)->maxLength(250)])
+                ->action(function (array $data) use ($essayer, $moteur) {
+                    $dernier = \App\Models\Tirage::where('tournoi_id', $this->tournoiId)->where('statut', 'publie')->latest('numero_tour')->first();
+                    if ($essayer(fn () => $moteur()->refaire($dernier, auth()->user(), $data['motif']))) {
+                        Notification::make()->success()->title('Tirage annulé : un nouveau brouillon est prêt.')->send();
+                    }
+                }),
+            Action::make('terminerTournoi')->label('Désigner le champion')->icon(Heroicon::OutlinedTrophy)->color('success')
+                ->visible(fn () => $tpt() && ! $this->tournoi()?->champion_id && ($moteur()->dernierTour($this->tournoi())?->type?->value === 'finale'))
+                ->requiresConfirmation()
+                ->action(function () use ($essayer, $moteur) {
+                    if ($c = $essayer(fn () => $moteur()->terminer($this->tournoi(), auth()->user()))) {
+                        Notification::make()->success()->title('Champion : '.$c->nom.'.')->send();
+                    }
+                }),
             Action::make('tirerTableau')->label('Tirer le tableau')->icon(Heroicon::OutlinedSparkles)->color('primary')
-                ->visible(fn () => $elim() && ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->visible(fn () => $elim() && ! $tpt() && ! Croisement::where('tournoi_id', $this->tournoiId)->exists())
                 ->requiresConfirmation()->modalHeading('Tirer le tableau à élimination directe')
                 ->modalDescription(function () use ($ed) {
                     $p = $ed()->plan($ed()->equipes($this->tournoi())->count());
@@ -109,7 +168,7 @@ class PhasesFinales extends Page
                         ->body('Programmez leur date dans « Matchs et résultats ».')->send();
                 }),
             Action::make('refaireTableau')->label('Refaire le tableau')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
-                ->visible(fn () => $elim() && Croisement::where('tournoi_id', $this->tournoiId)->exists() && $ed()->peutRefaire($this->tournoi()))
+                ->visible(fn () => $elim() && ! $tpt() && Croisement::where('tournoi_id', $this->tournoiId)->exists() && $ed()->peutRefaire($this->tournoi()))
                 ->modalDescription('Possible tant qu’aucun match n’a commencé. Le tableau et ses matchs sont supprimés ; l’annulation et son motif restent tracés.')
                 ->schema([\Filament\Forms\Components\TextInput::make('motif')->label('Motif')->required()->maxLength(250)])
                 ->action(function (array $data) use ($ed) {
@@ -166,7 +225,7 @@ class PhasesFinales extends Page
                     Notification::make()->success()->title($r['message'])->body('Les matchs sont créés : programmez leur date dans « Matchs et résultats ».')->send();
                 }),
             Action::make('tourSuivant')->label('Tour suivant')->icon(Heroicon::OutlinedArrowPath)->color('success')
-                ->visible(fn () => Croisement::where('tournoi_id', $this->tournoiId)->exists())
+                ->visible(fn () => ! $tpt() && Croisement::where('tournoi_id', $this->tournoiId)->exists())
                 ->requiresConfirmation()->modalDescription('Les vainqueurs du dernier tour sont appariés dans l’ordre du tableau (1-2, 3-4…). Après la finale, le champion est enregistré.')
                 ->action(function () {
                     if ($phase = $this->service()->dernierePhase($this->tournoi())) {
@@ -231,6 +290,21 @@ class PhasesFinales extends Page
             });
     }
 
+    /** Programmation en masse des matchs d'un tour : date, heure du premier match, intervalle, terrains. */
+    public function programmerAction(): Action
+    {
+        $matchs = fn (array $arguments) => \App\Models\Fixture::where('phase_id', (int) ($arguments['phase'] ?? 0))->where('tournoi_id', $this->tournoiId)
+            ->whereNotIn('statut', ['encours', 'termine'])->orderBy('id')->get();
+
+        return Action::make('programmer')->label('Programmer les matchs')->size('sm')->icon(Heroicon::OutlinedCalendarDays)->color('gray')
+            ->modalWidth('2xl')->modalSubmitActionLabel('Programmer')
+            ->schema(fn (array $arguments) => \App\Filament\Support\ProgrammationMatchs::champs($matchs($arguments)))
+            ->action(function (array $data, array $arguments) use ($matchs) {
+                $n = \App\Filament\Support\ProgrammationMatchs::appliquer($matchs($arguments), $data);
+                Notification::make()->success()->title($n.' match(s) programmé(s).')->body(! empty($data['prevenir']) ? 'Les présidents ont reçu leur programme par e-mail.' : null)->send();
+            });
+    }
+
     public function creerMatchsAction(): Action
     {
         return Action::make('creerMatchs')->label('Créer les matchs de ce tour')->size('sm')->icon(Heroicon::OutlinedCalendarDays)
@@ -244,7 +318,8 @@ class PhasesFinales extends Page
     protected function getViewData(): array
     {
         if (! $this->tournoiId) {
-            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null, 'barrages' => collect(), 'systeme' => null, 'elimination' => false, 'plan' => null, 'tirage' => null];
+            return ['qualifies' => collect(), 'phases' => collect(), 'champion' => null, 'barrages' => collect(), 'systeme' => null, 'elimination' => false, 'plan' => null, 'tirage' => null,
+                'tpt' => false, 'brouillon' => null, 'decisions' => collect(), 'journal' => collect(), 'planPrevu' => [], 'classementFinal' => collect()];
         }
         $t = $this->tournoi();
         foreach (Phase::where('tournoi_id', $t->id)->where('type', '!=', 'groupes')->get() as $p) {
@@ -262,6 +337,13 @@ class PhasesFinales extends Page
             'elimination' => $t->estElimination(),
             'plan' => $t->estElimination() ? app(\App\Services\EliminationDirecteService::class)->plan(app(\App\Services\EliminationDirecteService::class)->equipes($t)->count()) : null,
             'tirage' => $t->tirage_tableau,
+            'tpt' => $t->estElimination() && $t->mode_elimination === 'tour_par_tour',
+            'brouillon' => app(\App\Services\Competition\Moteur::class)->brouillon($t),
+            'decisions' => \App\Models\DecisionQualification::with('equipe')->where('tournoi_id', $t->id)->get()->groupBy('phase_id'),
+            'journal' => \App\Models\JournalCompetition::with('auteur')->where('tournoi_id', $t->id)->latest('id')->limit(30)->get(),
+            'planPrevu' => $t->estElimination() && $t->mode_elimination === 'tour_par_tour'
+                ? \App\Services\Competition\Moteur::planPrevu(max(2, app(\App\Services\EliminationDirecteService::class)->equipes($t)->count()), $t->regle_impair ?: 'exemption_tirage') : [],
+            'classementFinal' => $t->champion_id && $t->estElimination() && $t->mode_elimination === 'tour_par_tour' ? app(\App\Services\Competition\Moteur::class)->classementFinal($t) : collect(),
         ];
     }
 }

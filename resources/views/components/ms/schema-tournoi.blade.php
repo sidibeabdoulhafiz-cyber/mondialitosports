@@ -5,8 +5,8 @@
 --}}
 @props(['tournoi', 'partie' => 'complet'])
 @if ($tournoi?->estElimination())
-    {{-- Pas de poules : les règles du tableau remplacent le schéma --}}
-    @if ($partie === 'complet')<x-ms.regles-elimination :tournoi="$tournoi" {{ $attributes }} />@endif
+    {{-- Pas de poules : le parcours tour par tour, dessiné à partir des règles du tournoi --}}
+    <x-ms.schema-elimination :tournoi="$tournoi" {{ $attributes }} />
 @else
 @php
     $s = \App\Support\SchemaTournoi::pour($tournoi);

@@ -7,6 +7,7 @@ Autres guides :
 
 - [E-mails (Brevo) et demandes de contact](GUIDE_EMAILS_ET_CONTACT.md)
 - [Prix et frais des paiements en ligne](GUIDE_PAIEMENTS_FRAIS.md)
+- [Formats de tournoi, tirages et critères](GUIDE_FORMATS_TOURNOIS.md)
 
 ---
 

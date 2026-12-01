@@ -175,6 +175,11 @@ class Fixture extends Model
     /** Match qui doit forcément avoir un vainqueur : tableau final ou barrage (pas de nul possible). */
     public function exigeVainqueur(): bool
     {
+        // Règlement « nul départagé par les critères » : le match peut finir nul, le tour est tranché à la clôture
+        if (! $this->est_barrage && $this->tournoi?->regle_nul === 'criteres') {
+            return false;
+        }
+
         return (bool) $this->est_barrage || ! in_array($this->typePhase(), [null, 'groupes'], true);
     }
 
@@ -254,6 +259,10 @@ class Fixture extends Model
         }
         if (in_array($type, [null, 'groupes'], true)) {
             return $this->phase?->nom ?? 'Match';
+        }
+        // Élimination tour par tour : le nom du tour (« Tour 1 », « Barrage pour la finale »…) et le numéro du match
+        if (in_array($type, ['tour', 'barrage'], true)) {
+            return ($this->phase?->nom ?? 'Tour').($seul ? '' : ' · match '.$rang);
         }
 
         // Le tour se déduit du nombre de matchs de la phase : 1 finale, 2 demies, 4 quarts, 8 huitièmes, 16 seizièmes

@@ -129,6 +129,45 @@ class TournoiResource extends Resource
                         })->color('gray')->visible(fn (Get $get) => $get('format_competition') !== 'elimination'),
                     ]),
 
+                Section::make('Règlement de la compétition')->icon('heroicon-o-scale')->collapsible()
+                    ->description('Départage des égalités, matchs nuls, nombre impair d’équipes. Ces règles sont publiées sur la page « Comment se joue le tournoi » avant le premier match.')
+                    ->schema([
+                        \Filament\Forms\Components\ToggleButtons::make('mode_elimination')->label('Élimination directe : déroulement')->inline()
+                            ->options(['tour_par_tour' => 'Tour par tour (24 → 12 → 6 → 3…)', 'tableau' => 'Tableau fixe (16, 32… places, têtes de série)'])
+                            ->default('tableau')->live()
+                            ->helperText('Tour par tour : à chaque tour, un tirage au sort entre les qualifiées. Tableau fixe : un seul tirage, le chemin jusqu’à la finale est connu d’avance.')
+                            ->visible(fn (Get $get) => $get('format_competition') === 'elimination')
+                            ->disabled(fn (?Tournoi $record) => $record && \App\Models\Croisement::where('tournoi_id', $record->id)->exists()),
+                        Select::make('regle_impair')->label('Nombre impair d’équipes à un tour')->options(\App\Services\Competition\Regles::IMPAIRS)->native(false)->default('exemption_tirage')
+                            ->helperText('Exemple : 3 équipes restantes. Jamais d’équipe inventée ni de match impossible.')
+                            ->visible(fn (Get $get) => $get('format_competition') === 'elimination' && $get('mode_elimination') === 'tour_par_tour'),
+                        Select::make('regle_nul')->label('Match nul en élimination directe')->options(\App\Services\Competition\Regles::NULS)->native(false)->default('tirs_au_but')
+                            ->helperText('Les critères (attaque, défense, fair-play…) ne décident d’un match que si vous choisissez la 3e option.'),
+                        \Filament\Forms\Components\Repeater::make('criteres')->label('Critères de départage (règle générale), dans l’ordre')
+                            ->simple(Select::make('critere')->options(\App\Services\Competition\Criteres::options())->required()->distinct()->native(false))
+                            ->default(\App\Services\Competition\Criteres::DEFAUT)->reorderable()->addActionLabel('Ajouter un critère')->maxItems(8)
+                            ->helperText('Si deux équipes sont à égalité sur le 1er critère, le 2e est examiné, et ainsi de suite. En poule, les points passent toujours d’abord. Terminez par « Tirage au sort » pour qu’il n’y ait jamais d’égalité parfaite.'),
+                        Grid::make(3)->schema([
+                            TextInput::make('bareme_fair_play.jaune')->label('Fair-play : carton jaune')->numeric()->integer()->minValue(0)->maxValue(20)->default(1)->suffix('pt'),
+                            TextInput::make('bareme_fair_play.jaune_rouge')->label('2e jaune (exclusion)')->numeric()->integer()->minValue(0)->maxValue(20)->default(3)->suffix('pts'),
+                            TextInput::make('bareme_fair_play.rouge')->label('Carton rouge direct')->numeric()->integer()->minValue(0)->maxValue(20)->default(3)->suffix('pts'),
+                        ]),
+                        \Filament\Forms\Components\Repeater::make('regles_phases')->label('Règles particulières par phase (facultatif)')
+                            ->schema([
+                                Grid::make(2)->schema([
+                                    Select::make('phase')->label('Phase')->required()->native(false)->options([
+                                        'groupes' => 'Phase de groupes', 'tour_1' => '1er tour', 'tour_2' => '2e tour', 'tour_3' => '3e tour', 'tour_4' => '4e tour', 'tour_5' => '5e tour',
+                                        'huitieme_finale' => 'Huitièmes de finale', 'quart_finale' => 'Quarts de finale', 'demi_finale' => 'Demi-finales', 'barrage' => 'Barrage', 'finale' => 'Finale',
+                                    ]),
+                                    Select::make('mode')->label('Cette phase')->options(\App\Services\Competition\Regles::MODES)->default('propres')->required()->native(false)->live(),
+                                ]),
+                                Select::make('criteres')->label('Ses critères, dans l’ordre choisi')->multiple()->options(\App\Services\Competition\Criteres::options())
+                                    ->visible(fn (Get $get) => $get('mode') !== 'herite'),
+                            ])->addActionLabel('Ajouter une règle de phase')->collapsible()->defaultItems(0)->maxItems(12)
+                            ->itemLabel(fn (array $state) => filled($state['phase'] ?? null) ? ($state['phase'].' · '.(\App\Services\Competition\Regles::MODES[$state['mode'] ?? 'herite'] ?? '')) : null)
+                            ->helperText('Exemple : 1er tour → meilleure attaque ; 2e tour → fair-play. Ces critères servent à classer les équipes de la phase (exemption, repêchage, égalités) et remplacent ou complètent la règle générale.'),
+                    ]),
+
                 Section::make('Historique et palmarès')->icon('heroicon-o-trophy')->collapsible()->collapsed(fn (?Tournoi $record) => $record?->statut?->value !== 'termine')
                     ->description('À la fin du tournoi : publiez l’édition dans la page « Historique » et validez son palmarès (menu Compétition → Palmarès).')
                     ->schema([

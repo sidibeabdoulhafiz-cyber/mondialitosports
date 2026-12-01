@@ -90,14 +90,23 @@ class EliminationDirecteService
         if (filled($t->regles_elimination)) {
             return $t->regles_elimination;
         }
+        $criteres = \App\Services\Competition\Regles::texte(\App\Services\Competition\Regles::generales($t));
+        $nul = \App\Services\Competition\Regles::NULS[$t->regle_nul ?: 'tirs_au_but'] ?? 'Tirs au but';
+        if ($t->mode_elimination === 'tour_par_tour') {
+            return "Élimination directe tour par tour : à chaque tour, les confrontations sont tirées au sort entre les équipes qualifiées.\n"
+                .'Match nul : '.mb_strtolower($nul).".\n"
+                .'Nombre impair d’équipes : '.mb_strtolower(\App\Services\Competition\Regles::IMPAIRS[$t->regle_impair ?: 'exemption_tirage'] ?? '').".\n"
+                .'Départage : '.$criteres.'.';
+        }
         $p = $this->plan(max((int) $t->max_equipe, 2));
 
         return "Élimination directe dès le premier tour : chaque match se joue jusqu’à ce qu’il y ait un vainqueur.\n"
-            ."En cas d’égalité à la fin du temps réglementaire, les tirs au but désignent le qualifié.\n"
+            .'Match nul : '.mb_strtolower($nul).".\n"
             .'Tableau de '.$p['taille'].' places pour '.$p['equipes'].' équipes au maximum'
             .($p['exemptions'] ? ' : les têtes de série les mieux classées sont exemptées du premier tour s’il manque des équipes.' : '.')."\n"
             ."Têtes de série fixées par l’organisation ; les autres équipes sont placées par tirage au sort, publié sur le site.\n"
-            .'Les têtes de série 1 et 2 ne peuvent se rencontrer qu’en finale.';
+            ."Les têtes de série 1 et 2 ne peuvent se rencontrer qu’en finale.\n"
+            .'Départage : '.$criteres.'.';
     }
 
     /** Le tableau peut-il encore être refait ? Seulement si aucun match n'a commencé. */

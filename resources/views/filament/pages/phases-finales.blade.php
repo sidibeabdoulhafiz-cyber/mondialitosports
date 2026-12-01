@@ -9,7 +9,33 @@
             </div>
         @endif
 
-        @if ($elimination)
+        @if ($tpt)
+            <x-filament::section heading="Élimination tour par tour" description="À chaque tour : préparer le tirage (brouillon), vérifier l’aperçu, publier. Les présidents reçoivent leur rencontre par e-mail.">
+                <ol class="flex flex-wrap items-center gap-2 text-sm">
+                    @foreach ($planPrevu as $i => $tour)
+                        <li class="rounded-lg bg-gray-50 px-3 py-1.5 ring-1 ring-gray-950/5 dark:bg-white/5"><span class="font-semibold">{{ \Illuminate\Support\Str::before($tour['nom'], ' (') }}</span> · {{ $tour['equipes'] }} équipes, {{ $tour['matchs'] }} match(s){{ $tour['exemptes'] ? ', 1 exemptée' : '' }}{{ $tour['repeches'] ? ', 1 repêchée' : '' }}</li>
+                        @if (! $loop->last)<li aria-hidden="true" class="text-gray-400">→</li>@endif
+                    @endforeach
+                </ol>
+                <p class="mt-2 text-xs text-gray-500">Parcours prévu avec les équipes approuvées et la règle « {{ \App\Services\Competition\Regles::IMPAIRS[$this->tournoi()->regle_impair ?: 'exemption_tirage'] ?? '' }} ». Schéma public : <a href="{{ route('tournois.schema', $this->tournoi()) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.</p>
+            </x-filament::section>
+            @if ($brouillon)
+                <x-filament::section :heading="'Brouillon du tirage · tour '.$brouillon->numero_tour" description="Rien n’est encore publié. Vérifiez, puis cliquez sur « Publier le tirage » (ou « Refaire le brouillon »).">
+                    <p class="text-sm font-semibold">{{ $brouillon->methode }} · {{ $brouillon->resultat['equipes'] }} équipes</p>
+                    <ol class="mt-3 grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($brouillon->resultat['duels'] as $k => $d)
+                            <li class="rounded-lg px-3 py-2 ring-1 ring-gray-950/5 dark:ring-white/10"><span class="text-gray-500">Match {{ $k + 1 }}</span> · <strong>{{ $d['nom_a'] }}</strong> contre <strong>{{ $d['nom_b'] }}</strong></li>
+                        @endforeach
+                    </ol>
+                    @foreach ($brouillon->resultat['exemptes'] as $e)
+                        <p class="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800 dark:bg-warning-500/10 dark:text-warning-300"><strong>{{ $e['nom'] }}</strong> exemptée : {{ $e['raison'] }}</p>
+                    @endforeach
+                    @foreach ($brouillon->resultat['repeches'] as $e)
+                        <p class="mt-3 rounded-lg bg-info-50 px-3 py-2 text-sm text-info-800 dark:bg-info-500/10 dark:text-info-300"><strong>{{ $e['nom'] }}</strong> repêchée : {{ $e['raison'] }}</p>
+                    @endforeach
+                </x-filament::section>
+            @endif
+        @elseif ($elimination)
             <x-filament::section heading="Élimination directe" :description="$plan['equipes'].' équipe(s) approuvée(s) · tableau de '.$plan['taille'].' places · '.$plan['exemptions'].' exemption(s) · '.$plan['matchs'].' match(s) au total'">
                 @if ($tirage)
                     <p class="text-sm">Tableau tiré le {{ \Illuminate\Support\Carbon::parse($tirage['fait_le'])->translatedFormat('j F Y à H\hi') }} par {{ $tirage['par'] }} · {{ $tirage['methode'] }}.</p>
@@ -70,9 +96,12 @@
         @forelse ($phases as $phase)
             @php $sansMatch = $phase->croisements->whereNull('fixture_id')->whereNull('gagnant_id')->count(); @endphp
             <x-filament::section :heading="$phase->nom" :description="$phase->croisements->count().' duel(s)'">
-                @if ($sansMatch)
-                    <x-slot name="afterHeader">{{ ($this->creerMatchsAction)(['phase' => $phase->id]) }}</x-slot>
-                @endif
+                <x-slot name="afterHeader">
+                    <div class="flex flex-wrap gap-2">
+                        @if ($sansMatch){{ ($this->creerMatchsAction)(['phase' => $phase->id]) }}@endif
+                        @if ($phase->croisements->whereNotNull('fixture_id')->isNotEmpty()){{ ($this->programmerAction)(['phase' => $phase->id]) }}@endif
+                    </div>
+                </x-slot>
                 <ul class="grid gap-3 md:grid-cols-2">
                     @foreach ($phase->croisements as $c)
                         @php
@@ -111,12 +140,44 @@
                         </li>
                     @endforeach
                 </ul>
+                @if (($decisions[$phase->id] ?? collect())->isNotEmpty())
+                    <details class="mt-4 text-sm">
+                        <summary class="cursor-pointer font-semibold">Décisions de qualification ({{ $decisions[$phase->id]->count() }})</summary>
+                        <ul class="mt-2 space-y-1">
+                            @foreach ($decisions[$phase->id]->sortBy(fn ($d) => [array_search($d->decision, ['champion', 'qualifiee', 'exemptee', 'repechee', 'eliminee']), $d->equipe?->nom]) as $d)
+                                <li><x-filament::badge size="sm" class="inline-flex" :color="['champion' => 'warning', 'qualifiee' => 'success', 'exemptee' => 'info', 'repechee' => 'info', 'eliminee' => 'gray'][$d->decision] ?? 'gray'">{{ \App\Models\DecisionQualification::LIBELLES[$d->decision] ?? $d->decision }}</x-filament::badge> <strong>{{ $d->equipe?->nom }}</strong> · {{ $d->explication }}</li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
             </x-filament::section>
         @empty
-            <x-filament::section heading="2. Croisements">
-                <p class="text-sm text-gray-500">Une fois les qualifiés connus, cliquez sur « Générer les croisements » et choisissez la méthode. Les matchs du premier tour sont créés automatiquement.</p>
-            </x-filament::section>
+            @unless ($tpt || $elimination)
+                <x-filament::section heading="2. Croisements">
+                    <p class="text-sm text-gray-500">Une fois les qualifiés connus, cliquez sur « Générer les croisements » et choisissez la méthode. Les matchs du premier tour sont créés automatiquement.</p>
+                </x-filament::section>
+            @endunless
         @endforelse
+
+        @if ($classementFinal->isNotEmpty())
+            <x-filament::section heading="Classement final" collapsible>
+                <ol class="space-y-1 text-sm">
+                    @foreach ($classementFinal as $l)
+                        <li><span class="inline-block w-8 tabular-nums text-gray-500">{{ $l['rang'] }}.</span><strong>{{ $l['equipe']?->nom }}</strong> · {{ $l['statut'] }}@if ($l['explication']) <span class="text-gray-500">({{ $l['explication'] }})</span>@endif</li>
+                    @endforeach
+                </ol>
+            </x-filament::section>
+        @endif
+
+        @if ($journal->isNotEmpty())
+            <x-filament::section heading="Journal de la compétition" description="Tirages préparés, publiés, refaits (avec motif), tours clôturés, programmation." collapsible collapsed>
+                <ul class="space-y-1.5 text-sm">
+                    @foreach ($journal as $j)
+                        <li><span class="tabular-nums text-gray-500">{{ $j->created_at->format('d/m H:i') }}</span> · {{ $j->details }} <span class="text-xs text-gray-500">— {{ $j->auteur?->name ?? 'Système' }}</span></li>
+                    @endforeach
+                </ul>
+            </x-filament::section>
+        @endif
     @else
         <x-filament::section><p class="text-sm text-gray-500">Choisissez un tournoi.</p></x-filament::section>
     @endif

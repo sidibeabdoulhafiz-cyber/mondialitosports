@@ -22,6 +22,7 @@ class Classement extends Model
         'difference_but',
         'carton_jaune',
         'carton_rouge',
+        'explication',
     ];
 
     public function tournoi()

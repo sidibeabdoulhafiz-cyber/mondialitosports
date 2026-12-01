@@ -6,6 +6,7 @@
         ['Classements', route('tournois.classements', $t), 'tournois.classements'],
         ['Phase finale', route('tournois.phase-finale', $t), 'tournois.phase-finale'],
         ['Équipes', route('tournois.equipes', $t), 'tournois.equipes'],
+        ['Comment se joue', route('tournois.schema', $t), 'tournois.schema'],
     ] : [];
     if ($t?->statut?->value === 'ouvert' && \App\Support\Acces::voitInscription()) {
         $onglets[] = ['Inscription', route('tournois.inscription', $t), 'tournois.inscription'];
@@ -147,6 +148,7 @@
             'Équipes' => 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-16.5a3.5 3.5 0 0 1 0 7m5 9.5a6 6 0 0 0-4-5.6',
             'Inscription' => 'M12 5v14m-7-7h14',
             'Licences' => 'M4 5h16v14H4zM8 10h5m-5 4h8',
+            'Comment se joue' => 'M4 6h4v4H4zM4 14h4v4H4zM16 10h4v4h-4zM8 8h3v8H8m3-4h5',
         ];
         $chaud = fn ($o) => ($o[0] === 'Billetterie' && $billetsEnVente) || ($o[0] === 'Votes' && $voteOuvert);
         $parNom = collect($onglets)->keyBy(0);

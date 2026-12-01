@@ -20,7 +20,7 @@ class ClassementService
                 $equipes  = $this->recupererEquipes($poule);
                 $fixtures = $this->recupererFixturesTermines($poule);
                 $stats    = $this->calculerStats($equipes, $fixtures, $poule);
-                $classement = $this->trierClassement($stats);
+                $classement = $this->trierClassement($stats, $poule, $fixtures);
                 $this->sauvegarderClassement($poule, $classement);
             });
         } catch (\Exception $e) {
@@ -152,36 +152,32 @@ class ClassementService
         return $stats;
     }
 
-    private function trierClassement(array $stats): array
+    /**
+     * Classement de la poule : points, puis les critères de départage configurés (règle de la phase de groupes ou
+     * règle générale du tournoi ; par défaut : différence de buts, buts marqués, moins de cartons jaunes).
+     * Chaque place reçoit l'explication de ce qui la sépare de l'équipe suivante.
+     */
+    private function trierClassement(array $stats, Poule $poule, $fixtures): array
     {
-        // Tri selon critères Mondialito :
-        // 1. Points (desc)
-        // 2. Différence de buts (desc)
-        // 3. Buts marqués (desc)
-        // 4. Cartons jaunes (asc → moins c'est mieux)
+        $t = $poule->tournoi ?? \App\Models\Tournoi::find($poule->tournoi_id);
+        $ids = array_map('intval', array_keys($stats));
+        $calcul = new \App\Services\Competition\Statistiques($fixtures->values(), $ids, \App\Services\Competition\Regles::bareme($t));
+        $criteres = \App\Services\Competition\Regles::pour($t, \App\Services\Competition\Regles::cles($poule->phase, type: 'groupes'))['criteres'];
+        $r = (new \App\Services\Competition\Departage($t, $calcul))->classer($ids, $criteres, parPoints: true);
+        $noms = \App\Models\Equipe::whereIn('id', $ids)->pluck('nom', 'id');
 
-        usort($stats, function ($a, $b) {
-
-            // 1. Points
-            if ($a['points'] !== $b['points']) {
-                return $b['points'] <=> $a['points'];
+        // Les points et les colonnes affichées restent ceux du tableau (matchs en cours compris), comme avant
+        return array_map(function ($id) use ($stats, $r, $noms) {
+            $suivant = $r['ordre'][array_search($id, $r['ordre'], true) + 1] ?? null;
+            $raison = null;
+            if ($suivant !== null) {
+                $raison = isset($r['raisons'][$id.'-'.$suivant])
+                    ? 'Devant '.$noms[$suivant].' : '.$r['raisons'][$id.'-'.$suivant]
+                    : 'À égalité parfaite avec '.$noms[$suivant];
             }
 
-            // 2. Différence de buts
-            if ($a['difference_but'] !== $b['difference_but']) {
-                return $b['difference_but'] <=> $a['difference_but'];
-            }
-
-            // 3. Buts marqués
-            if ($a['but_marque'] !== $b['but_marque']) {
-                return $b['but_marque'] <=> $a['but_marque'];
-            }
-
-            // 4. Cartons jaunes
-            return $a['carton_jaune'] <=> $b['carton_jaune'];
-        });
-
-        return $stats;
+            return $stats[$id] + ['explication' => $raison ? mb_substr($raison, 0, 255) : null];
+        }, $r['ordre']);
     }
 
     private function sauvegarderClassement(Poule $poule, array $classement): void
@@ -205,6 +201,7 @@ class ClassementService
                     'difference_but' => $stats['difference_but'],
                     'carton_jaune'   => $stats['carton_jaune'],
                     'carton_rouge'   => $stats['carton_rouge'],
+                    'explication'    => $stats['explication'] ?? null,
                 ]
             );
         }

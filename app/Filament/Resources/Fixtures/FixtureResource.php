@@ -271,6 +271,12 @@ class FixtureResource extends Resource
                         ->modalDescription('Les matchs cochés reçoivent une date et une heure, du premier au dernier jour, seulement les jours de match, aux heures indiquées.')
                         ->schema(static::champsProgrammation())->modalSubmitActionLabel('Programmer')
                         ->action(fn (Collection $records, array $data) => static::programmer($records, $data))->deselectRecordsAfterCompletion(),
+                    BulkAction::make('prevenir')->label('Envoyer le programme aux présidents')->icon(Heroicon::OutlinedEnvelope)
+                        ->requiresConfirmation()->modalDescription('Chaque président des équipes concernées reçoit par e-mail les matchs cochés de son équipe (adversaire, date, heure, terrain).')
+                        ->action(function (Collection $records) {
+                            $r = app(\App\Services\Competition\Notifications::class)->matchs($records->load(['equipeDomicile', 'equipeExterieur']), 'Programme de vos matchs');
+                            Notification::make()->{$r['echecs'] ? 'warning' : 'success'}()->title($r['envoyes'].' e-mail(s) envoyé(s)'.($r['echecs'] ? ', '.$r['echecs'].' échec(s) (voir le journal des e-mails)' : '').'.')->send();
+                        })->deselectRecordsAfterCompletion(),
                     BulkAction::make('publier')->label('Afficher sur le site')->icon(Heroicon::OutlinedEye)
                         ->action(function (Collection $records) {
                             Fixture::whereKey($records->modelKeys())->update(['est_publie' => true]);

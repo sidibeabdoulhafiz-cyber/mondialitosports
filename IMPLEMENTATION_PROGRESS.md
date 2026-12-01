@@ -799,3 +799,29 @@ Tests : **107/107**.
   historique et palmarès, PWA, mise à jour, sauvegarde et retour arrière. Avec GUIDE_EMAILS_ET_CONTACT.md et
   GUIDE_PAIEMENTS_FRAIS.md.
 - Rapport final ajouté au document d'audit.
+
+## Lot 71 — Moteur de compétition : formats, tirages, critères de qualification (module complémentaire)
+
+Architecture (extension de l'existant, pas de second système) :
+- App\Services\Competition\Criteres (catalogue : différence de buts, meilleure attaque, meilleure défense, fair-play
+  avec barème, cartons jaunes, victoires, confrontation directe, tirage au sort conservé), Statistiques (sur des
+  matchs terminés, tirs au but exclus, cartons annulés exclus), Departage (critères successifs, explication de
+  chaque place), Regles (règle générale + règles par phase : héritée, propre, combinée), Moteur (élimination tour
+  par tour), Notifications (e-mails aux présidents), Programmation (en masse, sans toucher aux matchs commencés).
+- ClassementService (poules) utilise Departage : points puis critères configurés (défaut identique à l'ancien
+  ordre : différence de buts, buts marqués, cartons jaunes) ; explication enregistrée par place.
+- Élimination « tour par tour » : 24 → 12 → 6 → 3 (exemption tirée au sort, exemption de la mieux classée, ou
+  repêchage du meilleur perdant) → finale. Tirage préparé en brouillon, aperçu, publication (matchs + e-mails),
+  refait seulement avant le premier match avec un motif public. Décisions de qualification expliquées
+  (unique par équipe et par phase), classement final, journal d'audit.
+- Match nul : tirs au but obligatoires ; les critères ne tranchent que si le règlement le prévoit (regle_nul = criteres).
+- Schéma public « Comment se joue le tournoi » (/tournois/{slug}/comment-se-joue, onglet, imprimable), calculé à
+  partir des règles seules, avant le moindre match ; décisions et historique des tirages sur « Phase finale ».
+- Administration : section « Règlement de la compétition » du tournoi ; Phases finales : préparer / publier /
+  refaire le tirage, programmer les matchs d'un tour, désigner le champion, décisions, classement final, journal ;
+  Matchs et résultats : « Envoyer le programme aux présidents » sur la sélection.
+- Migration 2026_12_01_150000 : ajouts seulement. TypePhase : cas « tour » et « barrage ».
+- Tests : MoteurCompetitionTest (24 équipes de bout en bout ; 8, 12, 16, 32, 48 ; exemptions par critères ;
+  repêchage ; nuls ; refaire un tirage ; critères successifs, confrontation directe, tirage conservé ; règles par
+  phase ; administration ; schéma public ; poules intactes).
+- docs/GUIDE_FORMATS_TOURNOIS.md.

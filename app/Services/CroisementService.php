@@ -156,6 +156,8 @@ class CroisementService
             TypePhase::DemiFin           => 'Demi-finale',
             TypePhase::TroisiemePlace    => 'Match pour la 3e place',
             TypePhase::Finale            => 'Finale',
+            TypePhase::Tour              => 'Tour',
+            TypePhase::Barrage           => 'Barrage',
         };
     }
 
@@ -170,6 +172,7 @@ class CroisementService
             TypePhase::DemiFin           => 6,
             TypePhase::TroisiemePlace    => 7,
             TypePhase::Finale            => 8,
+            TypePhase::Tour, TypePhase::Barrage => 20,
         };
     }
 

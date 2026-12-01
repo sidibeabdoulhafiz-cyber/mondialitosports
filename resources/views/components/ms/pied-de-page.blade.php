@@ -68,7 +68,7 @@
                 @endif
                 <li><a href="{{ route('contact') }}" wire:navigate class="{{ $lien }}">Organiser un tournoi avec nous</a></li>
                 @if ($actif)
-                    <li><a href="{{ route('tournois.matchs', $actif) }}" wire:navigate class="{{ $lien }}">Comment se joue le tournoi</a></li>
+                    <li><a href="{{ route('tournois.schema', $actif) }}" wire:navigate class="{{ $lien }}">Comment se joue le tournoi</a></li>
                 @endif
             </ul>
         </nav>

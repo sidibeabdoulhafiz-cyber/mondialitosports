@@ -55,6 +55,12 @@ class Tournoi extends Model
         'tirage_rappel_auto',
         'format_competition',
         'regles_elimination',
+        'mode_elimination',
+        'regle_impair',
+        'regle_nul',
+        'criteres',
+        'bareme_fair_play',
+        'regles_phases',
         'historique_publie',
         'bilan',
     ];
@@ -74,6 +80,10 @@ class Tournoi extends Model
         'tirage_at' => 'datetime',
         'tirage_rappel_auto' => 'boolean',
         'tirage_tableau' => 'array',
+        'criteres' => 'array',
+        'bareme_fair_play' => 'array',
+        'regles_phases' => 'array',
+        'ordre_tirage' => 'array',
         'historique_publie' => 'boolean',
         'tirage_rappel_envoye_at' => 'datetime',
     ];

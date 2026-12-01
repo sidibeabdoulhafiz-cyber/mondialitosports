@@ -17,12 +17,15 @@ class Phase extends Model
         'ordre',
         'type_croisement',
         'statut',
+        'numero_tour',
+        'regles',
     ];
      
     protected $casts = [
         'statut'=>StatutPhase::class,
         'type'=>TypePhase::class,
         'type_croisement'=>TypeCroisementEliminatoire::class,
+        'regles'=>'array',
     ];
 
 
