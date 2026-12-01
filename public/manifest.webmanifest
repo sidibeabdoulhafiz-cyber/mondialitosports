@@ -1,7 +1,7 @@
 {
     "name": "Mondialito Sports",
     "short_name": "Mondialito",
-    "description": "Le média qui fait vivre le sport : tournois, résultats en direct, billetterie.",
+    "description": "Tournois, résultats en direct, classements et billetterie de Mondialito Sports.",
     "lang": "fr",
     "start_url": "/?source=app",
     "scope": "/",
@@ -9,7 +9,55 @@
     "background_color": "#000A67",
     "theme_color": "#000A67",
     "icons": [
-        { "src": "/images/icone-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-        { "src": "/images/icone-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+        {
+            "src": "/images/icone-app-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/images/icone-app-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "id": "/?source=app",
+    "orientation": "portrait",
+    "categories": [
+        "sports",
+        "news"
+    ],
+    "shortcuts": [
+        {
+            "name": "Tournois",
+            "url": "/tournois?source=app",
+            "icons": [
+                {
+                    "src": "/images/icone-app-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Billetterie",
+            "url": "/billetterie?source=app",
+            "icons": [
+                {
+                    "src": "/images/icone-app-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Mon espace",
+            "url": "/mon-espace?source=app",
+            "icons": [
+                {
+                    "src": "/images/icone-app-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        }
     ]
 }

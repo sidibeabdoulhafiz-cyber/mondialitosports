@@ -776,3 +776,15 @@ Tests : **107/107**.
   président : « Équipe ») ; le nombre de colonnes suit le nombre d'onglets.
 - États de chargement et anti double clic : livrés au lot 60 (data-loading, data-envoi, verrou serveur).
 - Tests : Lot68NavigationTest.
+
+## Lot 69 — Application installable (PWA) avec cache prudent (mission §2)
+
+- Nom « Mondialito Sports » (décision du 1er décembre 2026), logo officiel, raccourcis (Tournois, Billetterie,
+  Mon espace), id, catégories.
+- Service worker enregistré pour tous (plus seulement pour les notifications) :
+  - pages HTML jamais mises en cache : sans réseau, page statique « Pas de connexion » (public/hors-ligne.html) ;
+  - jamais de cache pour l'administration, les paiements, Livewire, l'espace personnel, les billets, le contrôle,
+    la gestion des matchs, les fichiers envoyés, ni pour les requêtes autres que GET ;
+  - en cache : /build (fichiers versionnés), images et polices du thème ; caches effacés à chaque VERSION.
+- Vérifié dans Chromium : hors ligne → page « Pas de connexion » ; en ligne → page à jour ; cache sans aucune page.
+- Tests : Lot69PwaTest.

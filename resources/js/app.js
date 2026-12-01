@@ -400,3 +400,8 @@ document.addEventListener('submit', (e) => {
     setTimeout(() => { delete f.dataset.envoi; }, 10000);
 });
 window.addEventListener('pageshow', () => document.querySelectorAll('form[data-envoi]').forEach((f) => { delete f.dataset.envoi; }));
+
+/* Application installable : le service worker est enregistré pour tous (page hors ligne, cache prudent, notifications). */
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}
