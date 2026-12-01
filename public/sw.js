@@ -10,10 +10,10 @@
  *
  * Il affiche aussi les notifications Web Push et ouvre la bonne page au clic.
  */
-const VERSION = 'ms-v3';
+const VERSION = 'ms-v4';
 const STATIQUE = VERSION + '-statique';
 const HORS_LIGNE = '/hors-ligne.html';
-const PRECHARGE = [HORS_LIGNE, '/images/logo-blanc.png', '/favicon.svg?v=4', '/images/icone-app-192.png'];
+const PRECHARGE = [HORS_LIGNE, '/images/logo-blanc.png', '/icones/application-192.png'];
 const INTERDITS = ['/admin', '/livewire', '/paiement', '/webhooks', '/notifications', '/controle', '/mon-espace', '/gestion-matchs',
     '/justificatifs', '/admin-documents', '/storage', '/login', '/logout', '/register', '/confirmer-mon-adresse', '/mes-billets'];
 
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Images et polices du thème : cache, puis mise à jour en arrière-plan
-    if (url.pathname.startsWith('/images/') || url.pathname.startsWith('/fonts/') || /^\/favicon|^\/apple-touch-icon/.test(url.pathname)) {
+    if (url.pathname.startsWith('/images/') || url.pathname.startsWith('/fonts/') || /^\/favicon|^\/apple-touch-icon|^\/icones\//.test(url.pathname)) {
         event.respondWith(caches.open(STATIQUE).then(async (c) => {
             const enCache = await c.match(req);
             const reseau = fetch(req).then((rep) => { if (rep.ok) c.put(req, rep.clone()); return rep; }).catch(() => enCache);

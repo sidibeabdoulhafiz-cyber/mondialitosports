@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Mise à jour du site depuis GitHub (après chaque lot) :
  *
@@ -53,6 +54,19 @@ if (empty(lire_env()['FICHIERS_DANS_PUBLIC'])) {
 reparer_lien_web();
 ecarter_index_html();
 
+// Icônes : si le dossier web est un vrai dossier distinct de public/ et garde d'anciennes icônes (Laravel),
+// on les remplace par celles du projet.
+$web = dossier_web();
+if ($web && ! is_link($web) && realpath($web) !== realpath(racine().'/public')) {
+    foreach (['favicon.ico', 'favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'] as $f) {
+        $ancien = $web.'/'.$f;
+        $neuf = racine().'/public/'.$f;
+        if (is_file($ancien) && is_file($neuf) && md5_file($ancien) !== md5_file($neuf) && @copy($neuf, $ancien)) {
+            ok("Icône $f remplacée dans ".$web);
+        }
+    }
+}
+
 // Mode « copie » : le dossier web reçoit les nouveaux fichiers publics (styles, scripts, images)
 $mode = is_file(fichier_mode()) ? trim(file_get_contents(fichier_mode())) : '';
 if (strpos($mode, 'copie:') === 0) {
@@ -64,7 +78,8 @@ artisan('up', false);
 ok('Site à jour.');
 
 /** Sauvegarde SQL compressée dans ~/sauvegardes (14 dernières gardées), sans outil externe. */
-function sauvegarder_base() {
+function sauvegarder_base()
+{
     $e = lire_env();
     if (($e['DB_CONNECTION'] ?? 'mysql') !== 'mysql' || empty($e['DB_DATABASE'])) {
         alerte('Pas de base MySQL configurée : sauvegarde ignorée.');
@@ -73,7 +88,7 @@ function sauvegarder_base() {
     }
     try {
         $pdo = new PDO('mysql:host='.($e['DB_HOST'] ?? 'localhost').';port='.($e['DB_PORT'] ?? '3306').';dbname='.$e['DB_DATABASE'].';charset=utf8mb4',
-            $e['DB_USERNAME'] ?? '', $e['DB_PASSWORD'] ?? '', array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION));
+            $e['DB_USERNAME'] ?? '', $e['DB_PASSWORD'] ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $dossier = maison().'/sauvegardes';
         if (! is_dir($dossier)) {
             mkdir($dossier, 0700, true);
@@ -86,7 +101,9 @@ function sauvegarder_base() {
             gzwrite($gz, "\nDROP TABLE IF EXISTS `$table`;\n$creation;\n");
             $req = $pdo->query('SELECT * FROM `'.$table.'`');
             while ($ligne = $req->fetch(PDO::FETCH_ASSOC)) {
-                $valeurs = array_map(function ($v) use ($pdo) { return $v === null ? 'NULL' : $pdo->quote($v); }, array_values($ligne));
+                $valeurs = array_map(function ($v) use ($pdo) {
+                    return $v === null ? 'NULL' : $pdo->quote($v);
+                }, array_values($ligne));
                 gzwrite($gz, 'INSERT INTO `'.$table.'` VALUES ('.implode(',', $valeurs).");\n");
             }
         }

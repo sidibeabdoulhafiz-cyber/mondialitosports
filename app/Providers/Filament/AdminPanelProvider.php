@@ -2,9 +2,10 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Controllers\IconeController;
+use App\Http\Middleware\AuthentifierAdmin;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\LocalFontProvider;
-use App\Http\Middleware\AuthentifierAdmin;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -40,7 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/logo-noir.png'))
             ->darkModeBrandLogo(asset('images/logo-blanc.png'))
             ->brandLogoHeight('2.4rem')
-            ->favicon(asset('favicon.svg').'?v=3')
+            ->favicon(IconeController::ongletEnLigne())
             ->colors([
                 // Bleu Mondialito : la nuance 600 (boutons, liens actifs) est le #0C00FF de la marque,
                 // la 950 rejoint le bleu nuit #000A67.
