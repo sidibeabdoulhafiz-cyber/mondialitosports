@@ -89,7 +89,7 @@ foreach (array('http://mondialitosports.com/', 'https://mondialitosports.com/') 
     $titre = preg_match('/<title>(.*?)<\/title>/is', (string) $page, $m) ? trim($m[1]) : '';
     $ligne("Réponse $url", $statut.($titre ? " · titre : $titre" : ''));
     if (strpos($url, 'https') === 0) {
-        $ligne('  icône dans la page', strpos((string) $page, 'favicon.svg?v=3') !== false ? 'nouvelle (favicon.svg?v=3)' : 'ANCIENNE ou absente');
+        $ligne('  icône dans la page', strpos((string) $page, 'favicon.svg?v=4') !== false ? 'nouvelle (favicon.svg?v=4)' : 'ANCIENNE ou absente');
     }
 }
 

@@ -10,10 +10,10 @@
  *
  * Il affiche aussi les notifications Web Push et ouvre la bonne page au clic.
  */
-const VERSION = 'ms-v2';
+const VERSION = 'ms-v3';
 const STATIQUE = VERSION + '-statique';
 const HORS_LIGNE = '/hors-ligne.html';
-const PRECHARGE = [HORS_LIGNE, '/images/logo-blanc.png', '/favicon.svg?v=3', '/images/icone-app-192.png'];
+const PRECHARGE = [HORS_LIGNE, '/images/logo-blanc.png', '/favicon.svg?v=4', '/images/icone-app-192.png'];
 const INTERDITS = ['/admin', '/livewire', '/paiement', '/webhooks', '/notifications', '/controle', '/mon-espace', '/gestion-matchs',
     '/justificatifs', '/admin-documents', '/storage', '/login', '/logout', '/register', '/confirmer-mon-adresse', '/mes-billets'];
 
