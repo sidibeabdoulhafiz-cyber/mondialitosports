@@ -190,6 +190,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         return response($contenu, 200, ['Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$pdf->nomFichier($tournoi).'.pdf"', 'Cache-Control' => 'private, no-store']);
     })->whereNumber('tournoi')->name('admin.tournois.equipes.pdf');
+Route::middleware(['auth', 'verified', 'admin'])
+    ->get('/admin-documents/contact/piece/{historique}', fn (\App\Models\HistoriqueDemande $historique) => app(\App\Services\ContactService::class)->telechargerPiece($historique))
+    ->whereNumber('historique')->name('admin.contact.piece');
 // ══════════════════════════════════════════════════════
 Route::middleware(['auth', 'verified', 'admin'])
     ->get('/justificatifs/{paiement}', [\App\Http\Controllers\CaptureController::class, 'show'])

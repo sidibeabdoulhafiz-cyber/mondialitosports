@@ -2,32 +2,30 @@
 
 namespace App\Mail;
 
+use App\Models\DemandeContact;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Message envoyé depuis le formulaire de contact du site, vers la boîte Mondialito (réponse directe à l'expéditeur). */
+/** Alerte à l'équipe Mondialito : nouvelle demande de contact (référence, détails, lien vers l'administration). */
 class MessageContact extends Mailable
 {
-    public function __construct(
-        public string $nom,
-        public string $email,
-        public string $texte,
-        public string $objet = 'Autre demande',
-        public ?string $telephone = null,
-    ) {}
+    public function __construct(public DemandeContact $demande) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '['.$this->objet.'] Message de '.$this->nom,
-            replyTo: [new Address($this->email, $this->nom)],
+            subject: '['.$this->demande->libelleType().'] '.$this->demande->reference.' · '.$this->demande->nom,
+            replyTo: [new Address($this->demande->email, $this->demande->nom)],
         );
     }
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.message-contact');
+        return new Content(markdown: 'mail.message-contact', with: [
+            'd' => $this->demande,
+            'lien' => url('/admin/demandes-contact/'.$this->demande->id),
+        ]);
     }
 }

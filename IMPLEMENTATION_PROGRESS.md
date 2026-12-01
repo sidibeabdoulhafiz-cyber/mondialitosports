@@ -729,3 +729,17 @@ Tests : **107/107**.
 - Liste des équipes inscrites PDF (ListeEquipesPdf, bouton « Équipes inscrites (PDF) » sur la fiche tournoi) :
   n°, équipe, ville, statut, poule ou tête de série, joueurs, licences actives, date d'inscription. Aucune donnée privée.
 - Tests : Lot63JoueursTest, Lot63DocumentsTest. Aucune migration.
+
+## Lot 64 — Contact en 3 formulaires guidés, suivi des demandes, journal des e-mails (mission §10, §11)
+
+- Page Contact : Organiser un tournoi / Communication et médias / Autre demande, chacun avec ses questions
+  (ChampsContact). Référence unique (C-AAAA-XXXXX) affichée et envoyée par e-mail ; anti-spam conservé.
+- ContactService : enregistrement (demandes_contact + historique), alerte à l'équipe (Reply-To = demandeur, lien
+  vers l'administration), accusé de réception (Reply-To = adresse de contact Mondialito), réponses depuis
+  l'administration avec pièce jointe facultative (disque privé), notes internes, statut, assignation.
+- Administration → Communication : « Demandes de contact » (onglets À traiter / En attente / Traitées / Archivées,
+  badge des nouvelles) et « Journal des e-mails » (remis à Brevo ou échec avec cause, secrets masqués).
+- Listener JournaliserEmail (MessageSent) pour tous les e-mails du site.
+- docs/GUIDE_EMAILS_ET_CONTACT.md : fonctionnement, Brevo n'est pas une boîte de réception, vérification,
+  authentification du domaine. Aucun secret.
+- Migration 2026_12_01_130000 : ajouts seulement. Tests : Lot64ContactTest (+ PagesPubliquesTest, BackOfficeCompletTest).

@@ -90,77 +90,169 @@
                         <p class="mx-auto mt-2 max-w-sm text-ms-gris">
                             Merci ! Nous vous répondrons sous 48 heures{{ $emailEnvoye ? ' à '.$emailEnvoye : '' }}.
                         </p>
+                        @if ($reference)
+                            <p class="mx-auto mt-4 inline-block rounded-2xl bg-ms-fond px-5 py-3 text-sm">Votre référence : <strong class="font-mono text-base">{{ $reference }}</strong><br><span class="text-ms-gris">Elle vous a aussi été envoyée par e-mail.</span></p>
+                        @endif
                         <button type="button" wire:click="nouveauMessage" class="ms-focus mt-6 rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">
                             Envoyer un autre message
                         </button>
                     </div>
                 @else
-                    <h2 id="titre-formulaire" class="ms-titre text-2xl sm:text-3xl">Écrivez-nous</h2>
-                    <p class="mt-1 text-sm text-ms-gris">Tous les champs sont obligatoires, sauf le téléphone.</p>
+                    <h2 id="titre-formulaire" class="ms-titre text-2xl sm:text-3xl">Votre demande</h2>
+                    <p class="mt-1 text-sm text-ms-gris">Choisissez le formulaire qui vous correspond : il pose les bonnes questions pour que nous vous répondions vite.</p>
 
                     <form wire:submit="envoyer" class="mt-6 space-y-6" novalidate>
                         <div class="hidden" aria-hidden="true"><label>Ne pas remplir <input type="text" wire:model="site_web" tabindex="-1" autocomplete="off"></label></div>
 
                         <fieldset>
-                            <legend class="text-sm font-semibold">Votre demande concerne</legend>
-                            <div class="mt-2 flex flex-wrap gap-2">
-                                @foreach (\App\Livewire\Public\Contact::OBJETS as $cle => $libelle)
-                                    <label class="cursor-pointer">
-                                        <input type="radio" wire:model.live="objet" value="{{ $cle }}" class="peer sr-only">
-                                        <span class="inline-block rounded-full px-4 py-2 text-sm font-medium ring-1 ring-ms-ligne transition peer-checked:bg-ms-navy peer-checked:text-white peer-checked:ring-ms-navy peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ms-bleu hover:bg-ms-fond peer-checked:hover:bg-ms-navy">
-                                            {{ $libelle }}
+                            <legend class="sr-only">Type de demande</legend>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                @foreach ([
+                                    'organisation' => ['Organiser un tournoi', 'Club, mairie, entreprise : nous montons votre compétition.', 'M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4ZM17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3'],
+                                    'communication' => ['Communication et médias', 'Publicité, partenariat, couverture d’un événement.', 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1ZM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14'],
+                                    'autre' => ['Autre demande', 'Une question, une information à nous transmettre.', 'M8 10h8M8 14h5M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12Z'],
+                                ] as $cle => [$titre, $aide, $icone])
+                                    <label class="cursor-pointer" wire:key="type-{{ $cle }}">
+                                        <input type="radio" wire:model.live="type" value="{{ $cle }}" class="peer sr-only">
+                                        <span class="flex h-full flex-col gap-1 rounded-2xl p-4 ring-1 ring-ms-ligne transition hover:bg-ms-fond peer-checked:bg-ms-navy peer-checked:text-white peer-checked:ring-ms-navy peer-checked:hover:bg-ms-navy peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ms-bleu">
+                                            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone }}"/></svg>
+                                            <span class="font-bold">{{ $titre }}</span>
+                                            <span class="text-xs opacity-80">{{ $aide }}</span>
                                         </span>
                                     </label>
                                 @endforeach
                             </div>
                         </fieldset>
 
+                        @php
+                            $champ = fn ($nom) => 'ms-focus mt-1.5 block w-full rounded-xl border bg-ms-fond/60 px-4 py-3 transition focus:bg-white '.($errors->has($nom) ? 'border-red-400' : 'border-ms-ligne');
+                        @endphp
+
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                             <label class="block">
                                 <span class="text-sm font-semibold">Nom et prénom</span>
-                                <input type="text" wire:model="nom" autocomplete="name" maxlength="80"
-                                    class="ms-focus mt-1.5 block w-full rounded-xl border bg-ms-fond/60 px-4 py-3 transition focus:bg-white {{ $errors->has('nom') ? 'border-red-400' : 'border-ms-ligne' }}" placeholder="Awa Koné">
+                                <input type="text" wire:model="nom" autocomplete="name" maxlength="80" class="{{ $champ('nom') }}" placeholder="Awa Koné">
                                 @error('nom')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                             </label>
                             <label class="block">
                                 <span class="text-sm font-semibold">E-mail</span>
-                                <input type="email" wire:model="email" autocomplete="email" inputmode="email" maxlength="120"
-                                    class="ms-focus mt-1.5 block w-full rounded-xl border bg-ms-fond/60 px-4 py-3 transition focus:bg-white {{ $errors->has('email') ? 'border-red-400' : 'border-ms-ligne' }}" placeholder="awa@exemple.com">
+                                <input type="email" wire:model="email" autocomplete="email" inputmode="email" maxlength="120" class="{{ $champ('email') }}" placeholder="awa@exemple.com">
                                 @error('email')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                             </label>
+                            <label class="block">
+                                <span class="text-sm font-semibold">Téléphone @if ($type === 'autre')<span class="font-normal text-ms-gris">(facultatif)</span>@endif</span>
+                                <input type="tel" wire:model="telephone" autocomplete="tel" inputmode="tel" class="{{ $champ('telephone') }}" placeholder="07 00 00 00 00">
+                                @error('telephone')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                            </label>
+                            @if ($type === 'autre')
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Sujet</span>
+                                    <input type="text" wire:model="sujet" maxlength="160" class="{{ $champ('sujet') }}" placeholder="Ex. : inscription d’une équipe">
+                                    @error('sujet')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </label>
+                            @else
+                                <label class="block">
+                                    <span class="text-sm font-semibold">{{ $type === 'organisation' ? 'Club, association ou structure' : 'Entreprise ou marque' }}</span>
+                                    <input type="text" wire:model="structure" maxlength="120" autocomplete="organization" class="{{ $champ('structure') }}" placeholder="{{ $type === 'organisation' ? 'Ex. : Mairie de Toumodi' : 'Ex. : Boutique Koné' }}">
+                                    @error('structure')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </label>
+                            @endif
                         </div>
 
-                        <label class="block">
-                            <span class="text-sm font-semibold">Téléphone <span class="font-normal text-ms-gris">(facultatif, pour être rappelé)</span></span>
-                            <input type="tel" wire:model="telephone" autocomplete="tel" inputmode="tel"
-                                class="ms-focus mt-1.5 block w-full rounded-xl border bg-ms-fond/60 px-4 py-3 transition focus:bg-white sm:max-w-xs {{ $errors->has('telephone') ? 'border-red-400' : 'border-ms-ligne' }}" placeholder="07 00 00 00 00">
-                            @error('telephone')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                        </label>
+                        @if ($type === 'organisation')
+                            <div class="grid grid-cols-1 gap-5 rounded-2xl bg-ms-fond/60 p-4 sm:grid-cols-2" wire:key="f-organisation">
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Ville du tournoi</span>
+                                    <input type="text" wire:model="details.ville" maxlength="80" class="{{ $champ('details.ville') }}" placeholder="Ex. : Toumodi">
+                                    @error('details.ville')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Discipline</span>
+                                    <select wire:model="details.discipline" class="{{ $champ('details.discipline') }}">
+                                        <option value="">Choisir…</option>
+                                        @foreach ($disciplines as $dsc)<option value="{{ $dsc }}">{{ $dsc }}</option>@endforeach
+                                        <option value="Autre">Autre</option>
+                                    </select>
+                                    @error('details.discipline')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Nombre d’équipes attendu</span>
+                                    <input type="number" wire:model="details.nb_equipes" min="2" max="128" inputmode="numeric" class="{{ $champ('details.nb_equipes') }}" placeholder="Ex. : 16">
+                                    @error('details.nb_equipes')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Période souhaitée</span>
+                                    <input type="text" wire:model="details.periode" maxlength="80" class="{{ $champ('details.periode') }}" placeholder="Ex. : vacances de Pâques 2027">
+                                    @error('details.periode')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Format <span class="font-normal text-ms-gris">(facultatif)</span></span>
+                                    <select wire:model="details.format" class="{{ $champ('details.format') }}">
+                                        <option value="">Non précisé</option>
+                                        @foreach (\App\Support\ChampsContact::FORMATS as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
+                                    </select>
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Budget indicatif <span class="font-normal text-ms-gris">(facultatif)</span></span>
+                                    <input type="text" wire:model="details.budget" maxlength="60" class="{{ $champ('details.budget') }}" placeholder="Ex. : 500 000 F CFA">
+                                </label>
+                                <fieldset class="sm:col-span-2">
+                                    <legend class="text-sm font-semibold">Services souhaités <span class="font-normal text-ms-gris">(facultatif)</span></legend>
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        @foreach (\App\Support\ChampsContact::SERVICES as $v => $l)
+                                            <label class="cursor-pointer">
+                                                <input type="checkbox" wire:model="details.services" value="{{ $v }}" class="peer sr-only">
+                                                <span class="inline-block rounded-full bg-white px-3.5 py-2 text-sm ring-1 ring-ms-ligne peer-checked:bg-ms-navy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-ms-bleu">{{ $l }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+                            </div>
+                        @elseif ($type === 'communication')
+                            <div class="grid grid-cols-1 gap-5 rounded-2xl bg-ms-fond/60 p-4 sm:grid-cols-2" wire:key="f-communication">
+                                <fieldset class="sm:col-span-2">
+                                    <legend class="text-sm font-semibold">Votre besoin</legend>
+                                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        @foreach (\App\Support\ChampsContact::BESOINS as $v => $l)
+                                            <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-ms-ligne has-[:checked]:ring-2 has-[:checked]:ring-ms-bleu">
+                                                <input type="radio" wire:model="details.besoin" value="{{ $v }}" class="text-ms-bleu"> <span class="text-sm">{{ $l }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    @error('details.besoin')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                                </fieldset>
+                                <label class="block sm:col-span-2">
+                                    <span class="text-sm font-semibold">Événement concerné <span class="font-normal text-ms-gris">(facultatif)</span></span>
+                                    <input type="text" wire:model="details.evenement" maxlength="160" class="{{ $champ('details.evenement') }}" placeholder="Ex. : finale du Mondialito Toumodi, 20 décembre">
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Période <span class="font-normal text-ms-gris">(facultatif)</span></span>
+                                    <input type="text" wire:model="details.periode" maxlength="80" class="{{ $champ('details.periode') }}" placeholder="Ex. : décembre 2026">
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-semibold">Budget indicatif <span class="font-normal text-ms-gris">(facultatif)</span></span>
+                                    <input type="text" wire:model="details.budget" maxlength="60" class="{{ $champ('details.budget') }}" placeholder="Ex. : 100 000 F CFA">
+                                </label>
+                            </div>
+                        @endif
 
                         <label class="block" x-data="{ n: 0 }">
                             <span class="flex items-baseline justify-between text-sm font-semibold">
-                                Message
-                                <span class="text-xs font-normal text-ms-gris" x-text="n + ' / 1500'"></span>
+                                {{ $type === 'autre' ? 'Message' : 'Précisions' }}
+                                <span class="text-xs font-normal text-ms-gris" x-text="n + ' / 2000'"></span>
                             </span>
-                            <textarea wire:model="message" rows="6" maxlength="1500" x-on:input="n = $event.target.value.length"
-                                class="ms-focus mt-1.5 block w-full rounded-xl border bg-ms-fond/60 px-4 py-3 transition focus:bg-white {{ $errors->has('message') ? 'border-red-400' : 'border-ms-ligne' }}"
-                                placeholder="{{ [
-                                    'tournoi' => 'Ex. : nous souhaitons organiser un tournoi de 16 équipes à Toumodi en mars…',
-                                    'documents' => 'Ex. : nous avons besoin d’un règlement et des fiches d’inscription pour notre tournoi…',
-                                    'partenariat' => 'Ex. : notre entreprise souhaite sponsoriser une compétition ou publier une annonce…',
-                                    'inscription' => 'Ex. : nom de l’équipe, ville, tournoi visé…',
-                                    'presse' => 'Ex. : un résultat, un événement ou une information sportive à partager…',
-                                ][$objet] ?? 'Votre message…' }}"></textarea>
+                            <textarea wire:model="message" rows="5" maxlength="2000" x-on:input="n = $event.target.value.length" class="{{ $champ('message') }}"
+                                placeholder="{{ ['organisation' => 'Ex. : tournoi de quartier pour les jeunes, terrain disponible, besoin d’aide pour les inscriptions…', 'communication' => 'Ex. : nous souhaitons apparaître sur le site pendant le tournoi et sur les visuels de la finale…'][$type] ?? 'Votre message…' }}"></textarea>
                             @error('message')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                         </label>
 
                         @error('envoi')<p class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{{ $message }}</p>@enderror
 
                         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <p class="text-xs text-ms-gris">Vos coordonnées servent uniquement à vous répondre.</p>
+                            <p class="text-xs text-ms-gris">Vos coordonnées servent uniquement à traiter votre demande. Vous recevez une référence par e-mail.</p>
                             <button type="submit" class="ms-focus inline-flex items-center justify-center gap-2 rounded-full bg-ms-bleu px-7 py-3.5 font-bold text-white transition hover:bg-ms-navy disabled:opacity-60"
                                 wire:loading.attr="disabled" wire:target="envoyer">
-                                <span wire:loading.remove wire:target="envoyer">Envoyer le message</span>
+                                <span wire:loading.remove wire:target="envoyer">Envoyer la demande</span>
                                 <span wire:loading wire:target="envoyer">Envoi en cours…</span>
                             </button>
                         </div>
