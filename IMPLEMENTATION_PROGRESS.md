@@ -825,3 +825,23 @@ Architecture (extension de l'existant, pas de second système) :
   repêchage ; nuls ; refaire un tirage ; critères successifs, confrontation directe, tirage conservé ; règles par
   phase ; administration ; schéma public ; poules intactes).
 - docs/GUIDE_FORMATS_TOURNOIS.md.
+
+## Lot 72 — Format Challenge et format personnalisé (élimination par étapes)
+
+- tournois.etapes (json) et tournois.petite_finale : migration 2026_12_02_100000, ajouts seulement.
+- Modes d'élimination : tableau fixe, tour par tour, **Challenge**, **personnalisé**. Challenge = modèle de 5 étapes
+  (24 équipes) : premier tour (12 matchs) → les 4 meilleurs vainqueurs selon des critères ordonnés (buts marqués,
+  différence, buts encaissés, fair-play, tirage au sort de dernier recours) sont qualifiés directement et protégés →
+  barrages entre les 8 autres → quarts tirés avec protection (deux protégées ne se rencontrent jamais) → demi-finales
+  fixes (VQ1-VQ4, VQ2-VQ3) → finale ; match pour la 3e place en option.
+- App\Services\Competition\Etapes : modèle, normalisation, validation mathématique (simulation des effectifs à chaque
+  étape ; refuse nombres impairs, protégées trop nombreuses, tableau fixe incomplet, finale absente…). 16, 32, 48
+  équipes ne reçoivent jamais les paramètres du 24 : la configuration doit être adaptée.
+- Moteur : préparation par étape (tirage, tirage protégé, tableau fixe), qualification directe enregistrée avec ses
+  statistiques (regles.selection) et ses explications, décision « protegee » ; aucune requalification silencieuse :
+  un score modifié après clôture est refusé et journalisé, l'étape doit être rouverte avec un motif (rouvrirTour).
+- Administration : choix du format, éditeur d'étapes (répéteur), vérification en direct, modèle Challenge en un clic.
+- Public : schéma « Comment se joue le tournoi » par étapes, tableau des statistiques de la qualification directe,
+  décisions 3e/4e place.
+- Tests : FormatChallengeTest (24 équipes complet avec 3e place, égalités et tirage au sort, configuration incohérente,
+  modification après clôture, nul en quarts, format personnalisé de 12 équipes).

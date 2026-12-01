@@ -31,6 +31,8 @@ use Illuminate\Validation\ValidationException;
  */
 class Moteur
 {
+    private ?Phase $petiteFinale = null;
+
     public function __construct(private PhaseFinaleService $phases, private Notifications $notifications) {}
 
     // ------------------------------------------------------------------ lecture
@@ -104,12 +106,49 @@ class Moteur
         return $tours;
     }
 
+    /**
+     * Parcours prévu de n'importe quel tournoi conduit par tours (tour par tour, Challenge, personnalisé), avec
+     * pour chaque étape ses cases de match (textes génériques) : pour le schéma public et l'administration.
+     */
+    public static function plan(Tournoi $t, int $n): array
+    {
+        if (! $t->estParEtapes()) {
+            return array_map(fn ($tour) => $tour + ['directes' => 0, 'protegees_entrantes' => 0, 'appariement' => 'tirage', 'erreurs' => []],
+                self::planPrevu($n, $t->regle_impair ?: 'exemption_tirage'));
+        }
+        $v = Etapes::valider((array) ($t->etapes ?? []), $n, (bool) $t->petite_finale);
+        $tours = [];
+        foreach ($v['plan'] as $i => $p) {
+            $e = $p['etape'];
+            $type = $e['type'] !== 'auto' ? $e['type'] : self::nomTour($p['equipes'], 0, $p['numero'])[0];
+            $notes = [];
+            if ($p['protegees_entrantes']) {
+                $notes[] = $p['protegees_entrantes'].' équipe(s) qualifiée(s) directement entrent ici, protégées : elles ne se rencontrent pas.';
+            }
+            if ($p['directes']) {
+                $notes[] = 'À la fin de l’étape, les '.$p['directes'].' meilleurs vainqueurs ('.Regles::texte(Etapes::criteresDirectes($e)).') sont qualifiés directement.';
+            }
+            if ($e['appariement'] === 'tableau') {
+                $notes[] = 'Pas de nouveau tirage : les affiches sont fixées à l’avance.';
+            }
+            $tours[] = ['numero' => $p['numero'], 'nom' => $p['nom'], 'type' => $type, 'equipes' => $p['equipes'], 'matchs' => $p['matchs'],
+                'exemptes' => 0, 'repeches' => 0, 'directes' => $p['directes'], 'protegees_entrantes' => $p['protegees_entrantes'],
+                'appariement' => $e['appariement'], 'paires' => $e['paires'], 'note' => $notes ? implode(' ', $notes) : null, 'erreurs' => $i === 0 ? $v['erreurs'] : []];
+        }
+        if (! $tours) {
+            $tours[] = ['numero' => 1, 'nom' => 'Étapes à configurer', 'type' => 'tour', 'equipes' => $n, 'matchs' => 0, 'exemptes' => 0, 'repeches' => 0,
+                'directes' => 0, 'protegees_entrantes' => 0, 'appariement' => 'tirage', 'note' => null, 'erreurs' => $v['erreurs']];
+        }
+
+        return $tours;
+    }
+
     // ------------------------------------------------------------------ 1. préparer
 
     public function preparer(Tournoi $t, User $admin): Tirage
     {
         abort_unless($admin->estAdmin(), 403);
-        if (! $t->estElimination() || $t->mode_elimination !== 'tour_par_tour') {
+        if (! $t->estParTours()) {
             throw ValidationException::withMessages(['format' => 'Ce tournoi n’utilise pas l’élimination tour par tour.']);
         }
 
@@ -124,13 +163,17 @@ class Moteur
         return DB::transaction(function () use ($t, $admin) {
             Tournoi::whereKey($t->id)->lockForUpdate()->first();
             $dernier = $this->dernierTour($t);
-            $equipes = $this->enLice($t)->values();
-            $n = $equipes->count();
-            if ($n < 2) {
-                throw ValidationException::withMessages(['equipes' => $dernier ? 'Il ne reste qu’une équipe.' : 'Il faut au moins 2 équipes approuvées.']);
-            }
             $numero = ($dernier?->numero_tour ?? 0) + 1;
-            $resultat = $this->tirer($t, $equipes, $dernier);
+            if ($t->estParEtapes()) {
+                [$equipes, $resultat] = $this->preparerEtape($t, $numero, $dernier);
+            } else {
+                $equipes = $this->enLice($t)->values();
+                if ($equipes->count() < 2) {
+                    throw ValidationException::withMessages(['equipes' => $dernier ? 'Il ne reste qu’une équipe.' : 'Il faut au moins 2 équipes approuvées.']);
+                }
+                $resultat = $this->tirer($t, $equipes, $dernier);
+            }
+            $n = $equipes->count();
 
             Tirage::where('tournoi_id', $t->id)->where('statut', 'brouillon')->update(['statut' => 'abandonne']);
             $tirage = Tirage::create(['tournoi_id' => $t->id, 'numero_tour' => $numero, 'methode' => $resultat['methode'],
@@ -198,6 +241,157 @@ class Moteur
         return ['equipes' => $equipes->count() + count($repeches), 'duels' => $duels, 'exemptes' => $exemptes, 'repeches' => $repeches, 'methode' => $methode];
     }
 
+    // ------------------------------------------------------------------ formats par étapes (Challenge, personnalisé)
+
+    /** Étape n (1 = première) de la configuration du tournoi, normalisée. */
+    public function etape(Tournoi $t, int $numero): ?array
+    {
+        $e = array_values((array) ($t->etapes ?? []))[$numero - 1] ?? null;
+
+        return $e ? Etapes::normaliser($e) : null;
+    }
+
+    /** Équipes protégées (qualifiées directement) qui n'ont pas encore rejoint la compétition. */
+    private function protegeesEnAttente(Tournoi $t): Collection
+    {
+        $protegees = DecisionQualification::where('tournoi_id', $t->id)->where('decision', 'protegee')->get();
+        if ($protegees->isEmpty()) {
+            return collect();
+        }
+        $entrees = Croisement::where('tournoi_id', $t->id)
+            ->whereIn('phase_id', Phase::where('tournoi_id', $t->id)->whereNotNull('numero_tour')->pluck('id'))
+            ->get()->filter(fn ($c) => true);
+
+        return $protegees->filter(function ($d) use ($entrees) {
+            $phaseProtection = Phase::find($d->phase_id);
+
+            return ! $entrees->contains(fn ($c) => Phase::find($c->phase_id)?->numero_tour > $phaseProtection?->numero_tour
+                && in_array((int) $d->equipe_id, [(int) $c->equipe1_id, (int) $c->equipe2_id], true));
+        })->pluck('equipe_id')->map(fn ($i) => (int) $i)->values();
+    }
+
+    /** @return array{0: Collection, 1: array} équipes entrantes et résultat du tirage de l'étape */
+    private function preparerEtape(Tournoi $t, int $numero, ?Phase $precedent): array
+    {
+        $config = array_values((array) ($t->etapes ?? []));
+        if ($numero === 1) {
+            $v = Etapes::valider($config, Equipe::where('tournoi_id', $t->id)->where('statut', StatutEquipe::Approuve)->count(), (bool) $t->petite_finale);
+            if (! $v['ok']) {
+                throw ValidationException::withMessages(['etapes' => 'Configuration incohérente avec les équipes approuvées : '.implode(' ', $v['erreurs'])]);
+            }
+        }
+        $e = $this->etape($t, $numero);
+        if (! $e) {
+            throw ValidationException::withMessages(['etapes' => 'Toutes les étapes prévues ont été jouées.']);
+        }
+        $ids = [];
+        $protegees = [];
+        if (in_array('inscrites', $e['entrantes'], true)) {
+            $ids = Equipe::where('tournoi_id', $t->id)->where('statut', StatutEquipe::Approuve)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        }
+        if ($precedent && in_array('vainqueurs', $e['entrantes'], true)) {
+            $ids = [...$ids, ...DecisionQualification::where('phase_id', $precedent->id)->whereIn('decision', ['qualifiee', 'exemptee', 'repechee'])->pluck('equipe_id')->map(fn ($i) => (int) $i)->all()];
+        }
+        if ($precedent && in_array('perdants', $e['entrantes'], true)) {
+            $ids = [...$ids, ...DecisionQualification::where('phase_id', $precedent->id)->where('decision', 'eliminee')->pluck('equipe_id')->map(fn ($i) => (int) $i)->all()];
+        }
+        if (in_array('protegees', $e['entrantes'], true)) {
+            $protegees = $this->protegeesEnAttente($t)->all();
+            $ids = [...$ids, ...$protegees];
+        }
+        $ids = array_values(array_unique($ids));
+        $equipes = Equipe::whereIn('id', $ids)->orderBy('id')->get();
+        $noms = $equipes->pluck('nom', 'id');
+        if (count($ids) < 2 || count($ids) % 2 === 1) {
+            throw ValidationException::withMessages(['etapes' => '« '.$e['nom'].' » : '.count($ids).' équipe(s), il faut un nombre pair (au moins 2). Vérifiez la configuration des étapes.']);
+        }
+
+        $melanger = function (array $a): array {
+            for ($i = count($a) - 1; $i > 0; $i--) {
+                $j = random_int(0, $i);
+                [$a[$i], $a[$j]] = [$a[$j], $a[$i]];
+            }
+
+            return $a;
+        };
+        $duels = [];
+        if ($e['appariement'] === 'tableau') {
+            $gagnants = Croisement::where('phase_id', $precedent?->id)->orderBy('position_croisement')->pluck('gagnant_id', 'position_croisement');
+            foreach (Etapes::paires($e['paires']) as [$x, $y]) {
+                $a = (int) ($gagnants[$x] ?? 0);
+                $b = (int) ($gagnants[$y] ?? 0);
+                if (! $a || ! $b) {
+                    throw ValidationException::withMessages(['etapes' => 'Le vainqueur du match '.(! $a ? $x : $y).' de l’étape précédente n’est pas connu.']);
+                }
+                $duels[] = ['a' => $a, 'b' => $b, 'nom_a' => $noms[$a] ?? '?', 'nom_b' => $noms[$b] ?? '?', 'origine' => 'Vainqueur M'.$x.' contre vainqueur M'.$y];
+            }
+            $methode = 'Tableau fixe ('.$e['paires'].') : pas de nouveau tirage';
+        } elseif ($e['appariement'] === 'tirage_protege' && $protegees) {
+            $autres = $melanger(array_values(array_diff($ids, $protegees)));
+            $prot = $melanger($protegees);
+            if (count($prot) > count($autres)) {
+                throw ValidationException::withMessages(['etapes' => 'Plus d’équipes protégées que d’adversaires possibles.']);
+            }
+            foreach ($prot as $k => $p) {
+                $duels[] = ['a' => $p, 'b' => $autres[$k], 'nom_a' => $noms[$p], 'nom_b' => $noms[$autres[$k]], 'origine' => 'Équipe protégée contre équipe non protégée'];
+            }
+            foreach (array_chunk(array_slice($autres, count($prot)), 2) as [$a, $b]) {
+                $duels[] = ['a' => $a, 'b' => $b, 'nom_a' => $noms[$a], 'nom_b' => $noms[$b]];
+            }
+            $duels = $melanger($duels);   // l'ordre des matchs (Q1, Q2…) est lui aussi tiré au sort
+            $methode = 'Tirage au sort avec protection : les '.count($prot).' équipes qualifiées directement ne peuvent pas se rencontrer';
+        } else {
+            foreach (array_chunk($melanger($ids), 2) as [$a, $b]) {
+                $duels[] = ['a' => $a, 'b' => $b, 'nom_a' => $noms[$a], 'nom_b' => $noms[$b]];
+            }
+            $methode = 'Tirage au sort intégral des confrontations';
+        }
+
+        return [$equipes, ['equipes' => count($ids), 'duels' => $duels, 'exemptes' => [], 'repeches' => [], 'methode' => $methode,
+            'etape' => $e + ['numero' => $numero], 'protegees' => array_map(fn ($p) => ['id' => $p, 'nom' => $noms[$p]], $protegees)]];
+    }
+
+    /**
+     * Qualification directe en fin d'étape : les N meilleurs vainqueurs selon les critères de l'étape deviennent
+     * « protégés ». Le classement complet (avec les statistiques) est conservé dans la phase, pour le public.
+     */
+    private function qualifierDirectement(Phase $p, array $e): void
+    {
+        $t = $p->tournoi;
+        $vainqueurs = DecisionQualification::where('phase_id', $p->id)->where('decision', 'qualifiee')->pluck('equipe_id')->map(fn ($i) => (int) $i)->all();
+        $criteres = Etapes::criteresDirectes($e);
+        $matchs = $e['performances'] === 'cumul'
+            ? Fixture::where('tournoi_id', $t->id)->where('statut', 'termine')->get()
+            : Fixture::where('phase_id', $p->id)->where('statut', 'termine')->get();
+        $stats = new Statistiques($matchs, $vainqueurs, Regles::bareme($t));
+        $r = (new Departage($t, $stats))->classer($vainqueurs, $criteres);
+        $noms = Equipe::whereIn('id', $vainqueurs)->pluck('nom', 'id');
+        $n = min($e['nombre_directes'], count($r['ordre']) - 1);
+        $tableau = [];
+        foreach ($r['ordre'] as $rang => $id) {
+            $suivant = $r['ordre'][$rang + 1] ?? null;
+            $precedent = $r['ordre'][$rang - 1] ?? null;
+            $directe = $rang < $n;
+            $s = $stats->equipes[$id];
+            $chiffres = $s['buts_marques'].' but(s) marqué(s), différence '.sprintf('%+d', $s['difference_buts']).', '.$s['buts_encaisses'].' encaissé(s), fair-play '.$s['fair_play'];
+            $raisonFrontiere = null;
+            if ($rang === $n - 1 && $suivant !== null) {
+                $raisonFrontiere = isset($r['raisons'][$id.'-'.$suivant]) ? ' Devant '.$noms[$suivant].' : '.$r['raisons'][$id.'-'.$suivant].'.' : '';
+            } elseif ($rang === $n && $precedent !== null) {
+                $raisonFrontiere = isset($r['raisons'][$precedent.'-'.$id]) ? ' Derrière '.$noms[$precedent].' : '.$r['raisons'][$precedent.'-'.$id].'.' : '';
+            }
+            $tableau[] = ['rang' => $rang + 1, 'equipe_id' => $id, 'nom' => $noms[$id], 'directe' => $directe] + $s;
+            DecisionQualification::where('phase_id', $p->id)->where('equipe_id', $id)->update([
+                'decision' => $directe ? 'protegee' : 'qualifiee',
+                'explication' => mb_substr(($directe ? 'Qualifiée directement : '.($rang + 1).'e sur '.count($r['ordre']).' vainqueurs' : 'Qualifiée, '.($rang + 1).'e sur '.count($r['ordre']).' : passe par l’étape suivante')
+                    .' ('.$chiffres.').'.($raisonFrontiere ?? ''), 0, 255)]);
+        }
+        $p->forceFill(['regles' => array_merge((array) $p->regles, ['selection' => ['nombre' => $n, 'criteres' => $criteres,
+            'performances' => $e['performances'], 'classement' => $tableau]])])->save();
+        JournalCompetition::noter($t, null, 'qualification_directe', $p->nom.' : '.$n.' qualifiée(s) directement ('.Regles::texte($criteres).') : '
+            .collect($tableau)->where('directe', true)->pluck('nom')->implode(', ').'.');
+    }
+
     /** Classement cumulé (tous les matchs terminés du tournoi) selon les critères de la phase donnée. */
     public function classerCumul(Tournoi $t, array $ids, ?Phase $phase): array
     {
@@ -225,6 +419,10 @@ class Moteur
             }
             $r = $tirage->resultat;
             [$type, $nom] = self::nomTour($r['equipes'], count($r['exemptes']), $tirage->numero_tour);
+            if ($e = $r['etape'] ?? null) {   // format par étapes : le nom et le type choisis par l'organisateur
+                $nom = $e['nom'];
+                $type = $e['type'] !== 'auto' ? $e['type'] : $type;
+            }
             $cles = Regles::cles(null, $tirage->numero_tour, $type);
             $phase = Phase::create(['tournoi_id' => $t->id, 'type' => $type, 'nom' => $nom, 'ordre' => 100 + $tirage->numero_tour,
                 'numero_tour' => $tirage->numero_tour, 'type_croisement' => 'tirage', 'statut' => 'en_cours',
@@ -243,6 +441,16 @@ class Moteur
                 DecisionQualification::where('phase_id', $precedent?->id)->where('equipe_id', $e['id'])
                     ->update(['decision' => 'repechee', 'explication' => mb_substr($e['raison'], 0, 255)]);
             }
+            // Match pour la 3e place (option) : publié avec la finale, entre les perdants des demi-finales
+            if (($phase->type?->value ?? $phase->type) === 'finale' && $t->petite_finale && $precedent) {
+                $perdants = DecisionQualification::where('phase_id', $precedent->id)->where('decision', 'eliminee')->pluck('equipe_id')->values();
+                if ($perdants->count() === 2 && ! Phase::where('tournoi_id', $t->id)->where('type', 'troisieme_place')->exists()) {
+                    $petite = Phase::create(['tournoi_id' => $t->id, 'type' => 'troisieme_place', 'nom' => 'Match pour la 3e place', 'ordre' => 100 + $tirage->numero_tour,
+                        'type_croisement' => 'tirage', 'statut' => 'en_cours', 'regles' => $phase->regles]);
+                    Croisement::create(['tournoi_id' => $t->id, 'phase_id' => $petite->id, 'position_croisement' => 1, 'equipe1_id' => $perdants[0], 'equipe2_id' => $perdants[1]]);
+                    $this->petiteFinale = $petite;
+                }
+            }
             $tirage->forceFill(['statut' => 'publie', 'phase_id' => $phase->id, 'publie_par' => $admin->id, 'publie_at' => now()])->save();
             JournalCompetition::noter($t, $admin, 'tirage_publie', $nom.' : tirage publié. '.$tirage->methode.'. '
                 .collect($r['duels'])->map(fn ($d) => $d['nom_a'].' – '.$d['nom_b'])->implode(' ; ')
@@ -252,6 +460,11 @@ class Moteur
         });
         $this->phases->creerMatchs($phase);
         $this->notifications->programme($phase->fresh(), 'Tirage publié : '.$phase->nom);
+        if ($this->petiteFinale) {
+            $this->phases->creerMatchs($this->petiteFinale);
+            $this->notifications->programme($this->petiteFinale->fresh(), 'Match pour la 3e place');
+            $this->petiteFinale = null;
+        }
 
         return $phase;
     }
@@ -314,6 +527,19 @@ class Moteur
     public function cloturer(Phase $p, ?User $par = null): void
     {
         $t = $p->tournoi;
+        // Déjà clôturé : les décisions validées ne sont JAMAIS recalculées en silence. Si un résultat a changé
+        // depuis, on le signale ; l'administration doit rouvrir le tour explicitement, avec un motif.
+        if ($p->statut?->value === 'termine' && DecisionQualification::where('phase_id', $p->id)->exists()) {
+            $ecarts = Croisement::with(['fixture', 'equipe1', 'equipe2'])->where('phase_id', $p->id)->whereNotNull('fixture_id')->get()
+                ->filter(fn ($c) => $c->fixture?->vainqueurId() && (int) $c->fixture->vainqueurId() !== (int) $c->gagnant_id);
+            if ($ecarts->isNotEmpty()) {
+                $liste = $ecarts->map(fn ($c) => $c->equipe1?->nom.' – '.$c->equipe2?->nom)->implode(', ');
+                JournalCompetition::noter($t, $par, 'incoherence', $p->nom.' : résultat modifié après la clôture ('.$liste.'). Décisions conservées.');
+                throw ValidationException::withMessages(['tour' => 'Le résultat de '.$liste.' a changé après la clôture de « '.$p->nom.' ». Les qualifications validées ne sont pas modifiées automatiquement : rouvrez le tour (avec un motif) pour les recalculer.']);
+            }
+
+            return;
+        }
         $nonTermines = Fixture::where('phase_id', $p->id)->where('statut', '!=', 'termine')->count();
         if ($nonTermines) {
             throw ValidationException::withMessages(['tour' => $nonTermines.' match(s) de « '.$p->nom.' » ne sont pas terminés et validés.']);
@@ -333,6 +559,7 @@ class Moteur
                 }
                 if (! $gagnant) {
                     $aTrancher[] = ($c->equipe1?->nom).' – '.($c->equipe2?->nom);
+
                     continue;
                 }
                 $perdant = (int) $gagnant === (int) $c->equipe1_id ? $c->equipe2 : $c->equipe1;
@@ -348,13 +575,14 @@ class Moteur
                     $tabPerdant = ' (tirs au but '.$tp.'-'.$tg.')';
                 }
                 $finale = ($p->type?->value ?? $p->type) === 'finale';
+                $petite = ($p->type?->value ?? $p->type) === 'troisieme_place';
                 DecisionQualification::updateOrCreate(['phase_id' => $p->id, 'equipe_id' => $gagnante->id],
-                    ['tournoi_id' => $t->id, 'decision' => $finale ? 'champion' : 'qualifiee', 'explication' => mb_substr($comment ?? ('Vainqueur '.$score.$tab.' contre '.$perdant?->nom), 0, 255)]);
+                    ['tournoi_id' => $t->id, 'decision' => $finale ? 'champion' : ($petite ? 'troisieme' : 'qualifiee'), 'explication' => mb_substr($comment ?? ('Vainqueur '.$score.$tab.' contre '.$perdant?->nom), 0, 255)]);
                 if ($perdant) {
                     $deja = DecisionQualification::where('phase_id', $p->id)->where('equipe_id', $perdant->id)->value('decision');
                     if ($deja !== 'repechee') {
                         DecisionQualification::updateOrCreate(['phase_id' => $p->id, 'equipe_id' => $perdant->id],
-                            ['tournoi_id' => $t->id, 'decision' => 'eliminee', 'explication' => mb_substr(($comment ? 'Match nul '.$scorePerdant.', départagée par le règlement' : 'Battue '.$scorePerdant.$tabPerdant).' par '.$gagnante->nom, 0, 255)]);
+                            ['tournoi_id' => $t->id, 'decision' => $petite ? 'quatrieme' : 'eliminee', 'explication' => mb_substr(($comment ? 'Match nul '.$scorePerdant.', départagée par le règlement' : 'Battue '.$scorePerdant.$tabPerdant).' par '.$gagnante->nom, 0, 255)]);
                     }
                 }
                 if ($finale) {
@@ -365,10 +593,39 @@ class Moteur
         if ($aTrancher) {
             throw ValidationException::withMessages(['tour' => 'Match nul sans vainqueur : saisissez les tirs au but de '.implode(', ', $aTrancher).'.']);
         }
+        // Format par étapes : qualification directe des meilleurs vainqueurs, si l'étape la prévoit
+        if ($t->estParEtapes() && $p->numero_tour && ($e = $this->etape($t, $p->numero_tour)) && $e['qualification_directe'] && $e['nombre_directes'] > 0) {
+            $this->qualifierDirectement($p, $e);
+        }
         if ($p->statut?->value !== 'termine') {
             $p->forceFill(['statut' => 'termine'])->save();
             JournalCompetition::noter($t, $par, 'tour_cloture', $p->nom.' clôturé : décisions de qualification enregistrées.');
         }
+    }
+
+    /**
+     * Rouvre un tour clôturé (résultat corrigé après coup) : motif obligatoire, journalisé. Possible seulement tant
+     * que l'étape suivante n'est pas publiée. Les décisions du tour seront recalculées à la prochaine clôture.
+     */
+    public function rouvrir(Phase $p, User $admin, string $motif): void
+    {
+        abort_unless($admin->estAdmin(), 403);
+        if (mb_strlen(trim($motif)) < 5) {
+            throw ValidationException::withMessages(['motif' => 'Indiquez le motif de la réouverture.']);
+        }
+        if (Phase::where('tournoi_id', $p->tournoi_id)->where('numero_tour', '>', (int) $p->numero_tour)->exists()) {
+            throw ValidationException::withMessages(['tour' => 'L’étape suivante est publiée : ce tour ne peut plus être rouvert.']);
+        }
+        DB::transaction(function () use ($p, $admin, $motif) {
+            Tirage::where('tournoi_id', $p->tournoi_id)->where('statut', 'brouillon')->update(['statut' => 'abandonne']);
+            DecisionQualification::where('phase_id', $p->id)->delete();
+            Croisement::where('phase_id', $p->id)->whereNotNull('fixture_id')->update(['gagnant_id' => null]);
+            $p->forceFill(['statut' => 'en_cours', 'regles' => collect((array) $p->regles)->except('selection')->all()])->save();
+            if (in_array($p->type?->value ?? $p->type, ['finale'], true)) {
+                $p->tournoi->forceFill(['champion_id' => null])->saveQuietly();
+            }
+            JournalCompetition::noter($p->tournoi, $admin, 'tour_rouvert', $p->nom.' rouvert. Motif : '.trim($motif));
+        });
     }
 
     /** Termine le tournoi après la finale : enregistre le champion. */
@@ -377,6 +634,9 @@ class Moteur
         $finale = $this->dernierTour($t);
         if (! $finale || ($finale->type?->value ?? $finale->type) !== 'finale') {
             throw ValidationException::withMessages(['tour' => 'La finale n’est pas encore jouée.']);
+        }
+        if ($petite = Phase::where('tournoi_id', $t->id)->where('type', 'troisieme_place')->whereNull('numero_tour')->first()) {
+            $this->cloturer($petite, $admin);
         }
         $this->cloturer($finale, $admin);
 
@@ -403,11 +663,25 @@ class Moteur
             }
         }
         krsort($groupes);
+        // Match pour la 3e place : son résultat départage les deux perdants des demi-finales
+        $petite = Phase::where('tournoi_id', $t->id)->where('type', 'troisieme_place')->first();
+        $places = $petite ? DecisionQualification::where('phase_id', $petite->id)->pluck('decision', 'equipe_id')->mapWithKeys(fn ($d, $id) => [(int) $id => $d])->all() : [];
         $lignes = collect();
         $rang = 0;
         foreach ($groupes as $g) {
             $ids = array_map(fn ($x) => (int) $x[0]->equipe_id, $g);
             $r = count($ids) > 1 ? $this->classerCumul($t, $ids, null) : ['ordre' => $ids, 'raisons' => []];
+            if ($places && array_intersect($ids, array_keys($places))) {
+                $troisieme = array_search('troisieme', $places, true);
+                $quatrieme = array_search('quatrieme', $places, true);
+                $r['ordre'] = array_values(array_unique([$troisieme, $quatrieme, ...$r['ordre']]));
+                $r['raisons'] = [$troisieme.'-'.$quatrieme => 'vainqueur du match pour la 3e place'] + $r['raisons'];
+                foreach ($g as $k => $x) {
+                    if (isset($places[(int) $x[0]->equipe_id])) {
+                        $g[$k][1] = $places[(int) $x[0]->equipe_id] === 'troisieme' ? '3e place' : '4e place';
+                    }
+                }
+            }
             $parId = collect($g)->keyBy(fn ($x) => (int) $x[0]->equipe_id);
             $debut = $rang + 1;
             foreach ($r['ordre'] as $i => $id) {

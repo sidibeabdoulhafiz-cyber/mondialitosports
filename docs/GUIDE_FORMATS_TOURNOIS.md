@@ -11,8 +11,10 @@ Administration → Tournois → créer ou modifier → section **Format sportif*
 | Poules puis phase finale | On veut que chaque équipe joue plusieurs matchs | Poules, classement, qualifiés, puis tableau à élimination directe |
 | Élimination directe, **tour par tour** | Niveau des équipes inconnu, tirage intégral (ex. 24 équipes en décembre) | À chaque tour, tirage au sort entre les qualifiées : 24 → 12 → 6 → 3 → finale |
 | Élimination directe, **tableau fixe** | On connaît les meilleures équipes (têtes de série) | Un seul tirage, tableau de 8, 16, 32 ou 64 places ; les places en trop sont des exemptions |
+| **Format Challenge** | 24 équipes, récompenser les meilleurs vainqueurs du 1er tour | 1er tour, 4 qualifiées directes, barrages, quarts protégés, demi-finales fixes, finale (voir § 6) |
+| **Personnalisé** | Tout autre parcours | Vous décrivez vous-même les étapes (voir § 6) |
 
-Le choix « tour par tour » ou « tableau fixe » se fait dans la section **Règlement de la compétition**. Le format ne
+Le choix du déroulement (tableau fixe, tour par tour, Challenge, personnalisé) se fait dans la section **Règlement de la compétition**. Le format ne
 peut plus changer une fois le tirage fait.
 
 ## 2. Le règlement de la compétition
@@ -99,3 +101,34 @@ est inscrite au journal de la compétition.
 4. Le jour du tirage : Phases finales → Préparer le tirage du tour 1 → vérifier les 12 matchs → Publier.
 5. Tours suivants : 12 équipes (6 matchs), 6 équipes (3 matchs), puis 3 équipes : 1 exemptée par tirage au sort et
    1 barrage ; le vainqueur du barrage retrouve l'exemptée en finale. Au total : 23 matchs.
+
+## 6. Format Challenge et format personnalisé
+
+Section **Règlement de la compétition** → déroulement « Format Challenge » : les 5 étapes du modèle sont remplies
+automatiquement (bouton « Charger le modèle Challenge (24 équipes) » pour revenir au modèle).
+
+| Étape | Équipes | Matchs | Comment |
+| --- | --- | --- | --- |
+| Premier tour | 24 | 12 | Tirage au sort intégral. Ensuite, les 4 meilleurs vainqueurs sont **qualifiés directement** (protégés). |
+| Barrages | 8 autres vainqueurs | 4 | Tirage au sort. |
+| Quarts de finale | 4 protégées + 4 vainqueurs de barrage | 4 | Tirage avec protection : chaque protégée affronte un vainqueur de barrage. |
+| Demi-finales | 4 | 2 | Pas de tirage : vainqueur du quart 1 contre quart 4, quart 2 contre quart 3 (« 1-4, 2-3 »). |
+| Finale | 2 | 1 | Option : match pour la 3e place entre les perdants des demi-finales. |
+
+**Choisir les 4 meilleurs vainqueurs** : critères dans l'ordre (par défaut meilleure attaque, différence de buts,
+meilleure défense, fair-play), sur les matchs de l'étape ou sur tous les matchs joués. Le tirage au sort, fait une
+seule fois par le serveur et conservé, départage une égalité parfaite. Le site publie le tableau des statistiques et
+la raison de chaque place à la frontière (« Devant X : meilleure attaque (4 contre 3) »).
+
+**Éditer les étapes** (format personnalisé, ou Challenge modifié) : pour chaque étape, nom, type, d'où viennent les
+équipes (inscrites, vainqueurs, protégées, perdants), mode d'appariement (tirage, tirage avec protection, tableau
+fixe avec ses paires), qualification directe éventuelle. La vérification en bas de la section indique en vert que
+le parcours fonctionne, ou en rouge ce qui ne va pas (nombre impair, protégées trop nombreuses, finale absente…).
+L'enregistrement est refusé tant que la configuration n'est pas valable pour le nombre d'équipes prévu.
+
+**16, 32 ou 48 équipes** : le modèle Challenge est conçu pour 24. Le site refuse de l'appliquer tel quel à un autre
+nombre ; adaptez le nombre de qualifiées directes et les étapes (la vérification guide).
+
+**Résultat modifié après la clôture d'une étape** : le site ne recalcule jamais en silence. Il refuse de préparer
+l'étape suivante et l'inscrit au journal. Phases finales → « Rouvrir le tour » (motif obligatoire, seulement si
+l'étape suivante n'a pas été préparée), puis « Préparer » de nouveau.

@@ -2,16 +2,22 @@
 
 namespace App\Models;
 
+use App\Concerns\changerStatut;
+use App\Enums\ChoixDerniereEquipe;
+use App\Enums\StatutEquipe;
 use App\Enums\StatutTournoi;
+use App\Enums\SystemeCroisement;
+use App\Events\InscriptionsOuvertes;
+use App\Models\Concerns\NettoieImages;
+use App\Support\ChangementDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Concerns\changerStatut;
-use App\Enums\ChoixDerniereEquipe;
+use Illuminate\Support\Str;
 
 class Tournoi extends Model
 {
-    use \App\Models\Concerns\NettoieImages;
+    use NettoieImages;
 
     /** Images effacées du disque quand on les remplace ou supprime l'élément. */
     protected array $colonnesImages = ['logo', 'photo_couverture', 'reglement_pdf'];
@@ -61,19 +67,21 @@ class Tournoi extends Model
         'criteres',
         'bareme_fair_play',
         'regles_phases',
+        'etapes',
+        'petite_finale',
         'historique_publie',
         'bilan',
     ];
 
     protected $casts = [
-        'statut'      => StatutTournoi::class,
-        'choix_derniere_equipe'      => ChoixDerniereEquipe::class,
-        'systeme_croisement' => \App\Enums\SystemeCroisement::class,
+        'statut' => StatutTournoi::class,
+        'choix_derniere_equipe' => ChoixDerniereEquipe::class,
+        'systeme_croisement' => SystemeCroisement::class,
         'est_mondialito' => 'boolean',
         'mis_en_avant' => 'boolean',
         'est_epingle' => 'boolean',
-        'date_debut'  => 'datetime',
-        'date_fin'    => 'datetime',
+        'date_debut' => 'datetime',
+        'date_fin' => 'datetime',
         'date_debut_initiale' => 'date',
         'date_fin_initiale' => 'date',
         'date_changee_at' => 'datetime',
@@ -83,6 +91,8 @@ class Tournoi extends Model
         'criteres' => 'array',
         'bareme_fair_play' => 'array',
         'regles_phases' => 'array',
+        'etapes' => 'array',
+        'petite_finale' => 'boolean',
         'ordre_tirage' => 'array',
         'historique_publie' => 'boolean',
         'tirage_rappel_envoye_at' => 'datetime',
@@ -121,7 +131,7 @@ class Tournoi extends Model
         });
 
         static::saving(function (Tournoi $t) {
-            $base = \Illuminate\Support\Str::slug($t->slug ?: $t->nom) ?: 'tournoi';
+            $base = Str::slug($t->slug ?: $t->nom) ?: 'tournoi';
             $slug = $base;
             $n = 2;
             while (static::where('slug', $slug)->when($t->exists, fn ($q) => $q->whereKeyNot($t->getKey()))->exists()) {
@@ -137,7 +147,7 @@ class Tournoi extends Model
             }
             // Alerte : inscriptions ouvertes
             if ($t->statut === StatutTournoi::Ouvert && ($t->wasRecentlyCreated || $t->wasChanged('statut'))) {
-                \App\Events\InscriptionsOuvertes::dispatch($t);
+                InscriptionsOuvertes::dispatch($t);
             }
         });
     }
@@ -157,7 +167,6 @@ class Tournoi extends Model
     {
         return $this->belongsTo(Equipe::class, 'champion_id');
     }
-
 
     // ── Enfants ────────────────────────────────────────────────────────
 
@@ -196,13 +205,13 @@ class Tournoi extends Model
         return $this->hasMany(Croisement::class);
     }
 
-
     // ── Accesseurs ─────────────────────────────────────────────────────
 
     public function getStatutLabelAttribute(): string
     {
         return $this->statut?->label() ?? '';
     }
+
     public function getTypesTournoiProperty()
     {
         return TypeTournoi::all();
@@ -212,12 +221,14 @@ class Tournoi extends Model
     {
         return $this->statut === StatutTournoi::Termine;
     }
-    //Changement des statuts factorisé
+
+    // Changement des statuts factorisé
     use changerStatut;
+
     public function validerStatut($statut): void
     {
         if (! in_array($statut, array_column(StatutTournoi::cases(), 'value'))) {
-            throw new \Exception("Statut invalide");
+            throw new \Exception('Statut invalide');
         }
     }
 
@@ -274,13 +285,25 @@ class Tournoi extends Model
             return null;
         }
 
-        return \App\Support\ChangementDate::decrire($this->date_debut_initiale, $this->date_debut, $this->motif_report, false, $this->date_fin_initiale);
+        return ChangementDate::decrire($this->date_debut_initiale, $this->date_debut, $this->motif_report, false, $this->date_fin_initiale);
     }
 
     /** Format « élimination directe » : un tableau dès le premier tour, sans poules. */
     public function estElimination(): bool
     {
         return $this->format_competition === 'elimination';
+    }
+
+    /** Élimination conduite tour après tour par le moteur (tirage à chaque étape) : tour par tour, Challenge, personnalisé. */
+    public function estParTours(): bool
+    {
+        return $this->estElimination() && in_array($this->mode_elimination, ['tour_par_tour', 'challenge', 'personnalise'], true);
+    }
+
+    /** Élimination décrite par une suite d'étapes configurées (Challenge, personnalisé). */
+    public function estParEtapes(): bool
+    {
+        return $this->estElimination() && in_array($this->mode_elimination, ['challenge', 'personnalise'], true);
     }
 
     /** Le tirage au sort a eu lieu : au moins une équipe est placée dans une poule. */
@@ -309,7 +332,7 @@ class Tournoi extends Model
         }
 
         return $this->equipes()->where('president_id', $u->id)
-            ->whereIn('statut', [\App\Enums\StatutEquipe::Approuve, \App\Enums\StatutEquipe::EnAttente])->exists();
+            ->whereIn('statut', [StatutEquipe::Approuve, StatutEquipe::EnAttente])->exists();
     }
 
     /** « Aujourd'hui », « Demain », « Dans 5 jours ». */

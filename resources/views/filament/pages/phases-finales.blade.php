@@ -10,25 +10,35 @@
         @endif
 
         @if ($tpt)
-            <x-filament::section heading="Élimination tour par tour" description="À chaque tour : préparer le tirage (brouillon), vérifier l’aperçu, publier. Les présidents reçoivent leur rencontre par e-mail.">
+            @php $erreursPlan = collect($planPrevu)->flatMap(fn ($t) => $t['erreurs'] ?? []); @endphp
+            @if ($erreursPlan->isNotEmpty())
+                <x-filament::section heading="Configuration à corriger">
+                    <ul class="list-disc space-y-1 pl-5 text-sm text-danger-600">@foreach ($erreursPlan as $er)<li>{{ $er }}</li>@endforeach</ul>
+                    <p class="mt-2 text-xs text-gray-500">Modifiez les étapes dans la fiche du tournoi (section « Règlement de la compétition »).</p>
+                </x-filament::section>
+            @endif
+            <x-filament::section :heading="['challenge' => 'Format Challenge', 'personnalise' => 'Format personnalisé'][$this->tournoi()->mode_elimination] ?? 'Élimination tour par tour'" description="À chaque tour : préparer le tirage (brouillon), vérifier l’aperçu, publier. Les présidents reçoivent leur rencontre par e-mail.">
                 <ol class="flex flex-wrap items-center gap-2 text-sm">
                     @foreach ($planPrevu as $i => $tour)
-                        <li class="rounded-lg bg-gray-50 px-3 py-1.5 ring-1 ring-gray-950/5 dark:bg-white/5"><span class="font-semibold">{{ \Illuminate\Support\Str::before($tour['nom'], ' (') }}</span> · {{ $tour['equipes'] }} équipes, {{ $tour['matchs'] }} match(s){{ $tour['exemptes'] ? ', 1 exemptée' : '' }}{{ $tour['repeches'] ? ', 1 repêchée' : '' }}</li>
+                        <li class="rounded-lg bg-gray-50 px-3 py-1.5 ring-1 ring-gray-950/5 dark:bg-white/5"><span class="font-semibold">{{ \Illuminate\Support\Str::before($tour['nom'], ' (') }}</span> · {{ $tour['equipes'] }} équipes, {{ $tour['matchs'] }} match(s){{ $tour['exemptes'] ? ', 1 exemptée' : '' }}{{ $tour['repeches'] ? ', 1 repêchée' : '' }}{{ ($tour['directes'] ?? 0) ? ', puis '.$tour['directes'].' qualifiées directement' : '' }}{{ ($tour['protegees_entrantes'] ?? 0) ? ', dont '.$tour['protegees_entrantes'].' qualifiées directement' : '' }}</li>
                         @if (! $loop->last)<li aria-hidden="true" class="text-gray-400">→</li>@endif
                     @endforeach
                 </ol>
-                <p class="mt-2 text-xs text-gray-500">Parcours prévu avec les équipes approuvées et la règle « {{ \App\Services\Competition\Regles::IMPAIRS[$this->tournoi()->regle_impair ?: 'exemption_tirage'] ?? '' }} ». Schéma public : <a href="{{ route('tournois.schema', $this->tournoi()) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.</p>
+                <p class="mt-2 text-xs text-gray-500">Parcours prévu avec les équipes approuvées (à défaut, le nombre d’équipes prévu){{ $this->tournoi()->estParEtapes() ? '' : ' et la règle « '.(\App\Services\Competition\Regles::IMPAIRS[$this->tournoi()->regle_impair ?: 'exemption_tirage'] ?? '').' »' }}. Schéma public : <a href="{{ route('tournois.schema', $this->tournoi()) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.</p>
             </x-filament::section>
             @if ($brouillon)
                 <x-filament::section :heading="'Brouillon du tirage · tour '.$brouillon->numero_tour" description="Rien n’est encore publié. Vérifiez, puis cliquez sur « Publier le tirage » (ou « Refaire le brouillon »).">
                     <p class="text-sm font-semibold">{{ $brouillon->methode }} · {{ $brouillon->resultat['equipes'] }} équipes</p>
                     <ol class="mt-3 grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($brouillon->resultat['duels'] as $k => $d)
-                            <li class="rounded-lg px-3 py-2 ring-1 ring-gray-950/5 dark:ring-white/10"><span class="text-gray-500">Match {{ $k + 1 }}</span> · <strong>{{ $d['nom_a'] }}</strong> contre <strong>{{ $d['nom_b'] }}</strong></li>
+                            <li class="rounded-lg px-3 py-2 ring-1 ring-gray-950/5 dark:ring-white/10"><span class="text-gray-500">Match {{ $k + 1 }}</span> · <strong>{{ $d['nom_a'] }}</strong> contre <strong>{{ $d['nom_b'] }}</strong>@if ($d['origine'] ?? null)<span class="block text-xs text-gray-500">{{ $d['origine'] }}</span>@endif</li>
                         @endforeach
                     </ol>
                     @foreach ($brouillon->resultat['exemptes'] as $e)
                         <p class="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800 dark:bg-warning-500/10 dark:text-warning-300"><strong>{{ $e['nom'] }}</strong> exemptée : {{ $e['raison'] }}</p>
+                    @endforeach
+                    @foreach ($brouillon->resultat['protegees'] ?? [] as $e)
+                        <p class="mt-2 text-sm"><x-filament::badge size="sm" color="info" class="inline-flex">protégée</x-filament::badge> {{ $e['nom'] }}</p>
                     @endforeach
                     @foreach ($brouillon->resultat['repeches'] as $e)
                         <p class="mt-3 rounded-lg bg-info-50 px-3 py-2 text-sm text-info-800 dark:bg-info-500/10 dark:text-info-300"><strong>{{ $e['nom'] }}</strong> repêchée : {{ $e['raison'] }}</p>

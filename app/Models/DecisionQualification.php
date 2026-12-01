@@ -11,7 +11,8 @@ class DecisionQualification extends Model
 
     protected $fillable = ['tournoi_id', 'phase_id', 'equipe_id', 'decision', 'explication'];
 
-    public const LIBELLES = ['qualifiee' => 'Qualifiée', 'eliminee' => 'Éliminée', 'exemptee' => 'Exemptée', 'repechee' => 'Repêchée', 'champion' => 'Championne'];
+    public const LIBELLES = ['qualifiee' => 'Qualifiée', 'protegee' => 'Qualifiée directement', 'eliminee' => 'Éliminée', 'exemptee' => 'Exemptée',
+        'repechee' => 'Repêchée', 'champion' => 'Championne', 'troisieme' => '3e place', 'quatrieme' => '4e place'];
 
     public function equipe()
     {

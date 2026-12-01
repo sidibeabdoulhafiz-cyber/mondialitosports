@@ -9,6 +9,8 @@ use App\Models\Fixture;
 use App\Models\Phase;
 use App\Models\Tournoi;
 use App\Models\User;
+use App\Services\Competition\Etapes;
+use App\Services\Competition\Regles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -90,12 +92,25 @@ class EliminationDirecteService
         if (filled($t->regles_elimination)) {
             return $t->regles_elimination;
         }
-        $criteres = \App\Services\Competition\Regles::texte(\App\Services\Competition\Regles::generales($t));
-        $nul = \App\Services\Competition\Regles::NULS[$t->regle_nul ?: 'tirs_au_but'] ?? 'Tirs au but';
+        $criteres = Regles::texte(Regles::generales($t));
+        $nul = Regles::NULS[$t->regle_nul ?: 'tirs_au_but'] ?? 'Tirs au but';
+        if ($t->estParEtapes()) {
+            $lignes = collect((array) $t->etapes)->map(fn ($e) => Etapes::normaliser($e))->map(function ($e, $i) {
+                $l = ($i + 1).'. '.$e['nom'].' : '.mb_strtolower(Etapes::APPARIEMENTS[$e['appariement']]).($e['appariement'] === 'tableau' ? ' ('.$e['paires'].')' : '');
+                if ($e['qualification_directe']) {
+                    $l .= ' ; les '.$e['nombre_directes'].' meilleurs vainqueurs ('.Regles::texte(Etapes::criteresDirectes($e)).') sont qualifiés directement et protégés';
+                }
+
+                return $l.'.';
+            });
+
+            return $lignes->implode("\n").($t->petite_finale ? "\nMatch pour la 3e place entre les perdants des demi-finales." : '')
+                ."\nMatch nul : ".mb_strtolower($nul).'.';
+        }
         if ($t->mode_elimination === 'tour_par_tour') {
             return "Élimination directe tour par tour : à chaque tour, les confrontations sont tirées au sort entre les équipes qualifiées.\n"
                 .'Match nul : '.mb_strtolower($nul).".\n"
-                .'Nombre impair d’équipes : '.mb_strtolower(\App\Services\Competition\Regles::IMPAIRS[$t->regle_impair ?: 'exemption_tirage'] ?? '').".\n"
+                .'Nombre impair d’équipes : '.mb_strtolower(Regles::IMPAIRS[$t->regle_impair ?: 'exemption_tirage'] ?? '').".\n"
                 .'Départage : '.$criteres.'.';
         }
         $p = $this->plan(max((int) $t->max_equipe, 2));
@@ -125,6 +140,9 @@ class EliminationDirecteService
         abort_unless($admin->estAdmin(), 403);
         if (! $t->estElimination()) {
             throw ValidationException::withMessages(['format' => 'Ce tournoi se joue avec des poules : le tableau se tire après les poules.']);
+        }
+        if ($t->estParTours()) {
+            throw ValidationException::withMessages(['format' => 'Ce tournoi se joue tour par tour : préparez le tirage de chaque tour.']);
         }
         if (Croisement::where('tournoi_id', $t->id)->exists()) {
             throw ValidationException::withMessages(['tableau' => 'Le tableau est déjà tiré. Refaites-le seulement si aucun match n’a commencé.']);
