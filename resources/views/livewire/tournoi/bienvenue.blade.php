@@ -68,7 +68,6 @@
                         </div>
                     </dl>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <x-partage :url="route('tournois.show', $tournoi)" :titre="$tournoi->nom" texte="Suivez le tournoi en direct : matchs, résultats et classements" libelle="Partager le tournoi" />
                         <a href="{{ route('tournois.phase-finale', $tournoi) }}" wire:navigate class="ms-lien text-sm">Phase finale</a>
                     </div>
                 </section>

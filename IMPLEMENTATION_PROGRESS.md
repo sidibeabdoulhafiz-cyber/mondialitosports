@@ -767,3 +767,12 @@ Tests : **107/107**.
   l'administration ; toute modification repasse « à valider ». Seules les validées d'une édition publiée sont visibles.
 - Administration → Compétition → Palmarès. Le rôle « promoteur » n'est pas créé (décision : futur SaaS).
 - Migration 2026_12_01_140000 : ajouts seulement. Tests : Lot67HistoriquePalmaresTest.
+
+## Lot 68 — Partage dans le bandeau du tournoi, navigation par rôle (mission §3, §4)
+
+- « Partager le tournoi » intégré au bandeau principal (partage natif du téléphone, sinon WhatsApp, Facebook,
+  copie du lien) ; retiré du bloc latéral pour ne pas le doubler. Pas de second bandeau.
+- Espace : la barre d'onglets du téléphone suit le rôle (gestionnaire : « Matchs » ; contrôleur : « Contrôle » ;
+  président : « Équipe ») ; le nombre de colonnes suit le nombre d'onglets.
+- États de chargement et anti double clic : livrés au lot 60 (data-loading, data-envoi, verrou serveur).
+- Tests : Lot68NavigationTest.

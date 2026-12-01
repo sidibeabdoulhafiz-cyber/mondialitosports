@@ -19,9 +19,10 @@
         ['security.edit', 'Sécurité', 'M6 10V8a6 6 0 1 1 12 0v2M5 10h14v11H5zM12 14v3'],
     ];
     // Barre du bas (téléphone) adaptée au rôle : le contrôleur a son scanner, le président son équipe
-    $bas = [['compte', 'Accueil'], ...($u?->peutControler() && ! $u?->estAdmin() ? [['billets.controle.index', 'Contrôle']] : []), ['compte.billets', 'Billets'], ['compte.paiements', 'Paiements'], ...($u?->peutGererEquipe() ? [['compte.equipes', 'Équipe']] : []), ['profile.edit', 'Profil']];
-    $icones = collect($menu)->mapWithKeys(fn ($m) => [$m[0] => $m[2]])->put('billets.controle.index', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8');
-    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'compte.equipes' && request()->routeIs('compte.effectif', 'compte.licences', 'compte.regles', 'compte.inscription')) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
+    $bas = [['compte', 'Accueil'], ...($u?->estGestionnaire() ? [['gestion.matchs', 'Matchs']] : []), ...($u?->peutControler() && ! $u?->estAdmin() ? [['billets.controle.index', 'Contrôle']] : []), ['compte.billets', 'Billets'], ['compte.paiements', 'Paiements'], ...($u?->peutGererEquipe() ? [['compte.equipes', 'Équipe']] : []), ['profile.edit', 'Profil']];
+    $icones = collect($menu)->mapWithKeys(fn ($m) => [$m[0] => $m[2]])->put('billets.controle.index', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8')
+        ->put('gestion.matchs', 'M9 4h6M9 4a2 2 0 0 0-2 2H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1a2 2 0 0 0-2-2M9 12h6M9 16h4');
+    $actif = fn (string $r) => request()->routeIs($r) || ($r === 'gestion.matchs' && request()->routeIs('gestion.*')) || ($r === 'compte.equipes' && request()->routeIs('compte.effectif', 'compte.licences', 'compte.regles', 'compte.inscription')) || ($r === 'compte.billets' && request()->routeIs('billets.show')) || ($r === 'compte.paiements' && request()->routeIs('paiements.suivi'));
     $initiales = collect(explode(' ', (string) $u?->name))->filter()->take(2)->map(fn ($m) => mb_strtoupper(mb_substr($m, 0, 1)))->implode('');
 @endphp
 <body class="min-h-dvh bg-[#F3F5FC] font-[family-name:var(--font-corps)] text-ms-navy antialiased">
@@ -130,7 +131,7 @@
 
     {{-- Barre d'onglets (téléphone) --}}
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-ms-ligne bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Mon espace">
-        <ul class="grid grid-cols-5">
+        <ul class="grid" style="grid-template-columns: repeat({{ count($bas) }}, minmax(0, 1fr))">
             @foreach ($bas as [$route, $libelle])
                 @php $on = $actif($route) || ($route === 'profile.edit' && request()->routeIs('security.edit')); @endphp
                 <li>

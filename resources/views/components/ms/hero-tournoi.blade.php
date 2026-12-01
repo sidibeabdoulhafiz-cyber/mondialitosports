@@ -36,16 +36,16 @@
             @if ($t->description)
                 <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">{{ $t->description }}</p>
             @endif
-            @if (($statut === 'ouvert' && \App\Support\Acces::voitInscription()) || $t->reglement_pdf)
-                <div class="mt-5 grid gap-2 sm:flex sm:flex-wrap">
+            {{-- Actions du tournoi : inscription, règlement, et partage (partage natif du téléphone, sinon WhatsApp, Facebook, copie du lien) --}}
+            <div class="mt-5 flex flex-wrap items-center gap-2">
                     @if ($statut === 'ouvert' && \App\Support\Acces::voitInscription())
                         <a href="{{ route('tournois.inscription', $t) }}" wire:navigate class="ms-focus inline-flex min-h-12 items-center justify-center rounded-full bg-ms-jaune px-6 font-bold text-ms-navy hover:brightness-95">Inscrire mon équipe</a>
                     @endif
                     @if ($t->reglement_pdf)
                         <a href="{{ asset('storage/'.$t->reglement_pdf) }}" download="Reglement-{{ \Illuminate\Support\Str::slug($t->nom) }}.pdf" target="_blank" rel="noopener" class="ms-focus inline-flex min-h-12 items-center justify-center rounded-full px-6 font-semibold ring-1 ring-white/40 hover:bg-white/10">Règlement (PDF)</a>
                     @endif
-                </div>
-            @endif
+                    <x-partage :url="route('tournois.show', $t)" :titre="$t->nom" texte="Suivez le tournoi en direct : matchs, résultats et classements" theme="sombre" libelle="Partager le tournoi" />
+            </div>
         </div>
     @else
         <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6 sm:py-5">
