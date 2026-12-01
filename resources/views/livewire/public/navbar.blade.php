@@ -3,6 +3,7 @@
         ['Accueil', route('accueil'), request()->routeIs('accueil')],
         ['Actualités', route('actualites'), request()->routeIs('actualites', 'actualites.show')],
         ['Tournois', route('tournois'), request()->routeIs('tournois', 'tournois.*')],
+        ['Statistiques', route('carrieres'), request()->routeIs('carrieres', 'carrieres.*')],
         ...($billetsEnVente ? [['Billetterie', route('tournois.billets', $tournoiActif), false]] : []),
         ...($voteOuvert ? [['Votes', route('tournois.votes', $tournoiActif), false]] : []),
         ['À propos', route('apropos'), request()->routeIs('apropos')],
@@ -63,6 +64,10 @@
             </a>
         @endif
 
+        <a href="{{ route('alertes') }}" wire:navigate class="ms-focus relative -mr-1 ml-auto grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/10 md:ml-0" aria-label="Alertes">
+            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span data-ms-alertes-badge hidden class="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-ms-jaune px-1 text-[11px] font-bold text-ms-navy"></span>
+        </a>
         <button type="button" x-on:click="ouvert = ! ouvert" :aria-expanded="ouvert" aria-controls="menu-mobile"
             class="ms-focus -mr-2 grid size-11 place-items-center rounded-full md:hidden" aria-label="Menu">
             <svg x-show="! ouvert" class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>

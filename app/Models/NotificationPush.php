@@ -63,6 +63,17 @@ class NotificationPush extends Model
         return $this->belongsTo(AbonnementPush::class, 'cible_abonnement_id');
     }
 
+    /**
+     * Alertes visibles sur le site par un visiteur (centre d'alertes) : les alertes publiques (tous, sujet,
+     * tournoi) et, pour un compte connecté, celles qui lui sont adressées. Jamais celles d'un autre compte.
+     */
+    public function scopeVisiblesPour(Builder $q, ?User $u): Builder
+    {
+        return $q->whereNotIn('statut', ['en_attente', 'echec'])->whereNotNull('envoyee_at')
+            ->where(fn ($w) => $w->whereIn('cible', ['tous', 'theme', 'tournoi'])
+                ->when($u, fn ($w) => $w->orWhere(fn ($x) => $x->where('cible', 'utilisateur')->where('cible_user_id', $u->id))));
+    }
+
     /** Abonnements visés par cette notification. */
     public function destinataires(): Builder
     {
@@ -86,6 +97,20 @@ class NotificationPush extends Model
             'abonnement' => 'Navigateur n° '.$this->cible_abonnement_id,
             'tournoi' => 'Suivi du tournoi'.($this->theme ? ' et sujet « '.(AbonnementPush::THEMES[$this->theme] ?? $this->theme).' »' : ''),
             default => 'Tous les abonnés',
+        };
+    }
+
+    /**
+     * Durée pendant laquelle le service d'alertes (Google, Apple, Mozilla) garde l'alerte pour un téléphone éteint ou
+     * hors connexion, et priorité. L'alerte s'affiche dès que l'appareil se reconnecte, sans ouvrir le site.
+     * Direct (coup d'envoi, but, carton) : 3 h, au-delà elle n'a plus de sens. Score final : 2 jours. Le reste : 4 semaines.
+     */
+    public function optionsEnvoi(): array
+    {
+        return match ($this->declencheur) {
+            'match_commence', 'but', 'carton' => ['TTL' => 3 * 3600, 'urgency' => 'high'],
+            'match_termine' => ['TTL' => 2 * 86400, 'urgency' => 'high'],
+            default => ['TTL' => 28 * 86400, 'urgency' => 'high'],
         };
     }
 

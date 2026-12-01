@@ -27,6 +27,7 @@
 
     <livewire:tournoi.footer :tournoi="$tournoi ?? null" />
 
+    @include('partials.nouvelles-alertes')
     @livewireScripts
 </body>
 </html>

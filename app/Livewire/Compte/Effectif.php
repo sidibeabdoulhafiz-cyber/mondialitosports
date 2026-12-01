@@ -6,7 +6,9 @@ use App\Models\Equipe;
 use App\Models\Joueur;
 use App\Models\Licence;
 use App\Models\Poste;
+use App\Services\Carrieres;
 use App\Services\EffectifService;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -30,24 +32,90 @@ class Effectif extends Component
     public bool $formulaire = false;
 
     public string $prenom = '';
+
     public string $nom = '';
+
     public ?int $poste_id = null;
+
     public ?string $dorsard = null;
+
     public ?string $date_naissance = null;
 
     /** Photo envoyée par le président (facultative), photo actuelle, demande de retrait de la photo. */
     public $photo = null;
+
     public ?string $photoActuelle = null;
+
     public bool $sansPhoto = false;
 
     /** Demande de retrait : joueur visé et motif. */
     public ?int $retrait = null;
+
     public string $motif = '';
+
+    /** Entraîneur (coach) de l'équipe : seul son nom est publié. */
+    public string $coachPrenom = '';
+
+    public string $coachNom = '';
 
     public function mount(Equipe $equipe, EffectifService $service): void
     {
         $this->equipe = $equipe;
         $this->garde();
+        $this->coachPrenom = (string) $equipe->entraineur?->prenom;
+        $this->coachNom = (string) $equipe->entraineur?->nom;
+    }
+
+    public function enregistrerEntraineur(): void
+    {
+        if (! $this->garde()) {
+            return;
+        }
+        $this->validate(['coachPrenom' => ['nullable', 'string', 'max:60'], 'coachNom' => ['nullable', 'string', 'max:60']]);
+        $e = app(Carrieres::class)->definirEntraineur($this->equipe, $this->coachPrenom, $this->coachNom, auth()->user());
+        session()->flash('succes', $e ? 'Entraîneur enregistré : '.$e->nomComplet().'.' : 'Entraîneur retiré.');
+        $this->equipe->refresh();
+    }
+
+    /**
+     * Joueurs des autres équipes de ce président (tournois précédents) qui ne sont pas encore dans cet effectif :
+     * les reprendre garde leur carrière.
+     */
+    private function anciensJoueurs()
+    {
+        if (! $this->equipe->president_id) {
+            return collect();
+        }
+        $deja = Joueur::where('equipe_id', $this->equipe->id)->whereNotNull('sportif_id')->pluck('sportif_id');
+
+        return Joueur::with(['sportif', 'equipe.tournoi'])->whereNotNull('sportif_id')->whereNotIn('sportif_id', $deja)
+            ->whereHas('equipe', fn ($q) => $q->where('president_id', $this->equipe->president_id)->whereKeyNot($this->equipe->id))
+            ->orderByDesc('id')->get()->unique('sportif_id')->sortBy(fn ($j) => $j->nom.' '.$j->prenom)->values();
+    }
+
+    public function reprendre(int $joueurId): void
+    {
+        if (! $this->garde()) {
+            return;
+        }
+        $ancien = $this->anciensJoueurs()->firstWhere('id', $joueurId);
+        abort_unless($ancien, 404);
+        try {
+            $j = $this->service()->ajouter(auth()->user(), $this->equipe, [
+                'prenom' => $ancien->prenom, 'nom' => $ancien->nom, 'poste_id' => $ancien->poste_id,
+                'dorsard' => Joueur::where('equipe_id', $this->equipe->id)->where('dorsard', $ancien->dorsard)->exists() ? null : $ancien->dorsard,
+                'date_naissance' => $ancien->date_naissance?->toDateString(),
+            ]);
+        } catch (ValidationException $e) {
+            session()->flash('erreur', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        // Même personne : la fiche rejoint explicitement la carrière de l'ancien joueur.
+        if ($j->sportif_id !== $ancien->sportif_id) {
+            $j->forceFill(['sportif_id' => $ancien->sportif_id])->saveQuietly();
+        }
+        session()->flash('succes', $ancien->prenom.' '.$ancien->nom.' a rejoint l’effectif, avec sa carrière.');
     }
 
     private function service(): EffectifService
@@ -138,7 +206,7 @@ class Effectif extends Component
             }
         } catch (ValidationException $e) {
             if (filled($d['photo'] ?? null)) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($d['photo']);   // pas de fichier orphelin
+                Storage::disk('public')->delete($d['photo']);   // pas de fichier orphelin
             }
             throw $e;
         }
@@ -187,6 +255,7 @@ class Effectif extends Component
 
         return view('livewire.compte.effectif', [
             'joueurs' => $joueurs,
+            'anciens' => $this->anciensJoueurs(),
             'postes' => Poste::orderBy('nom')->pluck('nom', 'id'),
             'tournoi' => $t,
             'actifs' => $service->nombreActifs($this->equipe),

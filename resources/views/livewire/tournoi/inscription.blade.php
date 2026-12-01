@@ -52,6 +52,17 @@
         </div>
 
         <form wire:submit="inscrire" class="ms-carte mt-6 space-y-5 p-5 sm:p-6">
+            @if ($clubs->isNotEmpty())
+                <label class="block">
+                    <span class="text-sm font-semibold">Cette équipe a déjà participé à un tournoi ?</span>
+                    <select wire:model="club_id" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3">
+                        <option value="">Non, c’est une nouvelle équipe</option>
+                        @foreach ($clubs as $c)<option value="{{ $c->id }}">Oui : {{ $c->nom }}</option>@endforeach
+                    </select>
+                    <span class="mt-1 block text-xs text-ms-gris">Son bilan des tournois précédents la suivra, même si vous changez son nom.</span>
+                    @error('club_id')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                </label>
+            @endif
             <label class="block">
                 <span class="text-sm font-semibold">Nom de l’équipe</span>
                 <input type="text" wire:model="nom" maxlength="60" required class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3" placeholder="Ex. : Lions de Kokumbo">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbonnementPushController;
+use App\Http\Controllers\AlertesController;
 use App\Http\Controllers\CalendrierController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\FichierPublicController;
@@ -11,6 +12,10 @@ use App\Http\Middleware\AdresseConfirmee;
 use App\Livewire\Billets\Controle;
 use App\Livewire\Billetterie\Offre;
 use App\Livewire\Billetterie\Offres;
+use App\Livewire\Carrieres\Annuaire;
+use App\Livewire\Carrieres\FicheClub;
+use App\Livewire\Carrieres\FicheJoueur;
+use App\Livewire\Carrieres\FicheResponsable;
 use App\Livewire\Compte\BienDemarrer;
 use App\Livewire\Compte\Billet;
 use App\Livewire\Compte\Effectif;
@@ -22,6 +27,7 @@ use App\Livewire\Gestion\Console;
 use App\Livewire\Gestion\MesMatchs;
 use App\Livewire\Paiements\Suivi;
 use App\Livewire\Public\Accueil;
+use App\Livewire\Public\Alertes;
 use App\Livewire\Public\Apropos;
 use App\Livewire\Public\Contact;
 use App\Livewire\Public\DetailActualite;
@@ -76,6 +82,14 @@ Route::get('/visuels/actualite/{actualite}/{format}.jpg', [VisuelController::cla
 Route::get('/a-propos', Apropos::class)->name('apropos');
 Route::get('/historique', Historique::class)->name('historique');
 Route::get('/palmares', Palmares::class)->name('palmares');
+Route::get('/alertes', Alertes::class)->name('alertes');
+Route::get('/alertes/recentes', [AlertesController::class, 'recentes'])->middleware('throttle:60,1')->name('alertes.recentes');
+Route::post('/alertes/vues', [AlertesController::class, 'vues'])->middleware(['auth', 'throttle:30,1'])->name('alertes.vues');
+Route::get('/statistiques', Annuaire::class)->name('carrieres');
+Route::get('/joueurs/{sportif:slug}', FicheJoueur::class)->name('carrieres.joueur');
+Route::get('/equipes/{club:slug}', FicheClub::class)->name('carrieres.club');
+Route::get('/presidents/{cle}', FicheResponsable::class)->defaults('role', 'president')->whereNumber('cle')->name('carrieres.president');
+Route::get('/entraineurs/{cle}', FicheResponsable::class)->defaults('role', 'entraineur')->name('carrieres.entraineur');
 Route::get('/guide', GuideUtilisation::class)->name('guide');
 Route::get('/guide/mondialito-guide-utilisation.pdf', function () {
     $pdf = app(GuidePdf::class)->pdf();

@@ -2,15 +2,20 @@
 
 namespace App\Filament\Resources\Equipes;
 
-use App\Filament\Support\ChampImage;
 use App\Enums\StatutEquipe;
 use App\Filament\Resources\Equipes\Pages\CreateEquipe;
 use App\Filament\Resources\Equipes\Pages\EditEquipe;
 use App\Filament\Resources\Equipes\Pages\ListEquipes;
 use App\Filament\Resources\Equipes\Pages\ViewEquipe;
 use App\Filament\Resources\Equipes\RelationManagers\JoueursRelationManager;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ChampVille;
 use App\Filament\Support\FiltreTournoi;
+use App\Models\Entraineur;
 use App\Models\Equipe;
+use App\Models\Tournoi;
+use App\Services\Carrieres;
+use App\Support\Avatar;
 use App\Support\TournoiCourant;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -25,7 +30,6 @@ use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -35,6 +39,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 class EquipeResource extends Resource
@@ -60,20 +66,28 @@ class EquipeResource extends Resource
                 TextInput::make('nom')->required()->maxLength(120)->columnSpanFull(),
                 Select::make('tournoi_id')->label('Tournoi')->relationship('tournoi', 'nom')->required()->preload()->searchable()
                     ->default(fn () => TournoiCourant::id())->live(),
-                \App\Filament\Support\ChampVille::make()->required(),
+                ChampVille::make()->required(),
                 Select::make('president_id')->label('Président (compte)')->relationship('userPresident', 'name')->searchable()->preload()
                     ->helperText('Le compte qui gère l’équipe sur le site (facultatif).'),
+                Select::make('club_id')->label('Club (historique)')->relationship('club', 'nom')->searchable()->preload()
+                    ->helperText('Relie cette inscription aux participations précédentes de la même équipe. Rempli automatiquement (même président, même nom).'),
+                Select::make('entraineur_id')->label('Entraîneur')->relationship('entraineur', 'nom')
+                    ->getOptionLabelFromRecordUsing(fn (Entraineur $e) => $e->nomComplet())->searchable(['nom', 'prenom'])->preload()
+                    ->createOptionForm([TextInput::make('prenom')->label('Prénom')->maxLength(60), TextInput::make('nom')->label('Nom')->required()->maxLength(60)])
+                    ->createOptionUsing(fn (array $data) => Entraineur::create(['prenom' => (string) ($data['prenom'] ?? ''), 'nom' => $data['nom'],
+                        'cle' => Carrieres::cle($data['nom'], $data['prenom'] ?? ''), 'ajoute_par' => auth()->id(),
+                        'slug' => Str::slug(($data['prenom'] ?? '').' '.$data['nom']).'-'.Str::lower(Str::random(4))])->id),
                 Select::make('poule_id')->label('Poule')->relationship('poule', 'nom', fn (Builder $query, $get) => $query->where('tournoi_id', $get('tournoi_id')))
                     // Poule complète selon le règlement (équipes par poule) : impossible d'y ajouter une équipe
                     ->disableOptionWhen(fn ($value, $get, ?Equipe $record) => (int) $value !== (int) $record?->poule_id
-                        && ($max = (int) \App\Models\Tournoi::find($get('tournoi_id'))?->max_equipe_poule) > 0
+                        && ($max = (int) Tournoi::find($get('tournoi_id'))?->max_equipe_poule) > 0
                         && Equipe::where('poule_id', (int) $value)->count() >= $max)
                     ->helperText('Les poules complètes (selon le nombre d’équipes par poule du tournoi) ne peuvent pas recevoir d’équipe.')
                     ->helperText('Se règle aussi depuis « Poules et tirage ».'),
                 Select::make('statut')->options(StatutEquipe::class)->default(StatutEquipe::Approuve->value)->required()->native(false),
                 TextInput::make('tete_de_serie')->label('Tête de série (élimination directe)')->numeric()->integer()->minValue(1)->maxValue(64)
                     ->helperText('1 = meilleure équipe. Les têtes de série les mieux classées sont exemptées du premier tour s’il manque des équipes ; les autres équipes sont tirées au sort.')
-                    ->visible(fn ($get) => (bool) \App\Models\Tournoi::find($get('tournoi_id'))?->estElimination()),
+                    ->visible(fn ($get) => (bool) Tournoi::find($get('tournoi_id'))?->estElimination()),
                 ChampImage::carre('logo', 'logos/equipes'),
             ]),
         ]);
@@ -83,7 +97,7 @@ class EquipeResource extends Resource
     {
         return $schema->components([
             Section::make()->columns(['sm' => 2, 'lg' => 4])->schema([
-                ImageEntry::make('logo')->label('')->disk('public')->circular()->imageSize(72)->defaultImageUrl(fn (Equipe $record) => \App\Support\Avatar::url($record->nom)),
+                ImageEntry::make('logo')->label('')->disk('public')->circular()->imageSize(72)->defaultImageUrl(fn (Equipe $record) => Avatar::url($record->nom)),
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->badge(),
                 TextEntry::make('poule.nom')->label('Poule')->placeholder('Pas encore placée'),
@@ -100,7 +114,7 @@ class EquipeResource extends Resource
     {
         return array_values(array_filter([
             ImageColumn::make('logo')->label('')->disk('public')->circular()->imageSize(36)
-                ->defaultImageUrl(fn (Equipe $e) => \App\Support\Avatar::url($e->nom))->extraImgAttributes(['loading' => 'lazy']),
+                ->defaultImageUrl(fn (Equipe $e) => Avatar::url($e->nom))->extraImgAttributes(['loading' => 'lazy']),
             TextColumn::make('nom')->searchable()->sortable()->weight('semibold')
                 ->description(fn (Equipe $e) => trim(($e->userPresident?->name ?? 'Sans président').' · '.($e->ville?->nom ?? '-'))),
             $avecTournoi ? TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable() : null,
@@ -144,8 +158,8 @@ class EquipeResource extends Resource
                     ->visible(fn (Equipe $e) => $e->statut !== StatutEquipe::EnAttente)
                     ->action(fn (Equipe $e) => $e->update(['statut' => StatutEquipe::EnAttente])),
                 Action::make('telechargerLogo')->label('Télécharger le logo')->icon(Heroicon::OutlinedArrowDownTray)
-                    ->visible(fn (Equipe $e) => $e->logo && \Illuminate\Support\Facades\Storage::disk('public')->exists($e->logo))
-                    ->action(fn (Equipe $e) => \Illuminate\Support\Facades\Storage::disk('public')->download($e->logo, static::nomFichierLogo($e))),
+                    ->visible(fn (Equipe $e) => $e->logo && Storage::disk('public')->exists($e->logo))
+                    ->action(fn (Equipe $e) => Storage::disk('public')->download($e->logo, static::nomFichierLogo($e))),
                 ViewAction::make()->label('Fiche et joueurs')->url(fn (Equipe $e) => static::getUrl('view', ['record' => $e])),
                 EditAction::make()->label('Modifier')->url(fn (Equipe $e) => static::getUrl('edit', ['record' => $e])),
                 DeleteAction::make()->label('Supprimer')
@@ -179,13 +193,13 @@ class EquipeResource extends Resource
 
     public static function nomFichierLogo(Equipe $e): string
     {
-        return 'logo-'.\Illuminate\Support\Str::slug($e->nom).'.'.strtolower(pathinfo($e->logo, PATHINFO_EXTENSION) ?: 'png');
+        return 'logo-'.Str::slug($e->nom).'.'.strtolower(pathinfo($e->logo, PATHINFO_EXTENSION) ?: 'png');
     }
 
     /** Logos des équipes cochées, réunis dans un fichier .zip (ou le logo seul s'il n'y en a qu'un). */
     public static function telechargerLogos(Collection $equipes)
     {
-        $disque = \Illuminate\Support\Facades\Storage::disk('public');
+        $disque = Storage::disk('public');
         $avecLogo = $equipes->filter(fn (Equipe $e) => $e->logo && $disque->exists($e->logo));
         if ($avecLogo->isEmpty()) {
             Notification::make()->warning()->title('Aucune des équipes cochées n’a de logo.')->send();

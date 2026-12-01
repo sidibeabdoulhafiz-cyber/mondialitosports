@@ -845,3 +845,18 @@ Architecture (extension de l'existant, pas de second système) :
   décisions 3e/4e place.
 - Tests : FormatChallengeTest (24 équipes complet avec 3e place, égalités et tirage au sort, configuration incohérente,
   modification après clôture, nul en quarts, format personnalisé de 12 équipes).
+
+## Lot 73 — Carrières, bilans d'équipes, présidents et entraîneurs ; alertes ; icône
+
+- Icône : favicon intégré à chaque page (data URI) et icônes servies par l'application (/icones/…) ; la mise à jour
+  remplace les anciennes icônes d'un dossier web distinct.
+- Migration 2026_12_02_120000_carrieres (ajouts seulement) : tables clubs, sportifs, entraineurs ; equipes.club_id,
+  equipes.entraineur_id, joueurs.sportif_id, users.alertes_vues_at ; rattachement des données existantes.
+- App\Services\Carrieres (rattachement prudent anti-homonymes, fusion, détachement, entraîneur) et
+  App\Services\StatistiquesCarriere (carrière d'un sportif, bilan par participation, totaux, buteurs d'un club).
+- Pages publiques : /statistiques, /joueurs/{slug}, /equipes/{slug}, /presidents/{id}, /entraineurs/{slug} ; liens
+  depuis les équipes d'un tournoi. Espace président : choix du club à l'inscription, reprise d'anciens joueurs,
+  entraîneur. Administration : « Carrières des joueurs » (fusion, détachement), club et entraîneur dans la fiche équipe.
+- Alertes : durée de garde (TTL) et priorité par type d'alerte pour les appareils hors connexion ; centre d'alertes
+  (/alertes), cloche avec compteur, encadré des nouvelles alertes à l'ouverture et au retour de la connexion.
+- Tests : CarrieresTest (10 tests).

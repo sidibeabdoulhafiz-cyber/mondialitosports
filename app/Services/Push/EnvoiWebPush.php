@@ -7,6 +7,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\Psr18Client;
 
 /** Web Push standard signé avec les clés VAPID du site (bibliothèque minishlink/web-push). */
 class EnvoiWebPush implements EnvoiPush
@@ -22,7 +24,7 @@ class EnvoiWebPush implements EnvoiPush
      */
     public function creerWebPush(): WebPush
     {
-        $client = new \Symfony\Component\HttpClient\Psr18Client(\Symfony\Component\HttpClient\HttpClient::create(['timeout' => 20]));
+        $client = new Psr18Client(HttpClient::create(['timeout' => 20]));
         // Sans les extensions PHP GMP ou BCMath, la bibliothèque émet un simple avis (« calculs plus lents ») que
         // Laravel transformerait en erreur : on l'ignore ici, l'envoi fonctionne quand même.
         set_error_handler(fn (int $type, string $message) => $type === E_USER_NOTICE && str_contains($message, 'GMP or BCMath'), E_USER_NOTICE);
@@ -49,6 +51,8 @@ class EnvoiWebPush implements EnvoiPush
         }
 
         $webPush = $this->creerWebPush();
+        $options = array_intersect_key((array) ($chargeUtile['_options'] ?? []), array_flip(['TTL', 'urgency', 'topic']));
+        unset($chargeUtile['_options']);
 
         $json = json_encode($chargeUtile, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $parEndpoint = [];
@@ -59,7 +63,7 @@ class EnvoiWebPush implements EnvoiPush
                 'publicKey' => $a->cle_p256dh,
                 'authToken' => $a->cle_auth,
                 'contentEncoding' => $a->encodage ?: 'aes128gcm',
-            ]), $json);
+            ]), $json, $options);
         }
 
         $resultats = [];

@@ -30,13 +30,21 @@
                         @forelse ($e->joueurs as $j)
                             <li class="flex items-center gap-3 py-1.5">
                                 <span class="ms-score w-7 text-center text-lg text-ms-gris">{{ $j->dorsard ?? '–' }}</span>
-                                <span class="flex-1 truncate">{{ $j->prenom }} {{ $j->nom }}</span>
+                                @if ($j->sportif)
+                                    <a href="{{ route('carrieres.joueur', $j->sportif) }}" wire:navigate class="ms-lien flex-1 truncate" title="Carrière de {{ $j->prenom }} {{ $j->nom }}">{{ $j->prenom }} {{ $j->nom }}</a>
+                                @else
+                                    <span class="flex-1 truncate">{{ $j->prenom }} {{ $j->nom }}</span>
+                                @endif
                                 @if ($j->poste)<span class="text-xs text-ms-gris">{{ $j->poste->nom }}</span>@endif
                             </li>
                         @empty
                             <li class="py-2 text-ms-gris">Effectif pas encore publié.</li>
                         @endforelse
                     </ul>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 border-t border-ms-ligne/70 px-4 py-3 text-sm">
+                        @if ($e->club)<a href="{{ route('carrieres.club', $e->club) }}" wire:navigate class="ms-lien font-semibold">Bilan de l’équipe, tous tournois</a>@endif
+                        @if ($e->entraineur)<span class="text-ms-gris">Entraîneur : <a href="{{ route('carrieres.entraineur', $e->entraineur) }}" wire:navigate class="ms-lien">{{ $e->entraineur->nomComplet() }}</a></span>@endif
+                    </div>
                 </details>
             @endforeach
         </div>

@@ -3,6 +3,7 @@
 namespace App\Services\Push;
 
 use App\Contracts\EnvoiPush;
+use App\Jobs\EnvoyerNotificationPush;
 use App\Models\AbonnementPush;
 use App\Models\NotificationPush;
 use Illuminate\Database\Eloquent\Model;
@@ -31,7 +32,7 @@ class Notificateur
             'titre' => Str::limit(trim($donnees['titre']), 117),
             'corps' => Str::limit(trim($donnees['corps']), 297),
         ] + $donnees);
-        \App\Jobs\EnvoyerNotificationPush::dispatchAfterResponse($n->id);
+        EnvoyerNotificationPush::dispatchAfterResponse($n->id);
 
         return $n;
     }
@@ -54,7 +55,7 @@ class Notificateur
 
     public function envoyer(NotificationPush $n): NotificationPush
     {
-        $charge = $n->chargeUtile();
+        $charge = $n->chargeUtile() + ['_options' => $n->optionsEnvoi()];
         $succes = $echecs = $expires = $total = 0;
 
         $n->destinataires()->chunkById(200, function ($lot) use ($charge, &$succes, &$echecs, &$expires, &$total) {

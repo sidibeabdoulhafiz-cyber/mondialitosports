@@ -13,6 +13,7 @@
 
     <livewire:public.footer />
 
+    @include('partials.nouvelles-alertes')
     @livewireScripts
 </body>
 </html>

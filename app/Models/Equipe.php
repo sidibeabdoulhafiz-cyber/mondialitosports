@@ -3,18 +3,24 @@
 namespace App\Models;
 
 use App\Concerns\changerStatut;
+use App\Contracts\Payable;
 use App\Enums\StatutEquipe;
+use App\Models\Concerns\NettoieImages;
+use App\Services\Carrieres;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
-class Equipe extends Model implements \App\Contracts\Payable
+class Equipe extends Model implements Payable
 {
-    use \App\Models\Concerns\NettoieImages;
+    use NettoieImages;
 
     /** Images effacées du disque quand on les remplace ou supprime l'élément. */
     protected array $colonnesImages = ['logo'];
 
     protected $fillable = [
         'tournoi_id',
+        'club_id',
+        'entraineur_id',
         'ville_id',
         'poule_id',
         'tete_de_serie',
@@ -34,8 +40,8 @@ class Equipe extends Model implements \App\Contracts\Payable
     {
         return match ($this->statut) {
             StatutEquipe::EnAttente => 'En attente',
-            StatutEquipe::Approuve    => 'Equipe approuvée',
-            StatutEquipe::Rejete   => 'Equipe rejetée',
+            StatutEquipe::Approuve => 'Equipe approuvée',
+            StatutEquipe::Rejete => 'Equipe rejetée',
             StatutEquipe::Disqualifiee => 'Équipe disqualifiée',
         };
     }
@@ -43,11 +49,11 @@ class Equipe extends Model implements \App\Contracts\Payable
     public function validerStatut($statut): void
     {
         if (! in_array($statut, array_column(StatutEquipe::cases(), 'value'))) {
-            throw new \Exception("Statut invalide");
+            throw new \Exception('Statut invalide');
         }
     }
 
-    //relations
+    // relations
     public function tournoi()
     {
         return $this->belongsTo(Tournoi::class);
@@ -56,6 +62,9 @@ class Equipe extends Model implements \App\Contracts\Payable
     /** Une poule ne dépasse jamais le nombre d'équipes fixé par le tournoi (max_equipe_poule), même depuis l'administration. */
     protected static function booted(): void
     {
+        // Chaque inscription rejoint son club (même président, même nom) : l'historique suit l'équipe.
+        static::created(fn (Equipe $e) => $e->club_id ? null : app(Carrieres::class)->rattacherClub($e));
+
         static::saving(function (Equipe $e) {
             if (! $e->poule_id || ! $e->isDirty('poule_id')) {
                 return;
@@ -63,11 +72,21 @@ class Equipe extends Model implements \App\Contracts\Payable
             $poule = Poule::with('tournoi')->find($e->poule_id);
             $max = (int) ($poule?->tournoi?->max_equipe_poule ?? 0);
             if ($poule && $max > 0 && static::where('poule_id', $poule->id)->whereKeyNot($e->id)->count() >= $max) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'poule_id' => $poule->nom.' est complète : '.$max.' équipes au maximum selon le règlement du tournoi.',
                 ]);
             }
         });
+    }
+
+    public function club()
+    {
+        return $this->belongsTo(Club::class);
+    }
+
+    public function entraineur()
+    {
+        return $this->belongsTo(Entraineur::class);
     }
 
     public function joueurs()
@@ -110,11 +129,11 @@ class Equipe extends Model implements \App\Contracts\Payable
         return $this->hasMany(Fixture::class, 'equipe_exterieur_id');
     }
 
-
     public function qualifications()
     {
         return $this->hasMany(Qualification::class);
     }
+
     public function ville()
     {
         return $this->belongsTo(Ville::class);
@@ -129,11 +148,13 @@ class Equipe extends Model implements \App\Contracts\Payable
     {
         return $this->hasMany(But::class);
     }
+
     //
     public function cartons()
     {
         return $this->hasMany(Carton::class);
     }
+
     //
     public function classements()
     {
@@ -158,7 +179,6 @@ class Equipe extends Model implements \App\Contracts\Payable
         return $this->hasMany(Croisement::class, 'gagnant_id');
     }
 
-
     // Le classement de l'équipe dans une poule précise
     public function classementDansPoule(int $pouleId): ?Classement
     {
@@ -166,7 +186,6 @@ class Equipe extends Model implements \App\Contracts\Payable
             ->where('poule_id', $pouleId)
             ->first();  // retourne null si pas trouvé
     }
-
 
     public function licences()
     {

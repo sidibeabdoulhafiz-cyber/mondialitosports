@@ -1,6 +1,13 @@
 <div>
     <x-espace.entete titre="Mon équipe et licences" sous-titre="Vos joueurs, leurs licences et l’inscription de votre équipe." />
 
+    @if (\App\Models\Equipe::where('president_id', auth()->id())->whereHas('tournoi', fn ($t) => $t->publics())->exists())
+        <p class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <a href="{{ route('carrieres.president', auth()->id()) }}" wire:navigate class="ms-lien font-semibold">Mon bilan de président (tous les tournois)</a>
+            <a href="{{ route('carrieres') }}" wire:navigate class="ms-lien">Statistiques et carrières</a>
+        </p>
+    @endif
+
     {{-- Équipes --}}
     <section aria-labelledby="t-equipes" class="space-y-3">
         <h2 id="t-equipes" class="sr-only">Mes équipes</h2>

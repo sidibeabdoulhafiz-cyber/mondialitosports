@@ -2,18 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\NettoieImages;
+use App\Services\Carrieres;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Joueur extends Model
 {
-    use \App\Models\Concerns\NettoieImages;
+    use NettoieImages;
 
     /** Images effacées du disque quand on les remplace ou supprime l'élément. */
     protected array $colonnesImages = ['photo'];
 
     protected $fillable = [
         'equipe_id',
+        'sportif_id',
         'poste_id',
         'nom',
         'prenom',
@@ -24,6 +26,21 @@ class Joueur extends Model
         'date_naissance',
         'est_actif',
     ];
+
+    protected static function booted(): void
+    {
+        // La fiche rejoint la carrière du sportif (voir App\Services\Carrieres pour les règles anti-homonymes).
+        static::saved(function (Joueur $j) {
+            if (! $j->sportif_id || $j->wasChanged(['nom', 'prenom', 'date_naissance'])) {
+                app(Carrieres::class)->rattacherSportif($j);
+            }
+        });
+    }
+
+    public function sportif()
+    {
+        return $this->belongsTo(Sportif::class);
+    }
 
     public function scopeActifs($q)
     {
@@ -41,22 +58,21 @@ class Joueur extends Model
         'retrait_demande_at' => 'datetime',
     ];
 
-    //relation avec arbitre
+    // relation avec arbitre
     public function equipe()
     {
-        return $this->belongsTo(Equipe::class,);
+        return $this->belongsTo(Equipe::class);
     }
-    
+
     public function poste()
     {
-        return $this->belongsTo(Poste::class,);
+        return $this->belongsTo(Poste::class);
     }
 
     public function buts()
     {
-        return $this->hasMany(But::class,);
+        return $this->hasMany(But::class);
     }
-
 
     public function cartons()
     {

@@ -4,6 +4,9 @@
     @if (session('succes'))
         <p role="status" class="mb-5 rounded-2xl bg-green-50 px-5 py-4 text-sm font-semibold text-green-900 ring-1 ring-green-200">{{ session('succes') }}</p>
     @endif
+    @if (session('erreur'))
+        <p role="alert" class="mb-5 rounded-2xl bg-red-50 px-5 py-4 text-sm font-semibold text-red-900 ring-1 ring-red-200">{{ session('erreur') }}</p>
+    @endif
 
     {{-- Chiffres clés --}}
     <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -189,5 +192,35 @@
                 <x-espace.vide titre="Aucun joueur pour l’instant">Ajoutez vos joueurs : ils recevront ensuite leurs licences.</x-espace.vide>
             @endforelse
         </div>
+    </section>
+
+    {{-- Joueurs des saisons précédentes : les reprendre garde leur carrière (buts, cartons, tournois) --}}
+    @if ($modifiable && $anciens->isNotEmpty())
+        <section aria-labelledby="t-anciens" class="mt-8">
+            <h2 id="t-anciens" class="ms-titre text-2xl">Reprendre un joueur de vos équipes précédentes</h2>
+            <p class="mt-1 text-sm text-ms-gris">Ses statistiques des tournois passés restent attachées à son nom.</p>
+            <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+                @foreach ($anciens as $a)
+                    <li wire:key="anc-{{ $a->id }}" class="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-ms-ligne">
+                        <span class="min-w-0"><span class="block truncate font-semibold">{{ $a->prenom }} {{ $a->nom }}</span>
+                            <span class="text-xs text-ms-gris">{{ $a->equipe?->nom }} · {{ $a->equipe?->tournoi?->nom }}</span></span>
+                        <button type="button" wire:click="reprendre({{ $a->id }})" wire:loading.attr="disabled" class="ms-focus min-h-11 shrink-0 rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu disabled:opacity-50">Reprendre</button>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- Entraîneur --}}
+    <section aria-labelledby="t-coach" class="mt-8">
+        <h2 id="t-coach" class="ms-titre text-2xl">Entraîneur de l’équipe</h2>
+        <form wire:submit="enregistrerEntraineur" class="mt-3 flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 ring-1 ring-ms-ligne">
+            <label class="min-w-40 flex-1"><span class="text-sm font-semibold">Prénom</span>
+                <input type="text" wire:model="coachPrenom" maxlength="60" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-2.5"></label>
+            <label class="min-w-40 flex-1"><span class="text-sm font-semibold">Nom</span>
+                <input type="text" wire:model="coachNom" maxlength="60" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-2.5"></label>
+            <button type="submit" class="ms-focus min-h-11 rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">Enregistrer</button>
+            <p class="w-full text-xs text-ms-gris">Seul son nom est publié, avec le bilan des équipes qu’il a entraînées. Laissez le nom vide pour le retirer.</p>
+        </form>
     </section>
 </div>

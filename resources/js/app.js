@@ -405,3 +405,47 @@ window.addEventListener('pageshow', () => document.querySelectorAll('form[data-e
 if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 }
+
+// Nouvelles alertes affichées sur le site : à l'ouverture, au changement de page et dès que l'appareil retrouve
+// Internet. « Vu » : dernière date mémorisée sur cet appareil (et sur le compte quand on est connecté).
+const nouvellesAlertes = (urlRecentes, urlVues) => ({
+    liste: [],
+    derniere: null,
+    init() {
+        this.verifier();
+    },
+    lireVu() { try { return localStorage.getItem('ms-alertes-vues'); } catch (e) { return null; } },
+    async verifier() {
+        if (location.pathname.startsWith('/alertes')) { this.liste = []; return this.memoriser(new Date().toISOString()); }
+        try {
+            const r = await fetch(urlRecentes, { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
+            if (!r.ok) return;
+            const d = await r.json();
+            const dates = [this.lireVu(), d.vues_at].filter(Boolean).map((x) => new Date(x).getTime());
+            // 1re visite sur cet appareil : seulement les alertes des 12 dernières heures
+            const vu = dates.length ? Math.max(...dates) : Date.now() - 12 * 3600 * 1000;
+            this.liste = d.alertes.filter((a) => new Date(a.date).getTime() > vu);
+            this.derniere = d.alertes[0]?.date ?? null;
+            document.querySelectorAll('[data-ms-alertes-badge]').forEach((b) => {
+                b.textContent = this.liste.length > 9 ? '9+' : String(this.liste.length);
+                b.hidden = this.liste.length === 0;
+            });
+        } catch (e) { /* hors connexion : on réessaiera au retour d'Internet */ }
+    },
+    memoriser(date) {
+        try { localStorage.setItem('ms-alertes-vues', date); } catch (e) {}
+        document.querySelectorAll('[data-ms-alertes-badge]').forEach((b) => { b.hidden = true; });
+        if (urlVues) appeler('POST', urlVues, {}).catch(() => {});
+    },
+    fermer() {
+        this.memoriser(this.derniere ?? new Date().toISOString());
+        this.liste = [];
+    },
+});
+window.nouvellesAlertes = nouvellesAlertes;
+// Écouteurs posés une seule fois (la navigation Livewire recrée le composant à chaque page)
+const signalerAlertes = () => window.dispatchEvent(new Event('ms-verifier-alertes'));
+window.addEventListener('online', signalerAlertes);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') signalerAlertes(); });
+const enregistrerNouvellesAlertes = () => window.Alpine.data('nouvellesAlertes', nouvellesAlertes);
+window.Alpine ? enregistrerNouvellesAlertes() : document.addEventListener('alpine:init', enregistrerNouvellesAlertes);

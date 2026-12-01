@@ -1,13 +1,20 @@
 <?php
+
 namespace App\Models;
 
 use App\Enums\RoleUser;
-use Database\Factories\UserFactory;
+use App\Services\CodeVerificationService;
+use App\Support\Avatar;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
+use Filament\Models\Contracts\HasName;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -16,7 +23,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['name', 'email', 'telephone', 'photo', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'email_code'])]
-class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\Contracts\FilamentUser, \Filament\Models\Contracts\HasName, \Filament\Models\Contracts\HasAvatar
+class User extends Authenticatable implements FilamentUser, HasAvatar, HasName, MustVerifyEmail
 {
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
@@ -24,8 +31,8 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     {
         return [
             'email_verified_at' => 'datetime',
-            'password'          => 'hashed',
-            'role'              => RoleUser::class,
+            'password' => 'hashed',
+            'role' => RoleUser::class,
             'demande_president' => 'boolean',
             'email_code_expire_at' => 'datetime',
             'email_code_envoye_at' => 'datetime',
@@ -40,6 +47,12 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
         return $this->hasOne(Equipe::class, 'president_id');
     }
 
+    /** Toutes les équipes inscrites par ce président (une par tournoi). */
+    public function equipesPresidees()
+    {
+        return $this->hasMany(Equipe::class, 'president_id');
+    }
+
     // Un user peut écrire plusieurs actualités
     public function actualites(): HasMany
     {
@@ -47,7 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     }
 
     // Billets achetés (à travers les commandes)
-    public function tickets(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    public function tickets(): HasManyThrough
     {
         return $this->hasManyThrough(Ticket::class, CommandeBillet::class);
     }
@@ -78,7 +91,7 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     /** Confirmation de l'adresse : un code à 6 chiffres par e-mail (plus de lien à cliquer). */
     public function sendEmailVerificationNotification(): void
     {
-        app(\App\Services\CodeVerificationService::class)->envoyer($this);
+        app(CodeVerificationService::class)->envoyer($this);
     }
 
     /** Peut inscrire une équipe, gérer un effectif et acheter des licences : présidents validés et administrateurs. */
@@ -112,12 +125,12 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
         return Str::of($this->name)
             ->explode(' ')
             ->take(2)
-            ->map(fn($word) => Str::substr($word, 0, 1))
+            ->map(fn ($word) => Str::substr($word, 0, 1))
             ->implode('');
     }
 
     /** Back-office Filament : administrateurs uniquement. */
-    public function canAccessPanel(\Filament\Panel $panel): bool
+    public function canAccessPanel(Panel $panel): bool
     {
         return $this->estAdmin();
     }
@@ -130,7 +143,7 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
 
     public function getFilamentAvatarUrl(): ?string
     {
-        return $this->photo ? asset('storage/'.$this->photo) : \App\Support\Avatar::url($this->name);
+        return $this->photo ? asset('storage/'.$this->photo) : Avatar::url($this->name);
     }
 
     public function getFilamentName(): string

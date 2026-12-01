@@ -93,6 +93,39 @@ Le QR code de chaque licence se lit avec « Contrôle à l'entrée » : il affic
 4. Validez chaque ligne. Seules les distinctions validées d'une édition publiée apparaissent sur le site (pages
    « Historique » et « Palmarès », liens en pied de page). Une distinction modifiée doit être validée à nouveau.
 
+## 7 bis. Carrières et statistiques (joueurs, équipes, présidents, entraîneurs)
+
+Page publique « Statistiques » (menu du site) : chaque joueur garde sa carrière d'un tournoi à l'autre, même s'il change
+d'équipe ; chaque équipe garde son bilan d'une participation à l'autre ; les présidents et entraîneurs ont leur bilan.
+Seuls les noms sont publiés (jamais d'e-mail ni de téléphone), et seulement pour les tournois publics.
+
+- **Rattachement automatique, prudent** :
+  - une nouvelle inscription rejoint le club du même président portant le même nom (le président peut aussi choisir,
+    à l'inscription, « Cette équipe a déjà participé » même s'il change de nom) ;
+  - une fiche joueur rejoint une carrière existante seulement si nom et prénom sont identiques (accents et majuscules
+    ignorés) **et** la date de naissance est la même, ou si le joueur est déjà passé par le même club. Deux homonymes
+    ne sont jamais fusionnés au hasard.
+- **Reprendre un joueur** : dans l'effectif d'une nouvelle équipe, le président voit « Reprendre un joueur de vos
+  équipes précédentes » : un clic, et le joueur rejoint l'effectif avec sa carrière.
+- **Entraîneur** : le président l'indique en bas de l'effectif ; l'administration peut le choisir dans la fiche de
+  l'équipe (champ « Entraîneur »), ainsi que le « Club (historique) ».
+- **Corriger** : Compétition → Carrières des joueurs → « Fusionner un doublon » (refusé si les deux carrières ont une
+  fiche dans un même tournoi) ou « Détacher une fiche » (homonyme rattaché par erreur).
+- Les chiffres sont calculés à partir des matchs terminés, buts et cartons enregistrés : buts contre son camp, buts et
+  cartons annulés exclus ; un match gagné aux tirs au but compte comme une victoire.
+- `php artisan carrieres:rattacher` rattache ce qui ne l'est pas encore (sans créer de doublon).
+
+## 7 ter. Alertes
+
+- **Hors du site** (téléphone verrouillé, navigateur fermé) : les alertes Web Push arrivent dès que l'appareil se
+  reconnecte à Internet. Le service d'alertes les garde 3 heures pour le direct (coup d'envoi, but, carton), 2 jours
+  pour un score final et 4 semaines pour le reste (annonces, actualités, inscriptions). Le visiteur doit avoir activé
+  les alertes une fois sur cet appareil. Sur iPhone, Apple ne les permet que si le site est installé sur l'écran
+  d'accueil.
+- **Sur le site** : une cloche (menu) et un encadré « Nouvelle alerte » montrent les alertes reçues depuis la dernière
+  visite, à l'ouverture du site et dès que la connexion revient. Page « Alertes » : l'historique complet ; un compte
+  connecté y voit aussi les alertes qui lui sont adressées.
+
 ## 8. Application installable (PWA)
 
 - Sur téléphone, « Ajouter à l'écran d'accueil » installe « Mondialito Sports » avec le logo officiel.
