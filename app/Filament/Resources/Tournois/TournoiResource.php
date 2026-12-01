@@ -129,6 +129,16 @@ class TournoiResource extends Resource
                         })->color('gray')->visible(fn (Get $get) => $get('format_competition') !== 'elimination'),
                     ]),
 
+                Section::make('Historique et palmarès')->icon('heroicon-o-trophy')->collapsible()->collapsed(fn (?Tournoi $record) => $record?->statut?->value !== 'termine')
+                    ->description('À la fin du tournoi : publiez l’édition dans la page « Historique » et validez son palmarès (menu Compétition → Palmarès).')
+                    ->schema([
+                        Toggle::make('historique_publie')->label('Publier cette édition dans l’historique du site')
+                            ->helperText('Possible seulement pour un tournoi terminé. Seules les distinctions validées apparaissent.')
+                            ->disabled(fn (?Tournoi $record) => $record?->statut?->value !== 'termine'),
+                        Textarea::make('bilan')->label('Bilan de l’édition (facultatif)')->rows(3)->maxLength(1000)
+                            ->placeholder('Ex. : 24 équipes, une finale à guichets fermés, et un premier titre pour…'),
+                    ])->visible(fn (?Tournoi $record) => (bool) $record),
+
                 Section::make('Tirage au sort')->icon('heroicon-o-sparkles')
                     ->description('Étape phare du tournoi : tant qu’il n’a pas eu lieu, sa date est rappelée en haut des pages du tournoi.')
                     ->collapsible()->schema([

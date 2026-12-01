@@ -55,6 +55,8 @@ class Tournoi extends Model
         'tirage_rappel_auto',
         'format_competition',
         'regles_elimination',
+        'historique_publie',
+        'bilan',
     ];
 
     protected $casts = [
@@ -72,6 +74,7 @@ class Tournoi extends Model
         'tirage_at' => 'datetime',
         'tirage_rappel_auto' => 'boolean',
         'tirage_tableau' => 'array',
+        'historique_publie' => 'boolean',
         'tirage_rappel_envoye_at' => 'datetime',
     ];
 
@@ -312,5 +315,16 @@ class Tournoi extends Model
             $jours === 1 => 'Demain',
             default => 'Dans '.$jours.' jours',
         };
+    }
+
+    public function distinctions(): HasMany
+    {
+        return $this->hasMany(Distinction::class)->orderBy('ordre')->orderBy('id');
+    }
+
+    /** Tournois terminés dont l'administration a publié la page d'historique. */
+    public function scopeDansHistorique($q)
+    {
+        return $q->where('statut', StatutTournoi::Termine->value)->where('historique_publie', true);
     }
 }

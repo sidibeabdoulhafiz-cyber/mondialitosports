@@ -37,7 +37,9 @@ test('toutes les pages du back-office s’ouvrent sans erreur', function () {
         'matchs' => \App\Models\Fixture::class, 'paiements' => \App\Models\Paiement::class, 'billetterie' => \App\Models\OffreBillet::class,
         'votes' => \App\Models\Vote::class, 'licences' => \App\Models\Licence::class, 'actualites' => \App\Models\Actualite::class, 'notifications' => \App\Models\NotificationPush::class,
         'demandes-contact' => \App\Models\DemandeContact::class,
+        'palmares' => \App\Models\Distinction::class,
     ];
+    \App\Models\Distinction::create(['tournoi_id' => $t->id, 'type' => 'champion', 'equipe_id' => $t->equipes()->value('id')]);
     app(\App\Services\ContactService::class)->creer(['type' => 'organisation', 'nom' => 'Awa', 'email' => 'awa@exemple.com', 'telephone' => '0700000000',
         'structure' => 'Mairie', 'message' => 'Un tournoi svp.', 'details' => ['ville' => 'Toumodi', 'services' => ['Billetterie']]]);
 

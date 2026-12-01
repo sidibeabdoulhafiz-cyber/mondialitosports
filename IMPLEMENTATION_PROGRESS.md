@@ -755,3 +755,15 @@ Tests : **107/107**.
 - docs/GUIDE_PAIEMENTS_FRAIS.md : règle, contrôles, tests sandbox puis 100 F réels, retour arrière.
 - Tests : Lot66PrixToutComprisTest (+ Lot53SasPayTest). Aucune migration.
 - À faire par l'organisation avant d'encaisser : test complet en sk_test, puis achat réel de 100 F.
+
+## Lot 67 — Historique et palmarès (mission §14, §15)
+
+- Tournoi : « Publier cette édition dans l'historique » (tournoi terminé seulement) et bilan de l'édition.
+- Pages publiques /historique (éditions publiées : champion, meilleur buteur, équipes, matchs, buts, moyenne, bilan,
+  lien vers les résultats) et /palmares (distinctions par édition, recherche équipe / joueur / tournoi, équipes les
+  plus titrées). Liens dans le pied de page et le plan du site.
+- Distinctions (table distinctions) : proposées depuis les résultats réels (champion, finaliste, 3e, meilleur(s)
+  buteur(s) à égalité), ajoutées à la main (meilleur joueur, gardien, fair-play, intitulé libre), validées par
+  l'administration ; toute modification repasse « à valider ». Seules les validées d'une édition publiée sont visibles.
+- Administration → Compétition → Palmarès. Le rôle « promoteur » n'est pas créé (décision : futur SaaS).
+- Migration 2026_12_01_140000 : ajouts seulement. Tests : Lot67HistoriquePalmaresTest.

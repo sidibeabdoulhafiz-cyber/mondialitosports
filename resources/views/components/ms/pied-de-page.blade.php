@@ -43,6 +43,8 @@
                 <li><a href="{{ route('actualites') }}" wire:navigate class="{{ $lien }}">Actualités</a></li>
                 <li><a href="{{ route('billetterie') }}" wire:navigate class="{{ $lien }}">Billetterie</a></li>
                 <li><a href="{{ route('votes') }}" wire:navigate class="{{ $lien }}">Votes et distinctions</a></li>
+                <li><a href="{{ route('historique') }}" wire:navigate class="{{ $lien }}">Historique</a></li>
+                <li><a href="{{ route('palmares') }}" wire:navigate class="{{ $lien }}">Palmarès</a></li>
                 <li><a href="{{ route('apropos') }}" wire:navigate class="{{ $lien }} font-semibold text-white/90">À propos de Mondialito</a></li>
             </ul>
         </nav>

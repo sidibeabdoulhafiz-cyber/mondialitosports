@@ -20,6 +20,8 @@ class SeoController extends Controller
             ['loc' => route('actualites'), 'priority' => '0.8', 'changefreq' => 'daily'],
             ['loc' => route('apropos'), 'priority' => '0.5', 'changefreq' => 'monthly'],
             ['loc' => route('contact'), 'priority' => '0.5', 'changefreq' => 'monthly'],
+            ['loc' => route('historique'), 'priority' => '0.5', 'changefreq' => 'monthly'],
+            ['loc' => route('palmares'), 'priority' => '0.5', 'changefreq' => 'monthly'],
             ['loc' => route('legal.confidentialite'), 'priority' => '0.2', 'changefreq' => 'yearly'],
             ['loc' => route('legal.conditions'), 'priority' => '0.2', 'changefreq' => 'yearly'],
             ['loc' => route('legal.cookies'), 'priority' => '0.2', 'changefreq' => 'yearly'],

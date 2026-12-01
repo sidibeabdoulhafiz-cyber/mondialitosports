@@ -26,6 +26,8 @@ Route::get('/storage/{chemin}', \App\Http\Controllers\FichierPublicController::c
 Route::get('/visuels/match/{fixture}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'match'])->whereNumber('fixture')->whereIn('format', ['lien', 'affiche'])->name('visuels.match');
 Route::get('/visuels/actualite/{actualite}/{format}.jpg', [\App\Http\Controllers\VisuelController::class, 'actualite'])->whereNumber('actualite')->whereIn('format', ['lien', 'affiche'])->name('visuels.actualite');
 Route::get('/a-propos', Apropos::class)->name('apropos');
+Route::get('/historique', \App\Livewire\Public\Historique::class)->name('historique');
+Route::get('/palmares', \App\Livewire\Public\Palmares::class)->name('palmares');
 Route::get('/guide', \App\Livewire\Public\GuideUtilisation::class)->name('guide');
 Route::get('/guide/mondialito-guide-utilisation.pdf', function () {
     $pdf = app(\App\Services\GuidePdf::class)->pdf();
