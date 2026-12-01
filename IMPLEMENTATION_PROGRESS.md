@@ -743,3 +743,15 @@ Tests : **107/107**.
 - docs/GUIDE_EMAILS_ET_CONTACT.md : fonctionnement, Brevo n'est pas une boîte de réception, vérification,
   authentification du domaine. Aucun secret.
 - Migration 2026_12_01_130000 : ajouts seulement. Tests : Lot64ContactTest (+ PagesPubliquesTest, BackOfficeCompletTest).
+
+## Lot 66 — Prix tout compris (mission §13)
+
+- Décision métier validée : prix affiché = total payé par le client, aucune ligne de frais.
+- App\Support\PrixPaiement : règle unique (montant en chaîne décimale identique au prix, mode de frais DEDUCTED,
+  contrôle de l'écart débité). SasPay::creer l'utilise ; SASPAY_FRAIS n'est plus lu (ADD_ON n'est plus possible).
+- Après confirmation : alerte critique dans le journal si le montant débité diffère du prix affiché ; aucun
+  montant modifié.
+- Page de paiement : « Prix tout compris : vous payez exactement …, sans frais ajoutés ».
+- docs/GUIDE_PAIEMENTS_FRAIS.md : règle, contrôles, tests sandbox puis 100 F réels, retour arrière.
+- Tests : Lot66PrixToutComprisTest (+ Lot53SasPayTest). Aucune migration.
+- À faire par l'organisation avant d'encaisser : test complet en sk_test, puis achat réel de 100 F.

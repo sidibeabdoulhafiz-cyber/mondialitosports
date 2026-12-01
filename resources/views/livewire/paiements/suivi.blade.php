@@ -58,6 +58,7 @@
                     <span wire:loading.remove wire:target="payerEnLigne">Payer {{ $p->montantFormate() }}</span>
                     <span wire:loading wire:target="payerEnLigne">Ouverture de la page de paiement…</span>
                 </button>
+                <p class="mt-2 text-center text-xs text-ms-gris">Prix tout compris : vous payez exactement {{ $p->montantFormate() }}, sans frais ajoutés.</p>
                 @error('enligne')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
                 @if ($p->saspay_session_id)
                     <p class="mt-3 rounded-xl bg-ms-ciel p-3 text-sm">Vous avez déjà ouvert la page de paiement. Si vous avez payé, la confirmation arrive ici toute seule dans quelques instants.</p>

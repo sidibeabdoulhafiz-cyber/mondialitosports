@@ -67,7 +67,7 @@ class SasPay
         }
         $u = $p->user;
         $corps = array_filter([
-            'amount' => number_format((int) $p->montant_attendu, 2, '.', ''),
+            'amount' => \App\Support\PrixPaiement::montantClient((int) $p->montant_attendu),   // = prix affiché
             'currency' => 'XOF',
             'country' => config('mondialito.saspay.pays'),
             'description' => Str::limit($p->libelle().' · '.$p->reference, 120, ''),
@@ -76,7 +76,7 @@ class SasPay
             'customer_phone' => $u?->telephone ?? null,
             'return_url' => route('paiements.retour', $p),
             'metadata' => ['reference' => $p->reference, 'paiement_id' => $p->id],
-            'fee_charge_mode' => config('mondialito.saspay.frais') ?: null,
+            'fee_charge_mode' => \App\Support\PrixPaiement::MODE_FRAIS,   // frais jamais ajoutés au client
         ], fn ($v) => $v !== null && $v !== '');
 
         $r = $this->http()->post('/checkout-sessions/', $corps);
@@ -161,6 +161,12 @@ class SasPay
                 'lecture_auto' => ['saspay' => array_intersect_key($infos, array_flip(['id', 'reference', 'status', 'network', 'currency', 'requested_amount', 'debited_amount', 'charged', 'net_amount', 'client_fee', 'fee', 'fee_charge_mode']))],
             ])->save();
             $p->payable?->apresPaiementValide($p);
+
+            // Contrôle de transparence : le client doit avoir payé exactement le prix affiché
+            $ecart = \App\Support\PrixPaiement::ecartDebite((int) $p->montant_attendu, $infos);
+            if ($ecart !== null && $ecart !== 0) {
+                Log::critical('SasPay : le client n’a pas été débité du prix affiché', ['reference' => $p->reference, 'ecart' => $ecart]);
+            }
 
             return $p;
         });

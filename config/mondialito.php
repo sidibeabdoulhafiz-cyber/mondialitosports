@@ -20,8 +20,8 @@ return [
         'cle' => env('SASPAY_SECRET_KEY', env('SASPAY_API_KEY')),
         'secret_webhook' => env('SASPAY_WEBHOOK_SECRET'),
         'pays' => env('SASPAY_PAYS', 'CI'),
-        // ADD_ON : frais ajoutés au prix payé par le client ; DEDUCTED : frais déduits de ce que vous recevez ; vide : réglage du compte
-        'frais' => env('SASPAY_FRAIS'),
+        // Frais : toujours déduits de ce que reçoit Mondialito (App\Support\PrixPaiement::MODE_FRAIS = DEDUCTED).
+        // Le prix affiché est le total payé par le client ; SASPAY_FRAIS n'est plus utilisé.
     ],
 
     // Lien marchand Wave Business (https://pay.wave.com/m/…). Le montant exact est ajouté automatiquement.
