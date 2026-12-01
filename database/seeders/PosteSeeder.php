@@ -23,7 +23,7 @@ class PosteSeeder extends Seeder
         ];
 
         foreach ($postes as $poste) {
-            Poste::create(['nom' => $poste]);
+            Poste::firstOrCreate(['nom' => $poste]);   // relancer le remplissage ne crée pas de doublon
         }
     }
 }

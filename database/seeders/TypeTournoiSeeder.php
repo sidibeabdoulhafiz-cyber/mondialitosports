@@ -17,7 +17,7 @@ class TypeTournoiSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
-            TypeTournoi::create($type);
+            TypeTournoi::firstOrCreate(['nom' => $type['nom']], $type);   // relancer le remplissage ne crée pas de doublon
         }
     }
 }

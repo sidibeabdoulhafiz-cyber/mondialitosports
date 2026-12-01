@@ -667,3 +667,12 @@ Tests : **107/107**.
   l'inscription d'équipe, avec nouvelle vérification sous verrou.
 - Tests : Lot60DroitsTest (matrice rôle × page, politiques, verrou), Lot48TirageTest (visibilité du rappel).
 - Aucune migration. Déploiement : `php deploy/mettre-a-jour.php`.
+
+## Lot 60 bis — Doublons de « Discipline / format » et des postes
+
+- Cause : `db:seed` relancé à chaque installation, les listes de référence utilisaient `create()` (3 × « Basketball »).
+- Migration 2026_12_01_100000 : fusion des doublons (la première ligne de chaque nom est gardée, tournois et joueurs
+  rattachés à elle), puis index unique sur `type_tournois.nom` et `postes.nom`. Testée sur MariaDB avec les doublons
+  de la production.
+- Seeders `TypeTournoiSeeder` et `PosteSeeder` en `firstOrCreate` : relancer le remplissage ne recrée rien.
+- Tests : Lot60DoublonsTest.
