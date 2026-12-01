@@ -10,6 +10,20 @@ echo "=== Diagnostic Mondialito Sports ===\n";
 $ligne('PHP', PHP_VERSION.' ('.php_bin().')');
 $ligne('Dossier personnel', maison());
 $ligne('Projet', racine());
+// Version du code en place : la dernière mise à jour est-elle bien arrivée ?
+$version = trim((string) shell_exec('git -C '.escapeshellarg(racine()).' log -1 --format="%h %ci %s" 2>&1'));
+$ligne('Version du site', $version !== '' ? mb_substr($version, 0, 110) : 'inconnue');
+
+// Icône de l'onglet (favicon) : celle du projet et celle réellement servie dans le dossier web
+$favProjet = racine().'/public/favicon.ico';
+$ligne('Favicon du projet', is_file($favProjet) ? filesize($favProjet).' octets, '.substr(md5_file($favProjet), 0, 8) : 'ABSENT');
+foreach (array('htdocs', 'public_html', 'www') as $nom) {
+    $f = maison().'/'.$nom.'/favicon.ico';
+    if (is_file($f)) {
+        $meme = is_file($favProjet) && md5_file($f) === md5_file($favProjet);
+        $ligne("  servi par $nom", filesize($f).' octets, '.substr(md5_file($f), 0, 8).($meme ? ' (identique : OK)' : '  (DIFFÉRENT : ancienne icône)'));
+    }
+}
 
 // Dossiers web possibles et ce qu'ils contiennent
 foreach (array('htdocs', 'public_html', 'www') as $nom) {
