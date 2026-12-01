@@ -27,7 +27,7 @@
 --}}
 <div class="contents">
 <header class="sticky top-0 z-30 bg-ms-navy/95 text-white shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur supports-[backdrop-filter]:bg-ms-navy/85">
-    <div class="mx-auto flex max-w-7xl items-center gap-2 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-2 pb-2 2xl:max-w-[1500px] pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
         <a href="{{ route('accueil') }}" wire:navigate
             class="ms-focus group inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-1 text-sm font-bold text-ms-navy shadow-sm transition hover:bg-ms-jaune xl:pr-4"
             aria-label="Retour au site officiel Mondialito Sports">
@@ -44,46 +44,43 @@
         @endif
         @if ($onglets)
             @php
-                // Ordinateur : les rubriques principales toujours visibles, les autres dans « Plus » (jamais d'onglet caché).
+                // Ordinateur : tous les onglets s'affichent quand la place le permet ; sinon les moins importants passent,
+                // un par un, dans « Plus » (calculé en direct selon la largeur de l'écran, voir ongletsAdaptatifs).
                 $principales = ['Accueil', 'Matchs', 'Classements', 'Phase finale', 'Équipes'];
                 $estChaud = fn ($l) => ($l === 'Billetterie' && $billetsEnVente) || ($l === 'Votes' && $voteOuvert);
-                $larges = ['Phase finale', 'Équipes'];   // passent dans « Plus » sur les écrans moyens
-                $haut = collect($onglets)->filter(fn ($o) => in_array($o[0], $principales, true) || $estChaud($o[0]));
-                $menu = collect($onglets)->reject(fn ($o) => $haut->contains($o));
-                $menuActif = $menu->contains(fn ($o) => request()->routeIs($o[2]));
+                $rang = fn ($l) => $l === 'Accueil' || $estChaud($l) ? 0 : (in_array($l, $principales, true) ? 10 + array_search($l, $principales, true) : 20);
             @endphp
-            <nav class="relative hidden min-w-0 flex-1 items-center gap-1 md:flex" aria-label="Rubriques du tournoi">
-                @foreach ($haut as [$libelle, $url, $nomRoute])
+            <nav x-data="ongletsAdaptatifs" x-bind:class="pret ? '' : 'overflow-hidden'" class="relative hidden min-w-0 flex-1 items-center gap-1 md:flex" aria-label="Rubriques du tournoi">
+                @foreach ($onglets as $k => [$libelle, $url, $nomRoute])
                     @php $actif = request()->routeIs($nomRoute); @endphp
-                    <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif
-                        class="ms-focus {{ in_array($libelle, $larges, true) ? 'hidden lg:inline-flex' : 'inline-flex' }} min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors {{ $actif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                        <x-ms.icone-onglet :nom="$libelle" :epais="$actif" :class="\Illuminate\Support\Arr::toCssClasses(['mr-1.5 size-4 shrink-0', 'hidden xl:block' => true, 'text-ms-jaune' => ! $actif && $estChaud($libelle)])" />
+                    <a href="{{ $url }}" wire:navigate @if ($actif) aria-current="page" @endif data-onglet="{{ $k }}" data-rang="{{ $actif ? 0 : $rang($libelle) * 100 + $k }}"
+                        class="ms-focus inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors {{ $actif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                        <x-ms.icone-onglet :nom="$libelle" :epais="$actif" :class="\Illuminate\Support\Arr::toCssClasses(['mr-1.5 size-4 shrink-0', 'text-ms-jaune' => ! $actif && $estChaud($libelle)])" />
                         {{ $libelle }}
                         @if ($estChaud($libelle))
                             <x-ms.point-clignotant class="ml-1.5" /><span class="sr-only">{{ $libelle === 'Votes' ? '(vote ouvert)' : '(en vente)' }}</span>
                         @endif
                     </a>
                 @endforeach
-                @if ($menu->isNotEmpty() || $haut->contains(fn ($o) => in_array($o[0], $larges, true)))
-                    <div class="relative shrink-0 {{ $menu->isEmpty() ? 'lg:hidden' : '' }}" x-data="{ ouvert: false }" x-on:keydown.escape.window="ouvert = false" x-on:click.outside="ouvert = false">
-                        <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
-                            class="ms-focus inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors {{ $menuActif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
-                            Plus
-                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                        </button>
-                        <div x-show="ouvert" x-cloak x-transition.opacity role="menu"
-                            class="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl bg-white p-1.5 text-sm text-ms-navy shadow-xl ring-1 ring-ms-ligne">
-                            @foreach ($haut->filter(fn ($o) => in_array($o[0], $larges, true))->concat($menu) as [$libelle, $url, $nomRoute])
-                                @php $actif = request()->routeIs($nomRoute); @endphp
-                                <a href="{{ $url }}" wire:navigate role="menuitem" @if ($actif) aria-current="page" @endif
-                                    class="ms-focus {{ in_array($libelle, $larges, true) && $haut->contains(fn ($o) => $o[0] === $libelle) ? 'flex lg:hidden' : 'flex' }} min-h-11 items-center gap-3 rounded-xl px-3 font-semibold {{ $actif ? 'bg-ms-navy text-white' : 'hover:bg-ms-fond' }}">
-                                    <x-ms.icone-onglet :nom="$libelle" class="size-5 shrink-0 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
-                                    {{ $libelle }}
-                                </a>
-                            @endforeach
-                        </div>
+                <div x-ref="plus" x-show="caches.length" x-cloak class="relative shrink-0" x-on:keydown.escape.window="ouvert = false" x-on:click.outside="ouvert = false">
+                    <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
+                        class="ms-focus inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors"
+                        x-bind:class="cacheActif ? 'bg-white text-ms-navy' : 'text-white/75 hover:bg-white/10 hover:text-white'">
+                        Plus
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div x-show="ouvert" x-cloak x-transition.opacity role="menu"
+                        class="absolute right-0 top-full z-40 mt-2 w-64 rounded-2xl bg-white p-1.5 text-sm text-ms-navy shadow-xl ring-1 ring-ms-ligne">
+                        @foreach ($onglets as $k => [$libelle, $url, $nomRoute])
+                            @php $actif = request()->routeIs($nomRoute); @endphp
+                            <a href="{{ $url }}" wire:navigate role="menuitem" x-show="caches.includes('{{ $k }}')"
+                                class="ms-focus flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold {{ $actif ? 'bg-ms-navy text-white' : 'hover:bg-ms-fond' }}">
+                                <x-ms.icone-onglet :nom="$libelle" class="size-5 shrink-0 {{ $actif ? 'text-ms-jaune' : 'text-ms-bleu' }}" />
+                                {{ $libelle }}
+                            </a>
+                        @endforeach
                     </div>
-                @endif
+                </div>
             </nav>
         @else
             <span class="hidden flex-1 md:block"></span>

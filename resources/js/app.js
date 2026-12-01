@@ -484,3 +484,48 @@ const installerApp = () => ({
 window.installerApp = installerApp;
 const enregistrerInstaller = () => window.Alpine.data('installerApp', installerApp);
 window.Alpine ? enregistrerInstaller() : document.addEventListener('alpine:init', enregistrerInstaller);
+
+// Onglets du tournoi (ordinateur) : tout s'affiche si la place le permet ; sinon les onglets les moins importants
+// (data-rang le plus élevé) passent dans « Plus », un par un. Recalculé à chaque changement de largeur.
+const ongletsAdaptatifs = () => ({
+    caches: [],
+    cacheActif: false,
+    ouvert: false,
+    pret: false,
+    init() {
+        this.$nextTick(() => this.calculer());
+        this.observateur = new ResizeObserver(() => this.calculer());
+        this.observateur.observe(this.$el);
+        document.fonts?.ready.then(() => this.calculer());
+    },
+    destroy() { this.observateur?.disconnect(); },
+    calculer() {
+        const nav = this.$el;
+        const onglets = [...nav.querySelectorAll('[data-onglet]')];
+        onglets.forEach((o) => { o.style.display = ''; });
+        const plus = this.$refs.plus;
+        const ecart = 4;
+        const largeur = (o) => o.getBoundingClientRect().width + ecart;
+        const tailles = new Map(onglets.map((o) => [o, largeur(o)]));
+        const dispo = nav.clientWidth;
+        let total = [...tailles.values()].reduce((a, b) => a + b, 0);
+        const caches = [];
+        if (total > dispo) {
+            const largeurPlus = 90;
+            const ordre = [...onglets].sort((a, b) => Number(b.dataset.rang) - Number(a.dataset.rang));
+            for (const o of ordre) {
+                if (total + largeurPlus <= dispo || Number(o.dataset.rang) === 0) break;
+                total -= tailles.get(o);
+                o.style.display = 'none';
+                caches.push(o.dataset.onglet);
+            }
+        }
+        this.caches = caches;
+        this.cacheActif = onglets.some((o) => o.style.display === 'none' && o.getAttribute('aria-current') === 'page');
+        this.pret = true;
+        if (plus && !caches.length) this.ouvert = false;
+    },
+});
+window.ongletsAdaptatifs = ongletsAdaptatifs;
+const enregistrerOnglets = () => window.Alpine.data('ongletsAdaptatifs', ongletsAdaptatifs);
+window.Alpine ? enregistrerOnglets() : document.addEventListener('alpine:init', enregistrerOnglets);
