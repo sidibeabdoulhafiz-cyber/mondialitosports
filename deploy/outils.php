@@ -282,14 +282,14 @@ function ecarter_index_html() {
 }
 
 /** Écrit (ou remplace) une ligne CLE=valeur dans le .env. */
-function ecrire_env($cle, $valeur) {
+function ecrire_env($cle, $valeur, $commentaire = "Photos rangées dans public/storage (l'hébergeur ne suit pas les liens)") {
     $f = racine().'/.env';
     $contenu = (string) file_get_contents($f);
     $ligne = $cle.'='.$valeur;
     if (preg_match('/^'.preg_quote($cle, '/').'=.*$/m', $contenu)) {
         $contenu = preg_replace('/^'.preg_quote($cle, '/').'=.*$/m', $ligne, $contenu);
     } else {
-        $contenu = rtrim($contenu)."\n\n# Photos rangées dans public/storage (l'hébergeur ne suit pas les liens)\n".$ligne."\n";
+        $contenu = rtrim($contenu)."\n\n# ".$commentaire."\n".$ligne."\n";
     }
     file_put_contents($f, $contenu);
 }

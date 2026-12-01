@@ -88,6 +88,18 @@ foreach (array('http://mondialitosports.com/', 'https://mondialitosports.com/') 
     $statut = isset($http_response_header[0]) ? $http_response_header[0] : 'pas de réponse';
     $titre = preg_match('/<title>(.*?)<\/title>/is', (string) $page, $m) ? trim($m[1]) : '';
     $ligne("Réponse $url", $statut.($titre ? " · titre : $titre" : ''));
+    if (strpos($url, 'https') === 0) {
+        $ligne('  icône dans la page', strpos((string) $page, 'favicon.svg?v=3') !== false ? 'nouvelle (favicon.svg?v=3)' : 'ANCIENNE ou absente');
+    }
+}
+
+// L'icône telle que les visiteurs la reçoivent, comparée au fichier du projet
+foreach (array('favicon.ico', 'favicon-32.png', 'favicon.svg') as $f) {
+    $ctx = stream_context_create(array('http' => array('timeout' => 15, 'ignore_errors' => true), 'ssl' => array('verify_peer' => false, 'verify_peer_name' => false)));
+    $recu = @file_get_contents('https://mondialitosports.com/'.$f.'?diagnostic='.time(), false, $ctx);
+    $local = racine().'/public/'.$f;
+    $ok = $recu !== false && is_file($local) && md5($recu) === md5_file($local);
+    $ligne("Icône /$f", ($http_response_header[0] ?? 'pas de réponse').' · '.($ok ? 'identique au projet : OK' : 'DIFFÉRENTE du projet'));
 }
 
 // Images vues de l'extérieur : un fichier du site et une photo envoyée
@@ -118,8 +130,8 @@ $logs = glob(racine().'/storage/logs/laravel*.log') ?: array();
 rsort($logs);
 if ($logs) {
     $contenu = file_get_contents($logs[0]);
-    if (preg_match_all('/^\[[^\]]+\] \w+\.(ERROR|CRITICAL): ([^\n]{0,300})/m', $contenu, $m)) {
-        $ligne('Dernière erreur', end($m[2]));
+    if (preg_match_all('/^\[([^\]]+)\] \w+\.(ERROR|CRITICAL): ([^\n]{0,300})/m', $contenu, $m)) {
+        $ligne('Dernière erreur', end($m[1]).' · '.end($m[3]));
     }
 }
 echo "=== Fin ===\n";

@@ -35,6 +35,14 @@ if (in_array('--fichiers-dans-public', array_slice($_SERVER['argv'], 1), true)) 
     fichiers_dans_public();
 }
 
+// Cache en fichiers plutôt qu'en base : évite les blocages (« Deadlock ») de la table cache sous MySQL
+if (in_array('--cache-fichiers', array_slice($_SERVER['argv'], 1), true)) {
+    etape('Cache');
+    ecrire_env('CACHE_STORE', 'file', 'Cache en fichiers (évite les blocages de la table cache)');
+    @mkdir(racine().'/storage/framework/cache/data', 0775, true);
+    ok('Cache en fichiers.');
+}
+
 etape('Optimisation');
 artisan('optimize:clear');
 artisan('optimize');
