@@ -21,6 +21,19 @@ foreach (array('htdocs', 'public_html', 'www') as $nom) {
     $ligne("Dossier web $nom", $d.$cible);
     $fichiers = @scandir($d) ?: array();
     $ligne('  contenu', implode(' ', array_slice(array_diff($fichiers, array('.', '..')), 0, 25)));
+    // Un niveau plus bas : sous-dossiers et liens (avec leur cible)
+    foreach (array_diff($fichiers, array('.', '..')) as $f) {
+        $p = $d.'/'.$f;
+        if (is_link($p)) {
+            $ligne("  lien $f", '-> '.readlink($p).(file_exists($p) ? '' : '  (CASSÉ)'));
+        } elseif (is_dir($p)) {
+            $sous = array_slice(array_diff(@scandir($p) ?: array(), array('.', '..')), 0, 15);
+            $ligne("  dossier $f", implode(' ', $sous));
+            if (is_link($p.'/storage')) {
+                $ligne("    $f/storage", '-> '.readlink($p.'/storage').(file_exists($p.'/storage') ? '' : '  (CASSÉ)'));
+            }
+        }
+    }
     foreach (array('index.html', 'index.htm', 'index.php', '.htaccess') as $f) {
         if (is_file($d.'/'.$f)) {
             $ligne("  $f", filesize($d.'/'.$f).' octets'.($f === 'index.php' && strpos(file_get_contents($d.'/'.$f), 'handleRequest') !== false ? ' (site Mondialito)' : ''));
@@ -60,6 +73,28 @@ foreach (array('http://mondialitosports.com/', 'https://mondialitosports.com/') 
     $statut = isset($http_response_header[0]) ? $http_response_header[0] : 'pas de réponse';
     $titre = preg_match('/<title>(.*?)<\/title>/is', (string) $page, $m) ? trim($m[1]) : '';
     $ligne("Réponse $url", $statut.($titre ? " · titre : $titre" : ''));
+}
+
+// Images vues de l'extérieur : un fichier du site et une photo envoyée
+$photo = null;
+foreach (array('actualites', 'tournois', 'equipes', 'annonces', 'matchs', 'logos') as $dossier) {
+    $liste = glob(racine().'/storage/app/public/'.$dossier.'/*.{jpg,jpeg,png,webp}', GLOB_BRACE) ?: array();
+    if ($liste) {
+        $photo = '/storage/'.$dossier.'/'.basename($liste[0]);
+        break;
+    }
+}
+$ligne('Photos envoyées (fichiers)', count(glob(racine().'/storage/app/public/*/*') ?: array()));
+foreach (array_filter(array('/images/logo-blanc.png', $photo)) as $chemin) {
+    $ctx = stream_context_create(array('http' => array('timeout' => 15, 'ignore_errors' => true, 'method' => 'GET'), 'ssl' => array('verify_peer' => false, 'verify_peer_name' => false)));
+    $donnees = @file_get_contents('https://mondialitosports.com'.$chemin, false, $ctx);
+    $type = '';
+    foreach ($http_response_header ?? array() as $h) {
+        if (stripos($h, 'Content-Type:') === 0) {
+            $type = trim(substr($h, 13));
+        }
+    }
+    $ligne("Image $chemin", ($http_response_header[0] ?? 'pas de réponse').' · '.$type.' · '.strlen((string) $donnees).' octets');
 }
 
 // Dernière erreur du site
