@@ -50,6 +50,12 @@
                     {{ $libelle }}
                 </a>
             @endforeach
+            @if ($u?->estGestionnaire() || $u?->estAdmin())
+                <a href="{{ route('gestion.matchs') }}" wire:navigate class="ms-focus mt-3 flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold {{ request()->routeIs('gestion.*') ? 'bg-ms-navy text-white' : 'text-ms-navy/80 hover:bg-[#F3F5FC]' }}">
+                    <svg class="size-5 shrink-0 {{ request()->routeIs('gestion.*') ? 'text-ms-jaune' : 'text-ms-gris' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6M9 4a2 2 0 0 0-2 2v0H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1a2 2 0 0 0-2-2M9 12h6M9 16h4"/></svg>
+                    Mes matchs à gérer
+                </a>
+            @endif
             @if ($u?->peutControler())
                 <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus mt-3 flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold {{ request()->routeIs('billets.controle*') ? 'bg-ms-navy text-white' : 'text-ms-navy/80 hover:bg-[#F3F5FC]' }}">
                     <svg class="size-5 shrink-0 text-ms-gris" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>
@@ -92,6 +98,11 @@
                 <span class="truncate text-sm font-bold">{{ \Illuminate\Support\Str::of($u?->name)->before(' ') }}</span>
             </a>
             <div class="flex items-center gap-1.5">
+                @if ($u?->estGestionnaire())
+                    <a href="{{ route('gestion.matchs') }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-ms-ligne" aria-label="Mes matchs à gérer">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4h6M9 4a2 2 0 0 0-2 2H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1a2 2 0 0 0-2-2M9 12h6M9 16h4"/></svg>
+                    </a>
+                @endif
                 @if ($u?->peutControler())
                     <a href="{{ route('billets.controle.index') }}" wire:navigate class="ms-focus grid size-10 place-items-center rounded-full ring-1 ring-ms-ligne" aria-label="Contrôle à l’entrée">
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>

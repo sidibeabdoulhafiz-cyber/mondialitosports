@@ -14,10 +14,19 @@ class Carton extends Model
         'equipe_id',
         'type',
         'minute',
+        'uuid',
+        'auteur_id',
         'raison',
     ];
 
+    /** Les événements annulés (corrections motivées) restent en base pour la traçabilité mais ne comptent plus nulle part. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('valide', fn ($q) => $q->whereNull($q->getModel()->getTable().'.annule_at'));
+    }
+
     protected $casts = [
+        'annule_at' => 'datetime',
         'type' => TypeCarton::class,
     ];
 

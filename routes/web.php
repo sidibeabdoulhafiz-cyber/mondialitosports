@@ -159,6 +159,10 @@ Route::middleware(['auth', \App\Http\Middleware\AdresseConfirmee::class])->group
     })->name('paiements.retour');
     Route::get('/mes-billets/{ticket}', \App\Livewire\Compte\Billet::class)->name('billets.show');
 
+    // Gestionnaires de match : feuilles des matchs qui leur sont confiés (mission §7)
+    Route::get('/gestion-matchs', \App\Livewire\Gestion\MesMatchs::class)->name('gestion.matchs');
+    Route::get('/gestion-matchs/{fixture}', \App\Livewire\Gestion\Console::class)->whereNumber('fixture')->name('gestion.match');
+
     // Contrôle à l'entrée (administrateurs et comptes « contrôleur ») : le QR code du billet ouvre cette page
     Route::get('/controle', \App\Livewire\Billets\Controle::class)->name('billets.controle.index');
     Route::get('/controle/{code}', \App\Livewire\Billets\Controle::class)->where('code', '[A-Za-z0-9]{40}')->name('billets.controle');

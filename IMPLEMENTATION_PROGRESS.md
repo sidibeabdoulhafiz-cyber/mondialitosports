@@ -676,3 +676,23 @@ Tests : **107/107**.
   de la production.
 - Seeders `TypeTournoiSeeder` et `PosteSeeder` en `firstOrCreate` : relancer le remplissage ne recrée rien.
 - Tests : Lot60DoublonsTest.
+
+## Lot 61 — Gestionnaire de match (mission §7)
+
+- Nouveau rôle « Gestionnaire de match » (users.role = gestionnaire). L'administration l'attribue dans
+  Utilisateurs → Changer le rôle, puis choisit le gestionnaire de chaque match dans sa fiche (champ « Gestionnaire de match »).
+- Espace du gestionnaire : « Mes matchs à gérer » (/gestion-matchs) puis la feuille au bord du terrain
+  (/gestion-matchs/{match}) : coup d'envoi, buts, cartons, remplacements, incidents, fin du match (tirs au but si besoin),
+  rapport, annulation motivée. Aucun accès à /admin.
+- FeuilleMatchService devient la seule porte d'entrée (admin et gestionnaire) :
+  - droits : FixturePolicy `gerer` (admin ou gestionnaire attitré) ;
+  - un seul opérateur : « la main » (10 min, prolongée à chaque saisie), rendue ou reprise par l'administration (transfert journalisé) ;
+  - pas de doublon : identifiant unique par saisie (jeton serveur verrouillé côté Livewire, champ caché côté admin),
+    transaction + verrou de ligne sur le match ; deux vrais buts gardent deux identifiants ;
+  - traçabilité : table evenements_match (auteur, heure, type, joueur, minute, motif) ; un but / carton n'est plus
+    effacé mais annulé (annule_at, annule_par, motif) et ne compte plus (portée globale) ;
+  - validation officielle par l'administration (match terminé) : la feuille est ensuite verrouillée, toute correction
+    exige un compte administrateur et un motif ; rouvrir le match annule la validation.
+- Correctif : le modèle FeuilleMatch pointait vers une table inexistante (feuille_matches) ; il utilise feuille_matchs.
+- Migration 2026_12_01_110000 : ajouts seulement (colonnes sur fixtures, buts, cartons, feuille_matchs ; table evenements_match).
+- Tests : Lot61GestionnaireMatchTest (accès, doublons, double appui, verrou, corrections, validation, remplacements, incidents).

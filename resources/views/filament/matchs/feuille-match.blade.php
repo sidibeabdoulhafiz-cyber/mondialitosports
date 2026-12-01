@@ -29,6 +29,21 @@
         @endif
     </section>
 
+    @if ($validee)
+        <div class="rounded-xl bg-success-50 px-4 py-3 text-sm text-success-800 ring-1 ring-success-600/20 dark:bg-success-400/10 dark:text-success-300">
+            Feuille validée le {{ $validee->validated_at->translatedFormat('j F Y à H\hi') }}@if ($validee->valide_par) par {{ \App\Models\User::find($validee->valide_par)?->name }}@endif.
+            Toute correction demande un motif et reste tracée dans le journal.
+        </div>
+    @elseif ($operateur)
+        <div class="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700 ring-1 ring-gray-950/5 dark:bg-white/5 dark:text-gray-300">
+            @if ($operateur->id === auth()->id())
+                Vous avez la main sur la feuille jusqu’à {{ $m->operateur_jusqua->format('H\hi') }} (prolongée à chaque saisie).
+            @else
+                <strong>{{ $operateur->name }}</strong> tient la feuille jusqu’à {{ $m->operateur_jusqua->format('H\hi') }} : vos saisies seront refusées tant que vous n’avez pas repris la main.
+            @endif
+        </div>
+    @endif
+
     @if (empty($cotes))
         <x-filament::section>
             <p class="text-sm text-gray-500">Les deux équipes de ce match ne sont pas encore connues. Choisissez-les avec « Modifier ».</p>
@@ -83,4 +98,27 @@
         @endforeach
     </div>
 
+    <x-filament::section heading="Journal du match" description="Chaque saisie, son auteur et son heure. Rien n’est effacé : une correction apparaît avec son motif." collapsible>
+        @if ($journal->isEmpty())
+            <p class="text-sm text-gray-500">Aucune saisie pour l’instant.</p>
+        @else
+            <ul class="divide-y divide-gray-100 text-sm dark:divide-white/5">
+                @foreach ($journal as $e)
+                    <li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2">
+                        <span class="w-14 shrink-0 tabular-nums text-gray-500">{{ $e->created_at->format('H:i:s') }}</span>
+                        <x-filament::badge size="sm" :color="$e->type === 'correction' ? 'danger' : ($e->type === 'validation' ? 'success' : 'gray')">{{ $e->libelle() }}</x-filament::badge>
+                        <span class="min-w-0 flex-1">
+                            @if ($e->minute !== null){{ $e->minute }}’ · @endif
+                            @if ($e->joueur){{ $e->joueur->prenom }} {{ $e->joueur->nom }}@endif
+                            @if ($e->joueurEntrant) → {{ $e->joueurEntrant->prenom }} {{ $e->joueurEntrant->nom }}@endif
+                            @if ($e->equipe) <span class="text-gray-500">({{ $e->equipe->nom }})</span>@endif
+                            @if ($e->details) · {{ $e->details }}@endif
+                            @if ($e->motif) · <em>motif : {{ $e->motif }}</em>@endif
+                        </span>
+                        <span class="text-xs text-gray-500">{{ $e->auteur?->name ?? 'Système' }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </x-filament::section>
 </x-filament-panels::page>

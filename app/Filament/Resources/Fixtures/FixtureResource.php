@@ -97,6 +97,10 @@ class FixtureResource extends Resource
                     ->visible(fn (Get $get, ?Fixture $record) => $record && ($record->date_initiale || ($record->date_planifie && (string) $get('date_planifie') !== $record->date_planifie->format('Y-m-d H:i:s')))),
                 TextInput::make('terrain')->label('Terrain')->maxLength(120)->placeholder('Ex. : Stade municipal de Toumodi'),
                 Select::make('arbitre_id')->label('Arbitre')->relationship('arbitre', 'nom')->preload()->searchable(),
+                Select::make('gestionnaire_id')->label('Gestionnaire de match')
+                    ->helperText('Il tiendra la feuille de ce match depuis son espace (buts, cartons, remplacements, incidents).')
+                    ->options(fn () => \App\Models\User::where('role', \App\Enums\RoleUser::Gestionnaire->value)->orderBy('name')->pluck('name', 'id'))
+                    ->searchable()->nullable(),
                 Select::make('statut')->options(StatutFixture::class)->default(StatutFixture::Planifier->value)->required()->native(false),
             ]),
             Section::make('Image du match')->columnSpan(['lg' => 1])->schema([

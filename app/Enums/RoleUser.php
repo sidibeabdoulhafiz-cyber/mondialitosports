@@ -7,6 +7,7 @@ enum RoleUser: string implements \Filament\Support\Contracts\HasLabel, \Filament
     case President = 'president'; // Gère son équipe
     case Spectateur   = 'spectateur';   // spectateur
     case Controleur   = 'controleur';   // agent de contrôle des billets à l'entrée
+    case Gestionnaire = 'gestionnaire'; // gestionnaire de match : tient la feuille des matchs qui lui sont confiés
 
     public function label(): string
     {
@@ -15,6 +16,7 @@ enum RoleUser: string implements \Filament\Support\Contracts\HasLabel, \Filament
             self::President => 'Président d’équipe',
             self::Spectateur => 'Spectateur',
             self::Controleur => 'Agent de contrôle',
+            self::Gestionnaire => 'Gestionnaire de match',
         };
     }
 
@@ -30,6 +32,7 @@ enum RoleUser: string implements \Filament\Support\Contracts\HasLabel, \Filament
             self::President => 'info',
             self::Spectateur => 'gray',
             self::Controleur => 'warning',
+            self::Gestionnaire => 'success',
         };
     }
 }

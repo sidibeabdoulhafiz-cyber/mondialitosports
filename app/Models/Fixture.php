@@ -72,6 +72,7 @@ class Fixture extends Model
         'equipe_domicile_id',
         'equipe_exterieur_id',
         'arbitre_id',
+        'gestionnaire_id',
         'terrain',
         'date_planifie',
         'date_reelle',
@@ -93,6 +94,7 @@ class Fixture extends Model
 
         'date_planifie' => 'datetime',
         'date_reelle' => 'datetime',
+        'operateur_jusqua' => 'datetime',
         'statut' => StatutFixture::class,
         'est_barrage' => 'boolean',
         'est_publie' => 'boolean',
@@ -328,5 +330,22 @@ class Fixture extends Model
     public function feuilleMatch()
     {
         return $this->hasOne(FeuilleMatch::class);
+    }
+
+    /** Gestionnaire de match attitré (mission §7). */
+    public function gestionnaire()
+    {
+        return $this->belongsTo(User::class, 'gestionnaire_id');
+    }
+
+    /** Personne qui a la main sur la feuille (verrou à durée limitée). */
+    public function operateur()
+    {
+        return $this->belongsTo(User::class, 'operateur_id');
+    }
+
+    public function evenements()
+    {
+        return $this->hasMany(EvenementMatch::class)->orderBy('created_at')->orderBy('id');
     }
 }

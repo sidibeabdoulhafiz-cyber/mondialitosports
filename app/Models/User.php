@@ -65,6 +65,11 @@ class User extends Authenticatable implements MustVerifyEmail, \Filament\Models\
     }
 
     /** Agent de contrôle à l'entrée (scan des billets). Les administrateurs le sont aussi. */
+    public function estGestionnaire(): bool
+    {
+        return $this->role === RoleUser::Gestionnaire;
+    }
+
     public function peutControler(): bool
     {
         return $this->estAdmin() || $this->role === RoleUser::Controleur;
