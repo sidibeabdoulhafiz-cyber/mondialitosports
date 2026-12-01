@@ -41,7 +41,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $titre }} | Mondialito Sports</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" href="{{ asset('favicon.svg') }}?v=3" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=3" sizes="48x48">
     <style>
         *{box-sizing:border-box}html,body{margin:0}
         body{min-height:100vh;display:flex;flex-direction:column;background:#000A67;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}

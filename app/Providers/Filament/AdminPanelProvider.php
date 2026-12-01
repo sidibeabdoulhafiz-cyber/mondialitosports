@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/logo-noir.png'))
             ->darkModeBrandLogo(asset('images/logo-blanc.png'))
             ->brandLogoHeight('2.4rem')
-            ->favicon(asset('favicon.svg'))
+            ->favicon(asset('favicon.svg').'?v=3')
             ->colors([
                 // Bleu Mondialito : la nuance 600 (boutons, liens actifs) est le #0C00FF de la marque,
                 // la 950 rejoint le bleu nuit #000A67.
