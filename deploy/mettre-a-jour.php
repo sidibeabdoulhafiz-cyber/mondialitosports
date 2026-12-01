@@ -20,7 +20,9 @@ sauvegarder_base();
 
 etape('Récupération du code');
 artisan('down --retry=60 --refresh=30', false);
-lancer('git -C '.escapeshellarg(racine()).' pull --ff-only');
+// Hébergement mutualisé : un seul fil de calcul pour Git (sinon « unable to create thread » chez LWS)
+lancer('git -C '.escapeshellarg(racine()).' config pack.threads 1', false);
+lancer('git -C '.escapeshellarg(racine()).' -c pack.threads=1 -c index.threads=1 pull --ff-only');
 
 etape('Bibliothèques');
 composer('install --no-dev --optimize-autoloader --no-interaction --no-progress');
