@@ -64,3 +64,41 @@ test('suppression d’une édition passée (et seulement des éditions passées)
     expect(fn () => app(ArchiveTournoi::class)->supprimer($actif, $this->admin))->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
     expect(Tournoi::find($actif->id))->not->toBeNull();
 });
+
+test('équipe déplacée par une ancienne saisie : remise dans sa poule à l’ouverture, ses scores comptent au classement', function () {
+    $t = Edition9::creer();
+    $f = Fixture::where('tournoi_id', $t->id)->whereNotNull('poule_id')->orderBy('id')->firstOrFail();
+    $autre = Poule::where('tournoi_id', $t->id)->where('id', '!=', $f->poule_id)->firstOrFail();
+    Equipe::whereKey($f->equipe_domicile_id)->update(['poule_id' => $autre->id]);   // ce que faisait l'ancien import
+    $f->forceFill(['score_domicile' => 3, 'score_exterieur' => 0, 'statut' => 'termine'])->save();
+    expect(\App\Models\Classement::where('equipe_id', $f->equipe_domicile_id)->where('poule_id', $f->poule_id)->value('points'))->not->toBe(3);
+
+    Livewire::test(TournoisPasses::class)->call('ouvrir', $t->id);
+    expect(Equipe::find($f->equipe_domicile_id)->poule_id)->toBe($f->poule_id)
+        ->and(\App\Models\Classement::where('equipe_id', $f->equipe_domicile_id)->where('poule_id', $f->poule_id)->value('points'))->toBeGreaterThanOrEqual(3)
+        ->and(\App\Models\Classement::where('equipe_id', $f->equipe_domicile_id)->where('poule_id', $autre->id)->exists())->toBeFalse();
+});
+
+test('phase finale d’une édition passée : vainqueur coché si score inconnu, conservé à l’enregistrement, champion', function () {
+    $t = Edition9::creer();
+    $finale = Fixture::where('tournoi_id', $t->id)->whereHas('phase', fn ($q) => $q->where('type', 'finale'))->firstOrFail();
+    $page = Livewire::test(TournoisPasses::class)->call('ouvrir', $t->id)->set('etape', 'finale')->assertSee('Champion');
+
+    // Enregistrer la date seule ne fait pas perdre le vainqueur connu
+    $page->set("saisie.f{$finale->id}.jour", '2026-08-30')->call('enregistrer', 'f'.$finale->id);
+    expect($t->fresh()->champion->nom)->toBe('Tiassalé');
+
+    // Cocher l'autre équipe (score inconnu) change le vainqueur et le champion
+    $autre = $finale->equipe_domicile_id === $t->champion_id ? $finale->equipe_exterieur_id : $finale->equipe_domicile_id;
+    $page->set("saisie.f{$finale->id}.g", $autre)->call('enregistrer', 'f'.$finale->id);
+    expect($t->fresh()->champion_id)->toBe($autre);
+
+    // Un score l'emporte sur la case cochée
+    $page->set("saisie.f{$finale->id}.sd", 0)->set("saisie.f{$finale->id}.se", 0)->set("saisie.f{$finale->id}.td", 5)->set("saisie.f{$finale->id}.te", 4)->call('enregistrer', 'f'.$finale->id);
+    expect($t->fresh()->champion_id)->toBe($finale->equipe_domicile_id);
+});
+
+test('inscription : plus de case « président » dans le formulaire, la demande se fait depuis Mon espace', function () {
+    auth()->logout();
+    $this->get(route('register'))->assertOk()->assertDontSee('je_suis_president', false)->assertSee('Mon espace');
+});

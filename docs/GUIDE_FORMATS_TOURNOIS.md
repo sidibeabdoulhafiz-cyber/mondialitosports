@@ -188,3 +188,12 @@ croisements), c'est **la même page** qui est affichée, avec exactement le mêm
 
 **Supprimer une édition passée** : ouvrez-la, « Supprimer cette édition », tapez SUPPRIMER. Tout disparaît (équipes,
 matchs, buts, classements). Impossible sur un tournoi normal (non archivé).
+
+**Si un classement de poule reste à 0** : un match ne compte que si ses deux équipes sont dans la poule du match. Une
+ancienne saisie rapide ou lecture d'image pouvait déplacer une équipe ; c'est réparé automatiquement à l'ouverture de
+l'édition et à chaque saisie (l'équipe revient dans la poule de ses matchs). Les buteurs ne jouent aucun rôle dans le
+classement : seuls les scores comptent ; les buteurs (bouton « Buteurs ») servent aux statistiques et aux carrières.
+
+**Phase finale (étape 3)** : dessinée comme un tableau, une colonne par tour et une carte par match. Tapez les scores
+(et les tirs au but si égalité), puis ✓. Si le score est inconnu, cochez le rond du vainqueur. « Ajouter un tour » pour
+des barrages ou des huitièmes ; le match pour la 3e place est à part.

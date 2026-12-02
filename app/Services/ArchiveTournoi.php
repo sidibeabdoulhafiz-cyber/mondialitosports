@@ -130,8 +130,12 @@ class ArchiveTournoi
             if ($type !== 'groupes') {
                 $c = Croisement::where('fixture_id', $f->id)->first() ?? new Croisement(['tournoi_id' => $t->id, 'phase_id' => $phase->id,
                     'position_croisement' => Croisement::where('phase_id', $phase->id)->count() + 1]);
+                // Vainqueur : d'après le score ; sinon celui choisi (score inconnu) ; sinon celui déjà connu
+                $equipes = [(int) $f->equipe_domicile_id, (int) $f->equipe_exterieur_id];
+                $choisi = in_array((int) ($d['gagnant_id'] ?? 0), $equipes, true) ? (int) $d['gagnant_id'] : null;
+                $connu = in_array((int) $c->gagnant_id, $equipes, true) ? (int) $c->gagnant_id : null;
                 $c->fill(['fixture_id' => $f->id, 'equipe1_id' => $f->equipe_domicile_id, 'equipe2_id' => $f->equipe_exterieur_id,
-                    'gagnant_id' => $f->vainqueurId()])->save();
+                    'gagnant_id' => $f->vainqueurId() ?? $choisi ?? $connu])->save();
             }
 
             return $f->fresh();
@@ -304,19 +308,62 @@ class ArchiveTournoi
     /** Classements recalculés, phases terminées, champion = vainqueur de la finale, dates du tournoi d'après les matchs. */
     public function finaliser(Tournoi $t): void
     {
+        $this->reparerPoules($t);
         foreach (Poule::where('tournoi_id', $t->id)->get() as $p) {
-            app(ClassementService::class)->recalculer($p);
+            // Lignes d'équipes qui ne sont plus dans cette poule : retirées
+            \App\Models\Classement::where('poule_id', $p->id)->whereNotIn('equipe_id', Equipe::where('poule_id', $p->id)->select('id'))->delete();
+            $r = app(ClassementService::class)->recalculer($p);
+            if (! ($r['success'] ?? true)) {
+                Log::warning('Classement non recalculé', ['poule' => $p->id, 'message' => $r['message'] ?? null]);
+                throw new \RuntimeException($p->nom.' : '.($r['message'] ?? 'classement non recalculé'));
+            }
         }
         Phase::where('tournoi_id', $t->id)->update(['statut' => 'termine']);
         $this->qualifies($t);
         $finale = Fixture::where('tournoi_id', $t->id)->whereHas('phase', fn ($q) => $q->where('type', 'finale'))->latest('id')->first();
         $dates = Fixture::where('tournoi_id', $t->id)->whereNotNull('date_planifie');
         $t->forceFill([
-            'champion_id' => $finale?->vainqueurId() ?? $t->champion_id,
+            'champion_id' => $finale ? ($finale->vainqueurId() ?? Croisement::where('fixture_id', $finale->id)->value('gagnant_id') ?? $t->champion_id) : $t->champion_id,
             'max_equipe' => max((int) $t->max_equipe, Equipe::where('tournoi_id', $t->id)->count()),
             'date_debut' => $dates->min('date_planifie') ?? $t->date_debut,
             'date_fin' => (clone $dates)->max('date_planifie') ?? $t->date_fin,
         ])->save();
+    }
+
+    /**
+     * Édition passée : remet chaque équipe dans la poule de ses matchs de poule (une ancienne saisie rapide ou lecture
+     * d'image pouvait la déplacer ; ses matchs étaient alors ignorés par le classement), puis chaque match de poule dans
+     * la poule commune de ses deux équipes. Retourne le nombre de corrections.
+     */
+    public function reparerPoules(Tournoi $t): int
+    {
+        if (! $t->est_archive) {
+            return 0;
+        }
+        $n = 0;
+        $matchs = Fixture::where('tournoi_id', $t->id)->whereNotNull('poule_id')->get(['id', 'poule_id', 'equipe_domicile_id', 'equipe_exterieur_id']);
+        $parEquipe = [];
+        foreach ($matchs as $f) {
+            foreach ([$f->equipe_domicile_id, $f->equipe_exterieur_id] as $e) {
+                $parEquipe[$e][$f->poule_id] = ($parEquipe[$e][$f->poule_id] ?? 0) + 1;
+            }
+        }
+        foreach ($parEquipe as $equipeId => $poules) {
+            arsort($poules);
+            $poule = (int) array_key_first($poules);
+            $n += Equipe::whereKey($equipeId)->where('tournoi_id', $t->id)->where(fn ($q) => $q->whereNull('poule_id')->orWhere('poule_id', '!=', $poule))
+                ->update(['poule_id' => $poule]);
+        }
+        $poules = Equipe::where('tournoi_id', $t->id)->pluck('poule_id', 'id');
+        foreach ($matchs as $f) {
+            $commune = $poules[$f->equipe_domicile_id] ?? null;
+            if ($commune && $commune === ($poules[$f->equipe_exterieur_id] ?? null) && (int) $f->poule_id !== (int) $commune) {
+                Fixture::whereKey($f->id)->update(['poule_id' => $commune]);
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     /**

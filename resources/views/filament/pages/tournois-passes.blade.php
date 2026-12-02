@@ -118,30 +118,10 @@
 
     @elseif ($etape === 'finale')
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-sm text-gray-500">Ajoutez les matchs de chaque tour dans l’ordre du tableau (le 1er et le 2e match se retrouvent au tour suivant…). Le champion est le vainqueur de la finale. Les équipes du premier tour sont marquées « qualifiées » dans les poules.</p>
+            <p class="text-sm text-gray-500">Une colonne par tour, dans l’ordre du tableau. Tapez les scores (et les tirs au but en cas d’égalité) puis ✓. Score inconnu : cochez le rond du vainqueur. Le vainqueur de la finale est le champion ; les équipes du premier tour deviennent « qualifiées » dans les poules.</p>
             <span class="flex gap-2">{{ $this->importerAfficheAction }} {{ $this->saisieRapideAction }}</span>
         </div>
-        @foreach (\App\Filament\Pages\TournoisPasses::TOURS as $type => $nom)
-            @php $liste = $ko[$type]; @endphp
-            <x-filament::section :heading="$nom" :description="$liste->count() ? $liste->count().' match(s)' : null" collapsible :collapsed="$liste->isEmpty() && in_array($type, ['barrage', 'huitieme_finale'], true)" wire:key="ko-{{ $type }}">
-                @if ($liste->isNotEmpty())
-                    @include('filament.pages.partials.lignes-matchs', ['lignes' => $liste->map(fn ($f) => ['a' => $f->equipeDomicile, 'b' => $f->equipeExterieur, 'match' => $f, 'cle' => 'f'.$f->id])])
-                @endif
-                <form wire:submit="ajouterKo('{{ $type }}')" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 p-3 dark:bg-white/5">
-                    <select wire:model="nouveauKo.{{ $type }}.a" class="{{ $champ }} w-auto min-w-40"><option value="">Équipe 1…</option>@foreach ($equipes as $id => $n)<option value="{{ $id }}">{{ $n }}</option>@endforeach</select>
-                    <input type="number" min="0" inputmode="numeric" wire:model="nouveauKo.{{ $type }}.sd" class="{{ $score }}" placeholder="–" aria-label="Score équipe 1">
-                    <span class="text-gray-400">-</span>
-                    <input type="number" min="0" inputmode="numeric" wire:model="nouveauKo.{{ $type }}.se" class="{{ $score }}" placeholder="–" aria-label="Score équipe 2">
-                    <select wire:model="nouveauKo.{{ $type }}.b" class="{{ $champ }} w-auto min-w-40"><option value="">Équipe 2…</option>@foreach ($equipes as $id => $n)<option value="{{ $id }}">{{ $n }}</option>@endforeach</select>
-                    <span class="text-xs text-gray-500">Tab</span>
-                    <input type="number" min="0" wire:model="nouveauKo.{{ $type }}.td" class="{{ $score }}" aria-label="Tirs au but équipe 1">
-                    <input type="number" min="0" wire:model="nouveauKo.{{ $type }}.te" class="{{ $score }}" aria-label="Tirs au but équipe 2">
-                    <input type="date" wire:model="nouveauKo.{{ $type }}.jour" class="{{ $champ }} w-auto" aria-label="Date" x-on:change="$el.nextElementSibling?.focus()">
-                    <input type="time" wire:model="nouveauKo.{{ $type }}.heure" class="{{ $champ }} w-auto" aria-label="Heure">
-                    <x-filament::button type="submit" size="sm" icon="heroicon-m-plus">Ajouter</x-filament::button>
-                </form>
-            </x-filament::section>
-        @endforeach
+        @include('filament.pages.partials.tableau-final')
         <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'publier')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : publier</x-filament::button></div>
 
     @else

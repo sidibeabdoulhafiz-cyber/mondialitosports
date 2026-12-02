@@ -895,3 +895,14 @@ Architecture (extension de l'existant, pas de second système) :
 - Back-office Phases finales : le schéma est la page publique en iframe (?apercu=1, admin seulement, layout apercu sans
   menu, hauteur transmise par postMessage) : même design qu'en public, quel que soit le CSS de l'admin.
 - Tests : Lot76EditionsPasseesTest (3).
+
+## Lot 77 — Classements réparés, phase finale en tableau, inscription sans case président
+
+- Cause des classements à 0 : équipes déplacées dans une autre poule par d'anciens imports → leurs matchs ignorés.
+  ArchiveTournoi::reparerPoules (poule majoritaire des matchs de chaque équipe, matchs remis dans la poule commune),
+  lignes de classement orphelines supprimées, erreurs de calcul affichées (plus silencieuses). Recalcul complet à
+  l'ouverture d'une édition et à chaque saisie (TournoisPasses::actualiser). Vérifié aussi sur MySQL/MariaDB.
+- Étape « Phase finale » : tableau en colonnes (partial tableau-final), cartes avec scores, tab, date, vainqueur à cocher
+  si score inconnu (Croisement.gagnant_id conservé à l'enregistrement), carte du champion, tours ajoutables, 3e place à part.
+- Inscription : case « Je suis président d'une équipe » retirée du formulaire ; renvoi vers la demande dans Mon espace.
+- Tests : Lot76EditionsPasseesTest (+3).

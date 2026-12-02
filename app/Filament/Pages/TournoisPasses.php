@@ -89,11 +89,38 @@ class TournoisPasses extends Page
         return app(ArchiveTournoi::class);
     }
 
+    public function mount(): void
+    {
+        $this->actualiser();
+    }
+
     public function ouvrir(?int $id): void
     {
         $this->tournoiId = $id;
         $this->etape = 'poules';
         $this->saisie = [];
+        $this->actualiser();
+    }
+
+    /**
+     * Recalcule tout (poules des équipes réparées, classements, qualifiées, champion). Appelé à l'ouverture d'une édition
+     * et après chaque saisie : le back-office montre toujours ce que verra le public.
+     */
+    private function actualiser(): bool
+    {
+        if (! ($t = $this->tournoi())) {
+            return true;
+        }
+        try {
+            $this->service()->finaliser($t);
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+            Notification::make()->danger()->title('Classement non recalculé')->body($e->getMessage())->persistent()->send();
+
+            return false;
+        }
     }
 
     public function updatedTournoiId(): void
@@ -169,12 +196,12 @@ class TournoisPasses extends Page
             $f = $this->service()->match($t, ['phase' => 'groupes', 'poule_id' => (int) $m[1], 'equipe_domicile_id' => (int) $m[2], 'equipe_exterieur_id' => (int) $m[3]] + $donnees);
         } elseif (preg_match('/^f(\d+)$/', $cle, $m)) {
             $f = Fixture::where('tournoi_id', $t->id)->findOrFail((int) $m[1]);
-            $f = $this->service()->match($t, ['id' => $f->id, 'phase' => $f->phase?->type?->value ?? 'groupes', 'poule_id' => $f->poule_id,
+            $f = $this->service()->match($t, ['id' => $f->id, 'phase' => $f->phase?->type?->value ?? 'groupes', 'poule_id' => $f->poule_id, 'gagnant_id' => $s['g'] ?? null,
                 'equipe_domicile_id' => $f->equipe_domicile_id, 'equipe_exterieur_id' => $f->equipe_exterieur_id] + $donnees);
         } else {
             return;
         }
-        $this->service()->finaliser($t);
+        $this->actualiser();
         unset($this->saisie[$cle]);
         Notification::make()->success()->title('Enregistré : '.$f->equipeDomicile?->nom.' '.($f->score_domicile ?? '?').' - '.($f->score_exterieur ?? '?').' '.$f->equipeExterieur?->nom)->send();
     }
@@ -188,10 +215,10 @@ class TournoisPasses extends Page
             return;
         }
         $this->service()->match($this->tournoi(), ['phase' => $type, 'equipe_domicile_id' => (int) $n['a'], 'equipe_exterieur_id' => (int) $n['b'],
-            'score_domicile' => $n['sd'] ?? null, 'score_exterieur' => $n['se'] ?? null,
+            'score_domicile' => $n['sd'] ?? null, 'score_exterieur' => $n['se'] ?? null, 'gagnant_id' => $n['g'] ?? null,
             'tab_domicile' => filled($n['td'] ?? null) ? (int) $n['td'] : null, 'tab_exterieur' => filled($n['te'] ?? null) ? (int) $n['te'] : null,
             'date' => ! empty($n['jour']) ? $n['jour'].' '.(($n['heure'] ?? null) ?: '00:00') : null]);
-        $this->service()->finaliser($this->tournoi());
+        $this->actualiser();
         $this->nouveauKo[$type] = [];
         Notification::make()->success()->title('Match ajouté.')->send();
     }
@@ -386,14 +413,15 @@ class TournoisPasses extends Page
                 'jour' => $f?->date_planifie?->toDateString(), 'heure' => $f?->date_planifie && $f->date_planifie->format('H:i') !== '00:00' ? $f->date_planifie->format('H:i') : null];
         }
         $ko = collect(self::TOURS)->map(fn ($nom, $type) => $matchs->filter(fn ($m) => $m->phase?->type?->value === $type)->sortBy('id')->values());
+        $gagnants = \App\Models\Croisement::whereIn('fixture_id', $ko->flatten()->pluck('id'))->pluck('gagnant_id', 'fixture_id');
         foreach ($ko->flatten() as $f) {
-            $this->saisie['f'.$f->id] ??= ['sd' => $f->score_domicile, 'se' => $f->score_exterieur, 'td' => $f->tab_domicile, 'te' => $f->tab_exterieur,
+            $this->saisie['f'.$f->id] ??= ['g' => $gagnants[$f->id] ?? null, 'sd' => $f->score_domicile, 'se' => $f->score_exterieur, 'td' => $f->tab_domicile, 'te' => $f->tab_exterieur,
                 'jour' => $f->date_planifie?->toDateString(), 'heure' => $f->date_planifie && $f->date_planifie->format('H:i') !== '00:00' ? $f->date_planifie->format('H:i') : null];
         }
         $poulesMatchs = $matchs->whereNotNull('poule_id');
 
         return [
-            't' => $t, 'poules' => $poules, 'affiches' => $affiches, 'ko' => $ko, 'qualifiees' => $qualifiees,
+            't' => $t, 'poules' => $poules, 'affiches' => $affiches, 'ko' => $ko, 'gagnants' => $gagnants, 'qualifiees' => $qualifiees,
             // Classement de chaque poule (mis à jour à chaque score) : [poule_id => [['equipe', 'c' => Classement|null], …]]
             'classements' => $poules->mapWithKeys(fn ($p) => [$p->id => $p->equipes->map(fn ($e) => ['equipe' => $e, 'c' => $p->classements->firstWhere('equipe_id', $e->id)])
                 ->sortBy(fn ($l) => [$l['c']?->rang ?? 99, $l['equipe']->nom])->values()]),
