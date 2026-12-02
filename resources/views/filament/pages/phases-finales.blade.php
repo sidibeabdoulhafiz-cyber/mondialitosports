@@ -12,13 +12,10 @@
         {{-- Dessin des croisements : exactement ce que verront les participants (page « Comment se joue le tournoi ») --}}
         @php $t = $this->tournoi(); @endphp
         <x-filament::section heading="Schéma des croisements" description="Le dessin public du tableau, d’après les règles du tournoi. Avec les noms des qualifiés quand ils sont connus." collapsible :collapsed="$phases->isNotEmpty() && ! $this->phaseBrouillon()">
-            <div class="ms-admin-schema">
-                @if ($t->estElimination())
-                    <x-ms.schema-elimination :tournoi="$t" />
-                @else
-                    <x-ms.schema-tournoi :tournoi="$t" partie="tableau" :noms="$t->systeme_croisement === \App\Enums\SystemeCroisement::Personnalise ? $this->nomsParPlace($t) : []" />
-                @endif
-            </div>
+            {{-- La page publique elle-même (même dessin, mêmes couleurs), intégrée au back-office --}}
+            <iframe src="{{ route('tournois.schema', $t) }}?apercu=1" title="Schéma des croisements" loading="lazy" wire:ignore
+                x-data="{ h: 900 }" x-bind:style="`height: ${h}px`" class="w-full rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10"
+                x-on:message.window="if ($event.data?.msApercu && $event.source === $el.contentWindow) h = Math.min(4000, $event.data.hauteur + 4)"></iframe>
             <p class="mt-2 text-xs text-gray-500">Page publique : <a href="{{ route('tournois.schema', $t) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.@if (! $t->estElimination()) Tableau défini, modèles et appariements : fiche du tournoi, section « Format sportif ».@endif</p>
         </x-filament::section>
 

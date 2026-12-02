@@ -883,3 +883,15 @@ Architecture (extension de l'existant, pas de second système) :
   poule avec toutes les affiches proposées, phase finale tour par tour, publier), scores inconnus permis, lecture d'une
   affiche (image) vers la saisie rapide, « vs » accepté. tournois.numero_edition (migration 2026_12_03_120000).
 - Données : 9e édition (migration 2026_12_03_130000, App\Support\Editions\Edition9), en brouillon, idempotente.
+
+## Lot 76 — Éditions passées à jour, page publique réelle, suppression d'une édition
+
+- Éditions passées : classement en direct sous les matchs de chaque poule et dans les cartes de poule (triés par rang),
+  qualifiées (Qualification créées par ArchiveTournoi::qualifies = équipes du premier tour KO), « Lire les scores sur
+  une image » aux étapes matchs et finale, une équipe ne change plus de poule lors d'un import, « Supprimer cette
+  édition » (confirmation SUPPRIMER, réservé à est_archive, ArchiveTournoi::supprimer).
+- Schéma public : SchemaTournoi::tableauReel / poulesReelles / champion (dès la phase finale publiée ou tournoi
+  terminé/archivé) : vraies poules classées, cartes de match avec scores, tab et vainqueur, carte du champion.
+- Back-office Phases finales : le schéma est la page publique en iframe (?apercu=1, admin seulement, layout apercu sans
+  menu, hauteur transmise par postMessage) : même design qu'en public, quel que soit le CSS de l'admin.
+- Tests : Lot76EditionsPasseesTest (3).

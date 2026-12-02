@@ -222,6 +222,19 @@ class TournoisPasses extends Page
                     $this->ouvrir($this->service()->creer($data)->id);
                     Notification::make()->success()->title('Édition créée. Ajoutez ses poules et ses équipes.')->send();
                 }),
+            Action::make('supprimerEdition')->label('Supprimer cette édition')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
+                ->visible(fn () => (bool) $this->tournoi())
+                ->modalHeading(fn () => 'Supprimer « '.$this->tournoi()?->nom.' » ?')
+                ->modalDescription('Toute l’édition est supprimée définitivement : poules, équipes, matchs, scores, buteurs, classements. Action irréversible.')
+                ->schema([TextInput::make('confirmation')->label('Tapez SUPPRIMER pour confirmer')->required()
+                    ->rule(fn () => fn ($attribute, $value, $fail) => mb_strtoupper(trim((string) $value)) === 'SUPPRIMER' ? null : $fail('Tapez SUPPRIMER pour confirmer.'))])
+                ->modalSubmitActionLabel('Supprimer définitivement')
+                ->action(function () {
+                    $nom = $this->tournoi()->nom;
+                    $this->service()->supprimer($this->tournoi(), auth()->user());
+                    $this->ouvrir(null);
+                    Notification::make()->success()->title('« '.$nom.' » supprimée.')->send();
+                }),
             Action::make('fermer')->label('Toutes les éditions')->icon(Heroicon::OutlinedSquares2x2)->color('gray')
                 ->visible(fn () => (bool) $this->tournoi())->action(fn () => $this->ouvrir(null)),
         ];
@@ -229,7 +242,7 @@ class TournoisPasses extends Page
 
     public function importerAfficheAction(): Action
     {
-        return Action::make('importerAffiche')->label('Lire une affiche (image)')->icon(Heroicon::OutlinedPhoto)->color('gray')->size('sm')
+        return Action::make('importerAffiche')->label(fn () => $this->etape === 'poules' ? 'Lire une affiche (image)' : 'Lire les scores sur une image')->icon(Heroicon::OutlinedPhoto)->color('gray')->size('sm')
             ->modalDescription(LectureAffiche::iaDisponible()
                 ? 'Envoyez l’affiche du programme ou des résultats : poules, équipes, dates et (si elles y sont) scores sont lus, puis vous vérifiez avant d’enregistrer.'
                 : 'La lecture d’image demande la clé ANTHROPIC_API_KEY dans le fichier .env du serveur. Sans elle, utilisez les boutons ou la saisie rapide.')
@@ -350,7 +363,8 @@ class TournoisPasses extends Page
             return ['t' => null, 'editions' => Tournoi::where('est_archive', true)->with('champion')->withCount(['fixtures', 'equipes'])
                 ->orderByDesc('numero_edition')->orderByDesc('date_debut')->get()];
         }
-        $poules = Poule::where('tournoi_id', $t->id)->orderBy('nom')->with(['equipes' => fn ($q) => $q->orderBy('nom')])->get();
+        $poules = Poule::where('tournoi_id', $t->id)->orderBy('nom')->with(['equipes' => fn ($q) => $q->orderBy('nom'), 'classements'])->get();
+        $qualifiees = \App\Models\Qualification::where('tournoi_id', $t->id)->pluck('equipe_id')->all();
         $matchs = Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase'])->withCount('buts')->where('tournoi_id', $t->id)->get();
         // Toutes les affiches de chaque poule (chacun contre chacun), avec le match s'il est déjà saisi
         $affiches = $poules->mapWithKeys(function ($p) use ($matchs) {
@@ -379,7 +393,10 @@ class TournoisPasses extends Page
         $poulesMatchs = $matchs->whereNotNull('poule_id');
 
         return [
-            't' => $t, 'poules' => $poules, 'affiches' => $affiches, 'ko' => $ko,
+            't' => $t, 'poules' => $poules, 'affiches' => $affiches, 'ko' => $ko, 'qualifiees' => $qualifiees,
+            // Classement de chaque poule (mis à jour à chaque score) : [poule_id => [['equipe', 'c' => Classement|null], …]]
+            'classements' => $poules->mapWithKeys(fn ($p) => [$p->id => $p->equipes->map(fn ($e) => ['equipe' => $e, 'c' => $p->classements->firstWhere('equipe_id', $e->id)])
+                ->sortBy(fn ($l) => [$l['c']?->rang ?? 99, $l['equipe']->nom])->values()]),
             'sansPoule' => Equipe::where('tournoi_id', $t->id)->whereNull('poule_id')->orderBy('nom')->get(),
             'equipes' => Equipe::where('tournoi_id', $t->id)->orderBy('nom')->pluck('nom', 'id'),
             'avancement' => [

@@ -39,6 +39,26 @@
         {{-- 2. Les poules : qui passe, qui peut être repêché --}}
         <section aria-labelledby="sch-poules">
             <h2 id="sch-poules" class="ms-titre text-2xl">Les poules</h2>
+            @if ($s['poulesReelles'])
+                <p class="mt-1 text-sm text-ms-gris">Classements finaux. Les équipes en vert sont qualifiées pour la phase finale.</p>
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    @foreach ($s['poulesReelles'] as $p)
+                        <div class="overflow-hidden rounded-3xl bg-white shadow-[0_12px_30px_-22px_rgba(0,10,103,.5)] ring-1 ring-ms-ligne">
+                            <p class="flex items-center justify-between bg-ms-navy px-4 py-3 text-white"><span class="ms-titre text-lg">{{ $p['nom'] }}</span><span class="text-[11px] font-semibold uppercase tracking-wide text-white/60">Pts</span></p>
+                            <ol class="divide-y divide-ms-ligne/70">
+                                @foreach ($p['lignes'] as $l)
+                                    <li @class(['flex items-center gap-3 px-4 py-2.5 text-sm', 'bg-green-50' => $l['qualifie']])>
+                                        <span @class(['grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold', 'bg-green-600 text-white' => $l['qualifie'], 'bg-ms-fond text-ms-gris' => ! $l['qualifie']])>{{ $l['rang'] }}</span>
+                                        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{{ $l['nom'] }}</span>
+                                            <span class="text-[11px] text-ms-gris">{{ $l['joue'] }} j · {{ sprintf('%+d', $l['diff']) }}@if ($l['qualifie']) · <span class="font-bold text-green-700">qualifiée</span>@endif</span></span>
+                                        <span class="ms-titre w-8 text-right text-xl tabular-nums">{{ $l['points'] }}</span>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        </div>
+                    @endforeach
+                </div>
+            @else
             <p class="mt-1 text-sm text-ms-gris">Victoire = 3 points, nul = 1 point, défaite = 0. À égalité de points : la différence de buts, puis les buts marqués, puis le moins de cartons jaunes.</p>
             <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($s['poules'] as $p)
@@ -62,7 +82,8 @@
                     </div>
                 @endforeach
             </div>
-            @if ($s['libres'])
+            @endif
+            @if ($s['libres'] && ! $s['poulesReelles'])
                 <div class="mt-4 rounded-3xl bg-ms-ciel p-4 text-sm ring-1 ring-ms-bleu/15">
                     <p class="font-bold">{{ $s['libres'] }} place{{ $s['libres'] > 1 ? 's' : '' }} libre{{ $s['libres'] > 1 ? 's' : '' }} : {{ $systeme->court() }}</p>
                     <p class="mt-1">{{ $systeme->explication() }}</p>
@@ -74,10 +95,14 @@
     {{-- 3. Le tableau final, vide et numéroté --}}
     <section aria-labelledby="sch-tableau">
         <h2 id="sch-tableau" class="ms-titre text-2xl">Le tableau final</h2>
+        @if ($s['reel'])
+        <p class="mt-1 text-sm text-ms-gris">Les vraies affiches et leurs résultats, tour par tour{{ $s['champion'] ? ', jusqu’au sacre de '.$s['champion'] : '' }}.</p>
+        @else
         <p class="mt-1 text-sm text-ms-gris">
             {{ $s['places'] }} équipes, {{ $s['nbMatchsFinale'] }} matchs, {{ $s['places'] > 2 ? 'des '.mb_strtolower($s['premierTour']).' à la finale' : 'une finale' }}. Les noms des équipes s’afficheront ici à la fin des poules.
         </p>
-        <div class="mt-3 rounded-3xl bg-ms-ciel p-4 text-sm ring-1 ring-ms-bleu/15">
+        @endif
+        <div @class(['mt-3 rounded-3xl bg-ms-ciel p-4 text-sm ring-1 ring-ms-bleu/15', 'hidden' => $s['reel']])>
             <p class="font-bold">Affrontements : {{ $s['croisement']->court() }}</p>
             <p class="mt-1">{{ $s['croisement']->explication() }}</p>
             @if ($s['libres'] && ! $s['croisement']->aleatoire())
@@ -92,11 +117,19 @@
                         <p class="mb-3 text-center text-xs font-bold uppercase tracking-wide text-ms-gris">{{ $tour['nom'] }}</p>
                         <div class="flex flex-1 flex-col justify-around gap-3">
                             @foreach ($tour['matchs'] as $m)
-                                <div class="rounded-2xl bg-white ring-1 {{ $loop->parent->last ? 'ring-2 ring-ms-jaune' : 'ring-ms-ligne' }}">
-                                    <p class="border-b border-ms-ligne/70 px-3 py-1 text-[11px] font-bold text-ms-bleu">{{ $m['libelle'] }}</p>
-                                    @foreach ([[$m['a'], $m['repecheA'], $m['codeA'] ?? null], [$m['b'], $m['repecheB'], $m['codeB'] ?? null]] as [$equipe, $repeche, $code])
-                                        <p class="truncate px-3 py-1.5 text-sm {{ ! $loop->last ? 'border-b border-ms-ligne/70' : '' }} {{ $repeche ? 'italic text-ms-bleu' : (str_starts_with($equipe, 'Vainqueur') ? 'text-ms-gris' : 'font-semibold') }}">{{ $equipe }}@if ($code && $code !== $equipe)<span class="block text-[11px] font-normal not-italic text-ms-gris">{{ $code }}</span>@endif</p>
+                                <div class="overflow-hidden rounded-2xl bg-white shadow-[0_10px_24px_-20px_rgba(0,10,103,.6)] ring-1 {{ $loop->parent->last ? 'ring-2 ring-ms-jaune' : 'ring-ms-ligne' }}">
+                                    <p class="flex items-center justify-between gap-2 border-b border-ms-ligne/70 bg-ms-fond px-3 py-1 text-[11px] font-bold text-ms-bleu">
+                                        <span>{{ $m['libelle'] }}</span>@if (! empty($m['date']))<span class="font-semibold text-ms-gris">{{ $m['date']->translatedFormat('j M') }}</span>@endif
+                                    </p>
+                                    @foreach ([['a', $m['a'], $m['repecheA'], $m['codeA'] ?? null, $m['scoreA'] ?? null], ['b', $m['b'], $m['repecheB'], $m['codeB'] ?? null, $m['scoreB'] ?? null]] as [$cote, $equipe, $repeche, $code, $score])
+                                        @php $gagnant = ($m['gagnant'] ?? null) === $cote; $perdant = ($m['gagnant'] ?? null) && ! $gagnant; @endphp
+                                        <p @class(['flex items-center gap-2 px-3 py-1.5 text-sm', 'border-b border-ms-ligne/70' => ! $loop->last, 'bg-green-50' => $gagnant])>
+                                            <span @class(['min-w-0 flex-1 truncate', 'italic text-ms-bleu' => $repeche, 'text-ms-gris' => ! $repeche && (str_starts_with($equipe, 'Vainqueur') || $perdant), 'font-bold text-ms-navy' => $gagnant, 'font-semibold' => ! $repeche && ! $perdant && ! str_starts_with($equipe, 'Vainqueur')])>{{ $equipe }}@if ($code && $code !== $equipe)<span class="block text-[11px] font-normal not-italic text-ms-gris">{{ $code }}</span>@endif</span>
+                                            @if ($score !== null)<span @class(['ms-titre w-5 text-right text-base tabular-nums', 'text-ms-navy' => $gagnant, 'text-ms-gris' => ! $gagnant])>{{ $score }}</span>@endif
+                                            @if ($gagnant)<svg class="size-4 shrink-0 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-label="qualifiée"><path d="m5 12 5 5L20 7"/></svg>@endif
+                                        </p>
                                     @endforeach
+                                    @if (! empty($m['tab']))<p class="border-t border-ms-ligne/70 px-3 py-1 text-[11px] font-semibold text-ms-gris">{{ $m['tab'] }}</p>@endif
                                 </div>
                             @endforeach
                         </div>
@@ -105,9 +138,14 @@
                 <div class="flex w-32 flex-col sm:w-36">
                     <p class="mb-3 text-center text-xs font-bold uppercase tracking-wide text-ms-gris">Champion</p>
                     <div class="flex flex-1 flex-col justify-center">
-                        <div class="rounded-2xl bg-ms-navy p-4 text-center text-white">
-                            <svg class="mx-auto size-8 text-ms-jaune" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
-                            <p class="mt-2 text-sm">Vainqueur de la finale</p>
+                        <div class="{{ $s['champion'] ? 'ms-or shadow-[0_18px_40px_-18px_rgba(201,151,31,.9)]' : 'bg-ms-navy text-white' }} rounded-2xl p-4 text-center">
+                            <svg class="mx-auto size-8 {{ $s['champion'] ? 'text-ms-navy' : 'text-ms-jaune' }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
+                            @if ($s['champion'])
+                                <p class="mt-1 text-[11px] font-bold uppercase tracking-wide">Champion</p>
+                                <p class="ms-titre text-xl leading-tight">{{ $s['champion'] }}</p>
+                            @else
+                                <p class="mt-2 text-sm">Vainqueur de la finale</p>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -72,17 +72,13 @@
                             <x-filament::icon icon="heroicon-o-trash" class="size-4" />
                         </button>
                     </div>
-                    <ul class="flex-1 divide-y divide-gray-100 dark:divide-white/5">
-                        @forelse ($p->equipes as $e)
-                            <li class="flex items-center gap-2 px-4 py-2 text-sm" wire:key="eq-{{ $e->id }}">
-                                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-gray-100 text-xs font-bold text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ mb_strtoupper(mb_substr($e->nom, 0, 2)) }}</span>
-                                <span class="min-w-0 flex-1 truncate font-semibold">{{ $e->nom }}</span>
-                                <button type="button" wire:click="retirerEquipe({{ $e->id }})" class="rounded p-1 text-gray-400 hover:text-danger-600" title="Retirer"><x-filament::icon icon="heroicon-m-x-mark" class="size-4" /></button>
-                            </li>
-                        @empty
-                            <li class="px-4 py-3 text-sm text-gray-500">Aucune équipe.</li>
-                        @endforelse
-                    </ul>
+                    <div class="flex-1">
+                        @if ($p->equipes->isEmpty())
+                            <p class="px-4 py-3 text-sm text-gray-500">Aucune équipe.</p>
+                        @else
+                            @include('filament.pages.partials.classement-poule', ['lignes' => $classements[$p->id], 'qualifiees' => $qualifiees, 'retirer' => true])
+                        @endif
+                    </div>
                     <form wire:submit="ajouterEquipe({{ $p->id }})" class="flex gap-2 border-t border-gray-100 p-3 dark:border-white/5">
                         <input type="text" wire:model="nouvelleEquipe.{{ $p->id }}" placeholder="Ajouter une équipe…" title="Plusieurs équipes : séparez-les par des virgules" class="{{ $champ }} w-full min-w-0">
                         <x-filament::icon-button type="submit" icon="heroicon-m-plus" label="Ajouter l’équipe" color="primary" />
@@ -101,10 +97,19 @@
         <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'matchs')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : matchs de poule</x-filament::button></div>
 
     @elseif ($etape === 'matchs')
-        <p class="text-sm text-gray-500">Toutes les affiches de chaque poule sont proposées. Tapez les scores (laissez vide si inconnu), la date si vous l’avez, puis <x-filament::icon icon="heroicon-m-check" class="inline size-4" />.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-gray-500">Toutes les affiches de chaque poule sont proposées. Tapez les scores (laissez vide si inconnu), la date si vous l’avez, puis <x-filament::icon icon="heroicon-m-check" class="inline size-4" />. Le classement se met à jour aussitôt.</p>
+            <span class="flex gap-2">{{ $this->importerAfficheAction }} {{ $this->saisieRapideAction }}</span>
+        </div>
         @forelse ($poules as $p)
             <x-filament::section :heading="$p->nom" :description="$affiches[$p->id]->filter(fn ($l) => $l['match']?->statut?->value === 'termine')->count().' / '.$affiches[$p->id]->count().' scores saisis'" collapsible wire:key="sec-{{ $p->id }}">
-                @include('filament.pages.partials.lignes-matchs', ['lignes' => $affiches[$p->id]])
+                <div class="grid gap-4 2xl:grid-cols-[1fr_300px]">
+                    <div class="min-w-0">@include('filament.pages.partials.lignes-matchs', ['lignes' => $affiches[$p->id]])</div>
+                    <div class="h-fit overflow-hidden rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10">
+                        <p class="bg-gray-50 px-3 py-2 text-xs font-bold uppercase tracking-wide text-gray-600 dark:bg-white/5 dark:text-gray-300">Classement (en direct)</p>
+                        @include('filament.pages.partials.classement-poule', ['lignes' => $classements[$p->id], 'qualifiees' => $qualifiees])
+                    </div>
+                </div>
             </x-filament::section>
         @empty
             <x-filament::section><p class="text-sm text-gray-500">Créez d’abord les poules et leurs équipes (étape 1).</p></x-filament::section>
@@ -112,7 +117,10 @@
         <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'finale')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : phase finale</x-filament::button></div>
 
     @elseif ($etape === 'finale')
-        <p class="text-sm text-gray-500">Ajoutez les matchs de chaque tour dans l’ordre du tableau (le 1er et le 2e match se retrouvent au tour suivant…). Le champion est le vainqueur de la finale.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-gray-500">Ajoutez les matchs de chaque tour dans l’ordre du tableau (le 1er et le 2e match se retrouvent au tour suivant…). Le champion est le vainqueur de la finale. Les équipes du premier tour sont marquées « qualifiées » dans les poules.</p>
+            <span class="flex gap-2">{{ $this->importerAfficheAction }} {{ $this->saisieRapideAction }}</span>
+        </div>
         @foreach (\App\Filament\Pages\TournoisPasses::TOURS as $type => $nom)
             @php $liste = $ko[$type]; @endphp
             <x-filament::section :heading="$nom" :description="$liste->count() ? $liste->count().' match(s)' : null" collapsible :collapsed="$liste->isEmpty() && in_array($type, ['barrage', 'huitieme_finale'], true)" wire:key="ko-{{ $type }}">

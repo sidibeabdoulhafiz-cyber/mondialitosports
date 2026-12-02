@@ -175,3 +175,16 @@ configurée) et prépare la saisie rapide à vérifier ; « Saisie rapide (texte
 La **9e édition** (Toumodi, août 2026) est déjà créée d'après les affiches : 4 poules, 24 matchs de poule avec dates et
 heures, quarts, demi-finales et finale (vainqueur Tiassalé). Les scores n'étant pas sur les affiches, il reste à les
 saisir, puis à publier.
+
+**Tout se met à jour à chaque saisie** : le classement de la poule (affiché sous ses matchs, « en direct »), les équipes
+qualifiées (badge vert « qualifiée » = équipes présentes au premier tour de la phase finale), le tableau final et le
+champion. Une équipe ne change jamais de poule à cause d'une saisie rapide ou d'une image : seuls les scores sont mis à
+jour. « Lire les scores sur une image » existe aussi aux étapes 2 et 3 (une photo des résultats).
+
+**Page publique « Comment se joue le tournoi »** : une fois la phase finale lancée (ou l'édition terminée), elle montre la
+réalité : classements finaux des poules (qualifiées en vert), vraies affiches avec scores et tirs au but, vainqueur coché,
+et le champion. Pendant les poules, elle reste l'explication des règles. Dans le back-office (Phases finales → Schéma des
+croisements), c'est **la même page** qui est affichée, avec exactement le même dessin.
+
+**Supprimer une édition passée** : ouvrez-la, « Supprimer cette édition », tapez SUPPRIMER. Tout disparaît (équipes,
+matchs, buts, classements). Impossible sur un tournoi normal (non archivé).

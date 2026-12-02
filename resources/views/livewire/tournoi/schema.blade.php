@@ -1,4 +1,5 @@
 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:p-0">
+    @unless ($apercu)
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4 print:mb-3">
         <div>
             <p class="text-sm font-semibold text-ms-bleu">{{ $tournoi->nom }}</p>
@@ -12,5 +13,6 @@
             <x-partage :url="route('tournois.schema', $tournoi)" :titre="'Comment se joue · '.$tournoi->nom" texte="Le parcours du tournoi, jusqu’à la finale" />
         </div>
     </div>
+    @endunless
     <x-ms.schema-tournoi :tournoi="$tournoi" />
 </div>

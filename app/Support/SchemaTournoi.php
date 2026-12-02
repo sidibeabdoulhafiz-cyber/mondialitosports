@@ -31,7 +31,18 @@ class SchemaTournoi
             ? self::toursPersonnalises($t, $noms)
             : self::tours($places, self::premierTour($croisement, $graines));
 
+        // Phase finale lancée ou tournoi terminé : le vrai tableau et les vrais classements remplacent l'exemple « 1er A »
+        // (pendant les poules, la page reste l'explication ; les classements ont leur propre page).
+        $reel = self::tableauReel($t);
+        $fini = $reel || $t->est_archive || $t->statut?->value === 'termine';
+        if ($reel) {
+            $tours = $reel;
+        }
+
         return [
+            'reel' => (bool) $reel,
+            'champion' => $t->champion_id ? $t->champion?->nom : null,
+            'poulesReelles' => $fini ? self::poulesReelles($t) : [],
             'poules' => $poules,
             'parQualifies' => $parQualifies,
             'directs' => $directs,
@@ -45,6 +56,54 @@ class SchemaTournoi
             'premierTour' => FormatTournoi::premierTour($places),
             'equipesMax' => array_sum(array_column($poules, 'equipes')),
         ];
+    }
+
+    /** Vrai tableau final (tours publiés, avec équipes, scores et vainqueurs), ou [] s'il n'existe pas encore. */
+    public static function tableauReel(Tournoi $t): array
+    {
+        $phases = \App\Models\Phase::where('tournoi_id', $t->id)->whereNotIn('type', ['groupes', 'troisieme_place'])->orderBy('ordre')->get()
+            ->reject(fn ($p) => (bool) ($p->regles['brouillon'] ?? false))->values();
+        if ($phases->isEmpty()) {
+            return [];
+        }
+        $croisements = \App\Models\Croisement::with(['equipe1', 'equipe2', 'fixture'])->whereIn('phase_id', $phases->pluck('id'))->orderBy('position_croisement')->get()->groupBy('phase_id');
+        if ($croisements->isEmpty()) {
+            return [];
+        }
+        $perso = $t->systeme_croisement === \App\Enums\SystemeCroisement::Personnalise;
+
+        return $phases->map(function ($p) use ($croisements, $perso) {
+            $liste = $croisements->get($p->id, collect())->values();
+            $n = $liste->count();
+
+            return ['nom' => $p->nom, 'matchs' => $liste->map(function ($c, $i) use ($n, $perso) {
+                $f = $c->fixture;
+                $joue = $f && $f->score_domicile !== null && $f->score_exterieur !== null;
+
+                return ['numero' => $i + 1, 'libelle' => $perso ? \App\Services\TableauPersonnalise::libelleMatch($n, $i + 1) : self::nomMatch($n, $i + 1),
+                    'a' => $c->equipe1?->nom ?? 'À déterminer', 'b' => $c->equipe2?->nom ?? 'À déterminer', 'repecheA' => false, 'repecheB' => false,
+                    'scoreA' => $joue ? $f->score_domicile : null, 'scoreB' => $joue ? $f->score_exterieur : null, 'tab' => $f?->texteTirsAuBut(),
+                    'gagnant' => $c->gagnant_id ? ($c->gagnant_id === $c->equipe1_id ? 'a' : 'b') : null,
+                    'date' => $f?->date_planifie];
+            })->all()];
+        })->filter(fn ($tour) => $tour['matchs'])->values()->all();
+    }
+
+    /** Classements réels des poules, avec les équipes qualifiées, ou [] si aucun classement n'existe. */
+    public static function poulesReelles(Tournoi $t): array
+    {
+        $poules = $t->poules()->orderBy('nom')->with(['classements' => fn ($q) => $q->orderBy('rang'), 'classements.equipe'])->get();
+        if ($poules->every(fn ($p) => $p->classements->isEmpty())) {
+            return [];
+        }
+        $qualifiees = \App\Models\Qualification::where('tournoi_id', $t->id)->pluck('equipe_id')->all();
+        if (! $qualifiees && ($premier = \App\Models\Phase::where('tournoi_id', $t->id)->whereNotIn('type', ['groupes', 'troisieme_place'])->orderBy('ordre')->first())) {
+            $qualifiees = \App\Models\Croisement::where('phase_id', $premier->id)->get()->flatMap(fn ($c) => [$c->equipe1_id, $c->equipe2_id])->filter()->all();
+        }
+
+        return $poules->map(fn ($p) => ['nom' => $p->nom, 'lignes' => $p->classements->map(fn ($c) => [
+            'rang' => $c->rang, 'nom' => $c->equipe?->nom, 'joue' => $c->joue, 'diff' => $c->difference_but, 'points' => $c->points,
+            'qualifie' => in_array($c->equipe_id, $qualifiees, true)])->all()])->all();
     }
 
     /** « L'essentiel du règlement » pour l'espace président : 4 ou 5 points, pas plus (le règlement complet existe). */

@@ -69,7 +69,7 @@ class ArchiveTournoi
             $e = new Equipe;
             $e->forceFill(['tournoi_id' => $t->id, 'nom' => $nom, 'statut' => 'approuve', 'ville_id' => $t->ville_id])->save();
         }
-        if ($poule && $e->poule_id !== $poule->id) {
+        if ($poule && ! $e->poule_id) {
             $e->forceFill(['poule_id' => $poule->id])->save();
         }
 
@@ -103,6 +103,9 @@ class ArchiveTournoi
         return DB::transaction(function () use ($t, $d) {
             $type = $d['phase'] ?? 'groupes';
             $phase = $this->phase($t, $type);
+            if ($type === 'groupes' && ($pouleEquipe = Equipe::whereKey($d['equipe_domicile_id'])->value('poule_id'))) {
+                $d['poule_id'] = $pouleEquipe;
+            }
             $date = ! empty($d['date']) ? Carbon::parse($d['date']) : null;
             $f = (! empty($d['id']) ? Fixture::where('tournoi_id', $t->id)->find($d['id']) : null)
                 ?? Fixture::where('tournoi_id', $t->id)->where('phase_id', $phase->id)
@@ -305,6 +308,7 @@ class ArchiveTournoi
             app(ClassementService::class)->recalculer($p);
         }
         Phase::where('tournoi_id', $t->id)->update(['statut' => 'termine']);
+        $this->qualifies($t);
         $finale = Fixture::where('tournoi_id', $t->id)->whereHas('phase', fn ($q) => $q->where('type', 'finale'))->latest('id')->first();
         $dates = Fixture::where('tournoi_id', $t->id)->whereNotNull('date_planifie');
         $t->forceFill([
@@ -313,6 +317,54 @@ class ArchiveTournoi
             'date_debut' => $dates->min('date_planifie') ?? $t->date_debut,
             'date_fin' => (clone $dates)->max('date_planifie') ?? $t->date_fin,
         ])->save();
+    }
+
+    /**
+     * Qualifiés de la phase de groupes = équipes du premier tour du tableau final (édition passée). Recalculé à chaque
+     * saisie ; le rang est celui du classement de la poule.
+     */
+    public function qualifies(Tournoi $t): void
+    {
+        if (! $t->est_archive) {
+            return;
+        }
+        $premier = Phase::where('tournoi_id', $t->id)->whereNotIn('type', ['groupes', 'troisieme_place'])->orderBy('ordre')->first();
+        \App\Models\Qualification::where('tournoi_id', $t->id)->delete();
+        if (! $premier) {
+            return;
+        }
+        $ids = Fixture::where('phase_id', $premier->id)->get()->flatMap(fn ($f) => [$f->equipe_domicile_id, $f->equipe_exterieur_id])->unique();
+        foreach (Equipe::whereIn('id', $ids)->whereNotNull('poule_id')->get() as $e) {
+            \App\Models\Qualification::create(['tournoi_id' => $t->id, 'equipe_id' => $e->id, 'poule_id' => $e->poule_id,
+                'rang' => \App\Models\Classement::where('poule_id', $e->poule_id)->where('equipe_id', $e->id)->value('rang') ?? 1, 'type' => 'direct']);
+        }
+    }
+
+    /** Supprime définitivement une édition passée et tout ce qu'elle contient (jamais un tournoi « vivant »). */
+    public function supprimer(Tournoi $t, \App\Models\User $par): void
+    {
+        abort_unless($t->est_archive, 403);
+        DB::transaction(function () use ($t) {
+            $fixtures = Fixture::where('tournoi_id', $t->id)->pluck('id');
+            $equipes = Equipe::where('tournoi_id', $t->id)->pluck('id');
+            But::whereIn('fixture_id', $fixtures)->delete();
+            Carton::whereIn('fixture_id', $fixtures)->delete();
+            Croisement::where('tournoi_id', $t->id)->delete();
+            \App\Models\Qualification::where('tournoi_id', $t->id)->delete();
+            \App\Models\Classement::where('tournoi_id', $t->id)->delete();
+            \App\Models\Distinction::where('tournoi_id', $t->id)->delete();
+            \App\Models\Tirage::where('tournoi_id', $t->id)->delete();
+            \App\Models\DecisionQualification::where('tournoi_id', $t->id)->delete();
+            \App\Models\JournalCompetition::where('tournoi_id', $t->id)->delete();
+            Fixture::whereIn('id', $fixtures)->delete();
+            Joueur::whereIn('equipe_id', $equipes)->delete();
+            $t->forceFill(['champion_id' => null])->save();
+            Equipe::whereIn('id', $equipes)->delete();
+            Poule::where('tournoi_id', $t->id)->delete();
+            Phase::where('tournoi_id', $t->id)->delete();
+            $t->delete();
+        });
+        Log::info('Édition passée supprimée', ['tournoi' => $t->id, 'par' => $par->id]);
     }
 
     /** Rend le tournoi visible (terminé). Aucune alerte ni e-mail : les matchs sont déjà terminés. */
