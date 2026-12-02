@@ -221,6 +221,22 @@ class UtilisateurResource extends Resource
                         $u->forceFill(['role' => $nouveau, 'demande_president' => false])->save();
                         Notification::make()->success()->title($u->name.' : '.$nouveau->label().'.')->send();
                     }),
+                Action::make('confirmerEmail')->label('Confirmer l’e-mail à la main')->icon(Heroicon::OutlinedCheckBadge)->color('gray')
+                    ->visible(fn (User $u) => ! $u->email_verified_at)->requiresConfirmation()
+                    ->modalDescription('À utiliser si la personne ne reçoit pas son code : son adresse sera considérée comme confirmée.')
+                    ->action(function (User $u) {
+                        $u->markEmailAsVerified();
+                        \Filament\Notifications\Notification::make()->success()->title('Adresse confirmée')->send();
+                    }),
+                Action::make('renvoyerCode')->label('Renvoyer le code')->icon(Heroicon::OutlinedEnvelope)->color('gray')
+                    ->visible(fn (User $u) => ! $u->email_verified_at)
+                    ->action(function (User $u) {
+                        $u->sendEmailVerificationNotification();
+                        $dernier = \App\Models\EmailJournal::where('destinataire', $u->email)->latest('id')->first();
+                        in_array($dernier?->statut, ['echec', 'non_envoye'], true)
+                            ? \Filament\Notifications\Notification::make()->danger()->title('Le code n’est pas parti')->body('Voir Réglages → E-mails.')->send()
+                            : \Filament\Notifications\Notification::make()->success()->title('Code envoyé')->send();
+                    }),
                 static::actionSupprimer(),
             ]);
     }

@@ -28,7 +28,14 @@ final class Parametres
         'push_auto_matchs' => 'mondialito.push.auto.matchs',
         'push_auto_tournois' => 'mondialito.push.auto.tournois',
         'push_auto_suivi' => 'mondialito.push.auto.suivi',
+        // E-mails (Réglages → E-mails)
+        'mail_expediteur' => 'mail.from.address',
+        'mail_nom' => 'mail.from.name',
+        'brevo_api_key' => 'mail.mailers.brevo.key',
     ];
+
+    /** Réglages secrets : chiffrés en base (clé de l'application), jamais réaffichés. */
+    public const SECRETS = ['brevo_api_key'];
 
     private const CACHE = 'mondialito.parametres';
 
@@ -58,6 +65,13 @@ final class Parametres
         foreach (self::tous() as $cle => $valeur) {
             // Un réseau vidé dans l'administration est masqué (il ne reprend pas la valeur du .env).
             if (isset(self::CHAMPS[$cle]) && (filled($valeur) || str_starts_with($cle, 'reseau_'))) {
+                if (in_array($cle, self::SECRETS, true)) {
+                    try {
+                        $valeur = decrypt($valeur);
+                    } catch (\Throwable) {
+                        continue;
+                    }
+                }
                 config([self::CHAMPS[$cle] => $valeur]);
             }
         }
@@ -70,6 +84,9 @@ final class Parametres
                 continue;
             }
             $valeur = is_bool($valeur) ? ($valeur ? '1' : '0') : (is_string($valeur) ? trim($valeur) : $valeur);
+            if (in_array($cle, self::SECRETS, true) && filled($valeur)) {
+                $valeur = encrypt($valeur);
+            }
             Parametre::updateOrCreate(['cle' => $cle], ['valeur' => $valeur === '' ? null : $valeur]);
         }
         Cache::forget(self::CACHE);
@@ -79,6 +96,9 @@ final class Parametres
     /** Valeur actuelle (réglage enregistré, sinon .env). */
     public static function valeur(string $cle): ?string
     {
+        if (in_array($cle, self::SECRETS, true)) {
+            return null;   // jamais réaffiché
+        }
         $tous = self::tous();
         $v = $tous[$cle] ?? null;
 

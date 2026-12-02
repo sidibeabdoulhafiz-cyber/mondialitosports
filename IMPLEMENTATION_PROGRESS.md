@@ -918,3 +918,17 @@ Architecture (extension de l'existant, pas de second système) :
   équipes triées par rang avec J/Diff/Pts et qualifiées. Phase::fixtures().
 - Éditions passées : une qualifiée n'est jamais classée derrière une non-qualifiée de sa poule.
 - Tests : Lot76EditionsPasseesTest (+2).
+
+## Lot 79 — E-mails qui n'arrivent pas : secours journalisé, diagnostic dans l'administration
+
+- Cause : MAIL_MAILER=failover (Brevo → SMTP → sendmail → log). Laravel avale les erreurs ; si tout échoue, l'e-mail
+  est écrit dans storage/logs et le journal (listener MessageSent) le notait « envoyé ». sendmail de LWS peut aussi
+  accepter sans livrer. Personne ne pouvait le voir.
+- App\Mail\Transport\TransportSecours (failover et secours) : essaie Brevo, SMTP, sendmail ; note le moyen utilisé
+  (emails_journal.moyen) ou un « échec » avec l'erreur de chaque moyen (sans secret ni code) ; plus de « log » muet.
+  MAIL_MAILER=log → statut non_envoye.
+- App\Support\DiagnosticEmails (moyens, état sans secret, essais par moyen, conseils en français) ; mail:tester
+  réécrit ; deploy/diagnostic.php affiche la configuration e-mail.
+- Réglages → E-mails (App\Filament\Pages\Emails) : état, clé Brevo (Parametres::SECRETS, chiffrée), expéditeur, essai,
+  derniers envois, badge des échecs. Utilisateurs : « Renvoyer le code », « Confirmer l'e-mail à la main ».
+- Tests : Lot79EmailsTest (5).

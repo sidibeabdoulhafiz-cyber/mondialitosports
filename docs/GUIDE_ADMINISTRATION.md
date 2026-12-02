@@ -181,3 +181,22 @@ avoir rattaché tournois et joueurs.
 
 Tâches planifiées : le cron LWS doit lancer chaque minute
 `/usr/base/opt/php8.5/bin/php /home/mondialitosports/artisan schedule:run`.
+
+## E-mails qui n'arrivent pas (codes d'inscription, mots de passe oubliés)
+
+Réglages → **E-mails** :
+
+1. « Comment partent les e-mails » : mode d'envoi, Brevo (clé présente ou non), boîte e-mail LWS, expéditeur. En rouge,
+   le nombre d'e-mails qui ne sont pas partis ces 7 derniers jours.
+2. « Envoyer un e-mail d'essai » : un e-mail par moyen (Brevo, boîte e-mail en 465 et 587, serveur), avec l'erreur
+   exacte de chacun et **quoi faire** (IP bloquée chez Brevo, expéditeur non validé, clé refusée, mot de passe…).
+3. Clé API Brevo et adresse d'expédition se saisissent ici (clé chiffrée, jamais réaffichée) : plus besoin du .env.
+4. « Derniers e-mails » : pour chaque e-mail, le moyen qui l'a porté ou pourquoi il n'est pas parti.
+
+Avant, quand tous les moyens échouaient, l'e-mail était écrit dans un fichier du serveur et le journal disait
+« envoyé ». C'est fini : un e-mail non parti apparaît en rouge. Utilisateurs → « Renvoyer le code » ou « Confirmer
+l'e-mail à la main » pour débloquer une personne qui attend son code.
+
+Réglage Brevo conseillé : Brevo → Expéditeurs, domaines → ajouter et authentifier **mondialitosports.com** (SPF,
+DKIM), puis expéditeur contact@mondialitosports.com ; Brevo → Paramètres → Sécurité → IP autorisées : désactiver le
+blocage (l'IP de l'hébergement mutualisé peut changer).

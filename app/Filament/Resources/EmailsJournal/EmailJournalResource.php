@@ -44,15 +44,17 @@ class EmailJournalResource extends Resource
         return $table->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label('Date')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('statut')->badge()->formatStateUsing(fn ($s) => $s === 'envoye' ? 'Remis au service d’envoi' : 'Échec')
+                TextColumn::make('statut')->badge()->formatStateUsing(fn ($s) => ['envoye' => 'Remis au service d’envoi', 'non_envoye' => 'Pas envoyé (fichier)'][$s] ?? 'Échec')
                     ->color(fn ($s) => $s === 'envoye' ? 'success' : 'danger'),
+                TextColumn::make('moyen')->label('Par')->badge()->color('gray')->placeholder('-')
+                    ->formatStateUsing(fn ($s) => \App\Support\DiagnosticEmails::LIBELLES[$s] ?? ($s === 'log' ? 'Fichier (log)' : $s)),
                 TextColumn::make('destinataire')->searchable(),
                 TextColumn::make('sujet')->searchable()->wrap()->limit(80),
                 TextColumn::make('modele')->label('Type')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('erreur')->wrap()->limit(160)->placeholder('-')->color('danger'),
                 ...ColonnesDates::make(avecCree: false),
             ])
-            ->filters([SelectFilter::make('statut')->options(['envoye' => 'Remis', 'echec' => 'Échec'])])
+            ->filters([SelectFilter::make('statut')->options(['envoye' => 'Remis', 'echec' => 'Échec', 'non_envoye' => 'Pas envoyé (fichier)'])])
             ->recordActions([])->toolbarActions([]);
     }
 

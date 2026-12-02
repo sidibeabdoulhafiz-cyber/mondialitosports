@@ -128,6 +128,15 @@ foreach (array_filter(['/images/logo-blanc.png', $photo]) as $chemin) {
     $ligne("Image $chemin", ($http_response_header[0] ?? 'pas de réponse').' · '.$type.' · '.strlen((string) $donnees).' octets');
 }
 
+// E-mails (codes d'inscription, mots de passe oubliés) : configuration, sans aucun secret
+$env = is_file(racine().'/.env') ? (string) file_get_contents(racine().'/.env') : '';
+$val = fn ($k) => preg_match('/^'.$k.'=(.*)$/m', $env, $m) ? trim($m[1], " \t\"'") : '';
+$ligne('E-mails : MAIL_MAILER', $val('MAIL_MAILER') ?: '(vide : log, rien ne part)');
+$ligne('  expéditeur', $val('MAIL_FROM_ADDRESS') ?: '(vide)');
+$ligne('  Brevo (.env)', $val('BREVO_API_KEY') !== '' ? 'clé présente' : 'pas de clé (peut être saisie dans Réglages → E-mails)');
+$ligne('  boîte SMTP', $val('MAIL_HOST') !== '' ? $val('MAIL_HOST').':'.$val('MAIL_PORT').' · utilisateur '.($val('MAIL_USERNAME') !== '' ? 'présent' : 'ABSENT') : 'non configurée');
+$ligne('  essai complet', 'php artisan mail:tester votre@adresse.com  (ou Réglages → E-mails → Envoyer un e-mail d’essai)');
+
 // Dernière erreur du site
 $logs = glob(racine().'/storage/logs/laravel*.log') ?: [];
 rsort($logs);

@@ -35,6 +35,9 @@ return [
     |
     */
 
+    // sendmail du serveur en dernier secours (MAIL_SENDMAIL=false pour le retirer)
+    'sendmail_secours' => (bool) env('MAIL_SENDMAIL', true),
+
     'mailers' => [
 
         'smtp' => [
@@ -86,19 +89,11 @@ return [
             'transport' => 'array',
         ],
 
-        // Production (MAIL_MAILER=failover) : Brevo d'abord, puis la boîte e-mail LWS (SMTP), puis l'envoi
-        // du serveur (sendmail, fonction mail de PHP) ; en dernier recours le journal (storage/logs).
-        // Diagnostic : php artisan mail:tester votre@adresse.com
-        'failover' => [
-            'transport' => 'failover',
-            'mailers' => array_values(array_filter([
-                env('BREVO_API_KEY') ? 'brevo' : null,
-                env('MAIL_HOST') ? 'smtp' : null,
-                env('MAIL_SENDMAIL', true) ? 'sendmail' : null,
-                'log',
-            ])),
-            'retry_after' => 60,
-        ],
+        // Production (MAIL_MAILER=failover ou secours) : Brevo d'abord, puis la boîte e-mail LWS (SMTP), puis
+        // l'envoi du serveur (sendmail). Chaque envoi est noté (Réglages → E-mails) : moyen utilisé ou erreurs exactes.
+        // Plus de « journal » en dernier recours : un e-mail qui n'est pas parti se voit. (App\Mail\Transport\TransportSecours)
+        'failover' => ['transport' => 'secours'],
+        'secours' => ['transport' => 'secours'],
 
         'roundrobin' => [
             'transport' => 'roundrobin',

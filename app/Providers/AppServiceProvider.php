@@ -40,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
         // Envoi des e-mails par l'API de Brevo (MAIL_MAILER=brevo ou failover)
         \Illuminate\Support\Facades\Mail::extend('brevo', fn (array $config) => (new \Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory(null, \Symfony\Component\HttpClient\HttpClient::create(['timeout' => 15])))
             ->create(new \Symfony\Component\Mailer\Transport\Dsn('brevo+api', 'default', (string) ($config['key'] ?? ''))));
+        // Envoi de secours journalisé (MAIL_MAILER=failover ou secours) : voir App\Mail\Transport\TransportSecours
+        \Illuminate\Support\Facades\Mail::extend('secours', fn () => new \App\Mail\Transport\TransportSecours(collect(\App\Support\DiagnosticEmails::moyens())
+            ->mapWithKeys(fn ($nom) => [$nom => fn () => \Illuminate\Support\Facades\Mail::mailer($nom)->getSymfonyTransport()])->all()));
         Schema::defaultStringLength(191);
         \App\Support\Parametres::appliquer();   // réglages saisis dans l'administration (Wave, réseaux, contacts)
 
