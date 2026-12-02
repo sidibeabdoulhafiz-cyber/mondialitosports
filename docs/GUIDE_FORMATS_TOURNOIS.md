@@ -132,3 +132,49 @@ nombre ; adaptez le nombre de qualifiées directes et les étapes (la vérificat
 **Résultat modifié après la clôture d'une étape** : le site ne recalcule jamais en silence. Il refuse de préparer
 l'étape suivante et l'inscrit au journal. Phases finales → « Rouvrir le dernier tour » (motif obligatoire, seulement si
 l'étape suivante n'a pas été préparée), puis « Préparer » de nouveau.
+
+## 7. Tableau final défini par l'organisation (après les poules)
+
+Fiche du tournoi → Format sportif → « Affrontements après les poules » : **Tableau défini par l'organisation**.
+
+- **Premier tour** : les duels dans l'ordre, par exemple `1A-2B, 1B-2A, 1C-2D, 1D-2C`
+  (QF1 = 1er A contre 2e B, QF2 = 1er B contre 2e A, QF3 = 1er C contre 2e D, QF4 = 1er D contre 2e C).
+  `R1`, `R2`… désignent les repêchés, du mieux classé au moins bien classé.
+- **Tours suivants** : `1-3, 2-4` (DF1 = vainqueur QF1 contre vainqueur QF3, DF2 = vainqueur QF2 contre vainqueur QF4),
+  puis `1-2` (finale).
+- Bouton « Charger un modèle » : 2, 4 ou 8 poules. Une vérification en direct affiche le tableau ou ce qui ne va pas.
+
+**Le dessin** : Phases finales → « Schéma des croisements » montre exactement le tableau que verront les participants
+(page « Comment se joue le tournoi »), avec les noms des qualifiés dès qu'ils sont connus. Il existe aussi pour les
+tournois sans poules (tour par tour, Challenge, personnalisé).
+
+**Brouillon avant publication** : « Générer les croisements » prépare le tour en **brouillon** : rien n'est visible sur le
+site. Vérifiez, puis « Publier le tableau final », ou « Supprimer ce brouillon » pour recommencer. Pour les tournois sans
+poules, le tirage préparé peut aussi être supprimé avant publication (« Supprimer le brouillon »), c'est noté au journal.
+
+## 8. Tournois passés (avant la plateforme)
+
+Compétition → **Tournois passés** :
+
+1. « Nouveau tournoi passé » : nom, dates, ville, format, logo. Il est créé **en brouillon** (invisible).
+2. « Saisie rapide des matchs » : collez tous les résultats, une ligne par match sous un titre de phase :
+
+   ```
+   [Poule A]
+   Lions 2-1 Aigles | 12/05/2025 16:00
+   [Quarts de finale]
+   Lions 1-1 Éléphants (4-3 tab)
+   [Finale]
+   Lions 2-0 Panthères
+   ```
+
+   Titres reconnus : Poule A…, Barrages, Huitièmes, Quarts, Demi-finales, 3e place, Finale. Les équipes inconnues sont
+   créées ; ressaisir un match le met à jour (pas de doublon). La date est facultative. Saisissez les matchs du tableau
+   final dans l'ordre du tableau (le 1er et le 2e se retrouvent au tour suivant…).
+   Ou « Ajouter un match » pour un match à la fois.
+3. « Buteurs et cartons » sur chaque match : nom du joueur, minute facultative, type (normal, penalty, contre son camp).
+   Les joueurs sont retrouvés ou ajoutés, et leur carrière est mise à jour.
+4. Les classements des poules, le tableau final et le champion (vainqueur de la finale) se calculent tout seuls.
+5. « Publier ce tournoi » : il apparaît comme un tournoi terminé (poules, classements, phase finale, matchs, statistiques).
+   **Aucune alerte et aucun e-mail** ne sont envoyés, ni pendant la saisie, ni à la publication.
+6. Historique et palmarès : Compétition → Palmarès → « Proposer depuis les résultats ».

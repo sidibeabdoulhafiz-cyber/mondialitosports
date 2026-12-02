@@ -69,6 +69,8 @@ class Tournoi extends Model
         'regles_phases',
         'etapes',
         'petite_finale',
+        'tableau_final',
+        'est_archive',
         'historique_publie',
         'bilan',
     ];
@@ -93,6 +95,8 @@ class Tournoi extends Model
         'regles_phases' => 'array',
         'etapes' => 'array',
         'petite_finale' => 'boolean',
+        'tableau_final' => 'array',
+        'est_archive' => 'boolean',
         'ordre_tirage' => 'array',
         'historique_publie' => 'boolean',
         'tirage_rappel_envoye_at' => 'datetime',

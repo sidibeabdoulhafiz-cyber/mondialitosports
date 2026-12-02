@@ -22,7 +22,9 @@ use App\Services\Competition\Criteres;
 use App\Services\Competition\Etapes;
 use App\Services\Competition\Regles;
 use App\Services\EliminationDirecteService;
+use App\Services\TableauPersonnalise;
 use App\Support\FormatTournoi;
+use App\Support\SchemaTournoi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -54,6 +56,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class TournoiResource extends Resource
@@ -131,6 +134,47 @@ class TournoiResource extends Resource
                             ->default(SystemeCroisement::Rotation->value)->required()
                             ->visible(fn (Get $get) => $get('format_competition') !== 'elimination')
                             ->helperText(fn (Get $get) => ($c = $get('systeme_croisement')) ? SystemeCroisement::tryFrom($c instanceof SystemeCroisement ? $c->value : (string) $c)?->explication() : null),
+                        // Tableau défini par l'organisation : premier tour et appariements des tours suivants
+                        TextInput::make('tableau_final.premier')->label('Premier tour du tableau final (duels)')
+                            ->placeholder('1A-2B, 1B-2A, 1C-2D, 1D-2C')->visible(fn (Get $get) => $get('format_competition') !== 'elimination' && (($c = $get('systeme_croisement')) instanceof SystemeCroisement ? $c->value : (string) $c) === 'personnalise')->live(onBlur: true)
+                            ->helperText('Dans l’ordre des matchs : le 1er duel est QF1, le 2e QF2… « 1A » = 1er de la poule A, « 2B » = 2e de la poule B, « R1 » = 1er repêché.')
+                            ->hintAction(Action::make('modelesTableau')->label('Charger un modèle')->icon('heroicon-o-sparkles')
+                                ->schema([Select::make('modele')->label('Modèle')->required()->options([
+                                    '4' => '4 poules : QF1 1er A–2e B, QF2 1er B–2e A, QF3 1er C–2e D, QF4 1er D–2e C ; DF1 QF1–QF3, DF2 QF2–QF4',
+                                    '2' => '2 poules : DF1 1er A–2e B, DF2 1er B–2e A',
+                                    '8' => '8 poules : huitièmes croisés A/B, C/D, E/F, G/H',
+                                ])])
+                                ->action(function (array $data, Set $set) {
+                                    $m = ['4' => TableauPersonnalise::MODELE_4_POULES, '2' => TableauPersonnalise::MODELE_2_POULES,
+                                        '8' => TableauPersonnalise::MODELE_8_POULES][$data['modele']];
+                                    $set('tableau_final.premier', $m['premier']);
+                                    $set('tableau_final.suivants', array_map(fn ($p) => ['paires' => $p], $m['suivants']));
+                                }))
+                            ->rules([fn (Get $get) => function ($attribute, $value, $fail) use ($get) {
+                                if (($c = $get('systeme_croisement')) instanceof SystemeCroisement ? $c !== SystemeCroisement::Personnalise : $c !== 'personnalise') {
+                                    return;
+                                }
+                                foreach (TableauPersonnalise::erreurs(['premier' => (string) $value, 'suivants' => (array) $get('tableau_final.suivants')]) as $e) {
+                                    $fail($e);
+                                }
+                            }]),
+                        Repeater::make('tableau_final.suivants')->label('Tours suivants (vainqueurs)')
+                            ->visible(fn (Get $get) => $get('format_competition') !== 'elimination' && (($c = $get('systeme_croisement')) instanceof SystemeCroisement ? $c->value : (string) $c) === 'personnalise')->live()
+                            ->schema([TextInput::make('paires')->hiddenLabel()->placeholder('1-3, 2-4')->required()])
+                            ->addActionLabel('Ajouter un tour')->reorderable(false)->defaultItems(0)
+                            ->helperText('« 1-3, 2-4 » : vainqueur du match 1 contre vainqueur du match 3, vainqueur du 2 contre vainqueur du 4. Dernier tour : « 1-2 » (finale).'),
+                        Text::make(function (Get $get) {
+                            $config = ['premier' => (string) $get('tableau_final.premier'), 'suivants' => (array) $get('tableau_final.suivants')];
+                            $erreurs = TableauPersonnalise::erreurs($config);
+                            if ($erreurs) {
+                                return new HtmlString('<span style="color:#b91c1c;font-weight:600">À corriger : '.e(implode(' ', $erreurs)).'</span>');
+                            }
+                            $t = new Tournoi(['tableau_final' => $config]);
+                            $lignes = collect(SchemaTournoi::toursPersonnalises($t))
+                                ->map(fn ($tour) => '<strong>'.e($tour['nom']).'</strong> : '.collect($tour['matchs'])->map(fn ($m) => e($m['libelle'].' '.$m['a'].' – '.$m['b']))->implode(' · '));
+
+                            return new HtmlString('<span style="color:#15803d;font-weight:600">Tableau valable.</span><br>'.$lignes->implode('<br>'));
+                        })->visible(fn (Get $get) => $get('format_competition') !== 'elimination' && (($c = $get('systeme_croisement')) instanceof SystemeCroisement ? $c->value : (string) $c) === 'personnalise'),
                         Text::make(function (Get $get) {
                             $max = max(0, (int) $get('max_equipe'));
                             $parPoule = max(1, (int) $get('max_equipe_poule'));

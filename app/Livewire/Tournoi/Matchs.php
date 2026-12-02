@@ -7,7 +7,6 @@ use App\Models\Phase;
 use App\Models\Tournoi;
 use App\Support\Seo;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -53,7 +52,9 @@ class Matchs extends Component
         $phases = Phase::where('tournoi_id', $this->tournoiId)
             ->with(['poules' => fn ($q) => $q->orderBy('nom')])
             ->orderBy('ordre')
-            ->get();
+            ->get()
+            ->reject(fn ($p) => (bool) ($p->regles['brouillon'] ?? false))
+            ->values();
 
         $type = $this->groupe[0] ?? null;
         $id = (int) substr($this->groupe, 1);
@@ -80,7 +81,7 @@ class Matchs extends Component
         $onglet = $this->vue ?: ($aVenir->isNotEmpty() ? 'a_venir' : 'resultats');
 
         // Aucun match au calendrier (quel que soit le filtre) : la page montre le schéma complet du tournoi
-        $aucunMatch = ! \App\Models\Fixture::publics()->where('tournoi_id', $this->tournoiId)->exists();
+        $aucunMatch = ! Fixture::publics()->where('tournoi_id', $this->tournoiId)->exists();
 
         return view('livewire.tournoi.matchs', compact('phases', 'direct', 'aVenir', 'resultats', 'tournoi', 'onglet', 'aucunMatch'))
             ->title('Matchs et résultats | '.$tournoi->nom)->layoutData(['tournoi' => $tournoi]);

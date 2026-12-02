@@ -9,6 +9,19 @@
             </div>
         @endif
 
+        {{-- Dessin des croisements : exactement ce que verront les participants (page « Comment se joue le tournoi ») --}}
+        @php $t = $this->tournoi(); @endphp
+        <x-filament::section heading="Schéma des croisements" description="Le dessin public du tableau, d’après les règles du tournoi. Avec les noms des qualifiés quand ils sont connus." collapsible :collapsed="$phases->isNotEmpty() && ! $this->phaseBrouillon()">
+            <div class="ms-admin-schema">
+                @if ($t->estElimination())
+                    <x-ms.schema-elimination :tournoi="$t" />
+                @else
+                    <x-ms.schema-tournoi :tournoi="$t" partie="tableau" :noms="$t->systeme_croisement === \App\Enums\SystemeCroisement::Personnalise ? $this->nomsParPlace($t) : []" />
+                @endif
+            </div>
+            <p class="mt-2 text-xs text-gray-500">Page publique : <a href="{{ route('tournois.schema', $t) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.@if (! $t->estElimination()) Tableau défini, modèles et appariements : fiche du tournoi, section « Format sportif ».@endif</p>
+        </x-filament::section>
+
         @if ($tpt)
             @php $erreursPlan = collect($planPrevu)->flatMap(fn ($t) => $t['erreurs'] ?? []); @endphp
             @if ($erreursPlan->isNotEmpty())
@@ -105,7 +118,8 @@
         {{-- 2-4. Tours éliminatoires --}}
         @forelse ($phases as $phase)
             @php $sansMatch = $phase->croisements->whereNull('fixture_id')->whereNull('gagnant_id')->count(); @endphp
-            <x-filament::section :heading="$phase->nom" :description="$phase->croisements->count().' duel(s)'">
+            @php $estBrouillon = (bool) ($phase->regles['brouillon'] ?? false); @endphp
+            <x-filament::section :heading="$phase->nom.($estBrouillon ? ' · brouillon (non publié)' : '')" :description="$estBrouillon ? 'Rien n’est visible sur le site. Vérifiez puis « Publier le tableau final », ou « Supprimer ce brouillon ».' : $phase->croisements->count().' duel(s)'">
                 <x-slot name="afterHeader">
                     <div class="flex flex-wrap gap-2">
                         @if ($sansMatch){{ ($this->creerMatchsAction)(['phase' => $phase->id]) }}@endif
@@ -121,7 +135,7 @@
                         @endphp
                         <li class="rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10" wire:key="c-{{ $c->id }}">
                             <div class="flex items-center justify-between gap-2 border-b border-gray-100 px-3 py-2 text-xs text-gray-500 dark:border-white/5">
-                                <span>Duel {{ $c->position_croisement }}@if ($f?->date_planifie) · {{ $f->date_planifie->translatedFormat('D j M, H\hi') }}@endif</span>
+                                <span>{{ $t->systeme_croisement === \App\Enums\SystemeCroisement::Personnalise ? \App\Services\TableauPersonnalise::libelleMatch($phase->croisements->count(), $c->position_croisement) : 'Duel '.$c->position_croisement }}@if ($f?->date_planifie) · {{ $f->date_planifie->translatedFormat('D j M, H\hi') }}@endif</span>
                                 @if ($f)
                                     <a href="{{ $urlMatch($f) }}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ $f->statut?->value === 'termine' ? 'Feuille de match' : 'Saisir le score' }}</a>
                                 @elseif ($c->gagnant_id)

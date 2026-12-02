@@ -9,17 +9,20 @@ use App\Filament\Support\ChoixTournoi;
 use App\Filament\Support\ProgrammationMatchs;
 use App\Models\Croisement;
 use App\Models\DecisionQualification;
+use App\Models\Equipe;
 use App\Models\Fixture;
 use App\Models\JournalCompetition;
 use App\Models\Phase;
 use App\Models\Qualification;
 use App\Models\Tirage;
+use App\Models\Tournoi;
 use App\Services\Competition\Moteur;
 use App\Services\CroisementService;
 use App\Services\EliminationDirecteService;
 use App\Services\PhaseFinaleService;
 use App\Services\QualificationService;
 use App\Services\SystemesCroisement;
+use App\Services\TableauPersonnalise;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -32,6 +35,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use UnitEnum;
@@ -223,17 +227,31 @@ class PhasesFinales extends Page
                     $systeme = SystemeCroisement::from($data['type']);
                     $t = $this->tournoi();
                     // Libre : les duels saisis ; sinon les duels calculés selon la règle du système choisi
-                    $paires = $systeme === SystemeCroisement::Libre
-                        ? collect($data['paires'] ?? [])->map(fn ($p) => [(int) $p['a'], (int) $p['b']])->all()
-                        : app(SystemesCroisement::class)->paires($systeme, app(SystemesCroisement::class)->places($t));
+                    $paires = match ($systeme) {
+                        SystemeCroisement::Libre => collect($data['paires'] ?? [])->map(fn ($p) => [(int) $p['a'], (int) $p['b']])->all(),
+                        SystemeCroisement::Personnalise => TableauPersonnalise::duelsReels($t, app(SystemesCroisement::class)->places($t)),
+                        default => app(SystemesCroisement::class)->paires($systeme, app(SystemesCroisement::class)->places($t)),
+                    };
+                    if ($systeme === SystemeCroisement::Personnalise) {
+                        $erreurs = TableauPersonnalise::erreurs(TableauPersonnalise::config($t));
+                        $manque = collect($paires)->flatten()->contains(null);
+                        if ($erreurs || ! $paires || $manque) {
+                            Notification::make()->danger()->title('Tableau défini incomplet')->persistent()
+                                ->body($erreurs ? implode(' ', $erreurs) : ($paires ? 'Une place du tableau (« 1A », « 2B »…) ne correspond à aucune équipe qualifiée. Vérifiez les qualifiés et le tableau dans la fiche du tournoi.' : 'Définissez le tableau dans la fiche du tournoi (section Format sportif).'))->send();
+
+                            return;
+                        }
+                    }
                     $t->update(['systeme_croisement' => $systeme]);
                     $type = match ($systeme) {
+                        SystemeCroisement::Personnalise => TypeCroisementEliminatoire::Libre,
                         SystemeCroisement::Tirage => TypeCroisementEliminatoire::Tirage,
                         SystemeCroisement::Classement => TypeCroisementEliminatoire::Classement,
                         SystemeCroisement::Rotation => TypeCroisementEliminatoire::Poule,
                         default => TypeCroisementEliminatoire::Libre,
                     };
                     $r = (new CroisementService)->genererCroisements($t, $type, $paires, $systeme !== SystemeCroisement::Libre);
+                    $estPerso = $systeme === SystemeCroisement::Personnalise;
                     if (! ($r['success'] ?? false)) {
                         Notification::make()->danger()->title($r['titre'] ?? 'Erreur')->body($r['message'] ?? '')->send();
 
@@ -241,8 +259,43 @@ class PhasesFinales extends Page
                     }
                     if ($phase = $this->service()->dernierePhase($this->tournoi())) {
                         $this->service()->creerMatchs($phase);
+                        // Brouillon : rien n'est visible sur le site avant « Publier le tableau final »
+                        $phase->update(['regles' => array_merge((array) $phase->regles, ['brouillon' => true])]);
+                        Fixture::where('phase_id', $phase->id)->update(['est_publie' => false]);
                     }
-                    Notification::make()->success()->title($r['message'])->body('Les matchs sont créés : programmez leur date dans « Matchs et résultats ».')->send();
+                    Notification::make()->success()->title('Croisements préparés en brouillon')
+                        ->body('Vérifiez le tableau ci-dessous, puis cliquez sur « Publier le tableau final » (ou « Supprimer ce brouillon »).')->send();
+                }),
+            Action::make('publierTableau')->label('Publier le tableau final')->icon(Heroicon::OutlinedMegaphone)->color('success')
+                ->visible(fn () => ! $elim() && $this->phaseBrouillon())
+                ->requiresConfirmation()->modalDescription('Les affiches et leurs matchs deviennent visibles sur le site (Phase finale, Matchs).')
+                ->action(function () {
+                    $p = $this->phaseBrouillon();
+                    $p->update(['regles' => Arr::except((array) $p->regles, 'brouillon')]);
+                    Fixture::where('phase_id', $p->id)->update(['est_publie' => true]);
+                    Notification::make()->success()->title('Tableau final publié.')->body('Programmez la date des matchs dans « Matchs et résultats ».')->send();
+                }),
+            Action::make('supprimerBrouillonTableau')->label('Supprimer ce brouillon')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
+                ->visible(fn () => ! $elim() && $this->phaseBrouillon())
+                ->requiresConfirmation()->modalDescription('Ce tour non publié, ses duels et ses matchs sont supprimés. Personne ne les a vus. Vous pourrez générer à nouveau les croisements.')
+                ->action(function () {
+                    $p = $this->phaseBrouillon();
+                    DB::transaction(function () use ($p) {
+                        Croisement::where('phase_id', $p->id)->delete();
+                        Fixture::where('phase_id', $p->id)->delete();
+                        $p->delete();
+                    });
+                    Notification::make()->success()->title('Brouillon supprimé.')->send();
+                }),
+            Action::make('supprimerBrouillonTirage')->label('Supprimer le brouillon')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
+                ->visible(fn () => $tpt() && $moteur()->brouillon($this->tournoi()))
+                ->requiresConfirmation()->modalDescription('Le tirage préparé (non publié) est abandonné : aucun match n’est créé, rien n’apparaît sur le site. Il reste dans le journal.')
+                ->action(function () {
+                    $b = app(Moteur::class)->brouillon($this->tournoi());
+                    $b?->update(['statut' => 'abandonne']);
+                    JournalCompetition::create(['tournoi_id' => $this->tournoiId, 'user_id' => auth()->id(), 'action' => 'brouillon_supprime',
+                        'details' => 'Brouillon du tirage du tour '.$b?->numero_tour.' supprimé avant publication.']);
+                    Notification::make()->success()->title('Brouillon supprimé.')->send();
                 }),
             Action::make('tourSuivant')->label('Tour suivant')->icon(Heroicon::OutlinedArrowPath)->color('success')
                 ->visible(fn () => ! $tpt() && Croisement::where('tournoi_id', $this->tournoiId)->exists())
@@ -267,6 +320,35 @@ class PhasesFinales extends Page
                     Notification::make()->success()->title('Phase finale supprimée.')->send();
                 }),
         ];
+    }
+
+    /** Tour du tableau final préparé mais pas encore publié (mode poules). */
+    public function phaseBrouillon(): ?Phase
+    {
+        return $this->tournoiId ? Phase::where('tournoi_id', $this->tournoiId)->where('type', '!=', 'groupes')->get()
+            ->first(fn ($p) => ($p->regles['brouillon'] ?? false)) : null;
+    }
+
+    /** Noms des équipes qualifiées par place (« 1A » => « Lions »), pour le dessin du tableau défini. */
+    public function nomsParPlace(Tournoi $t): array
+    {
+        $places = app(SystemesCroisement::class)->places($t);
+        $noms = Equipe::whereIn('id', array_column($places, 'id'))->pluck('nom', 'id');
+        $codes = [];
+        foreach ($places as $p) {
+            $codes[$p['rang'].chr(65 + $p['ordrePoule'])] = $noms[$p['id']] ?? null;
+        }
+        // Repêchés « R1 »… : ceux que duelsReels place sur ces codes
+        foreach (TableauPersonnalise::duels(TableauPersonnalise::config($t)['premier']) as $i => $d) {
+            $reels = TableauPersonnalise::duelsReels($t, $places)[$i] ?? [];
+            foreach ($d as $k => $code) {
+                if (str_starts_with($code, 'R') && ($reels[$k] ?? null)) {
+                    $codes[$code] = $noms[$reels[$k]] ?? null;
+                }
+            }
+        }
+
+        return array_filter($codes);
     }
 
     private function optionsQualifies(): array

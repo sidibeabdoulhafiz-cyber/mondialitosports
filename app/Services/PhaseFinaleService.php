@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\TypePhase;
+use App\Enums\SystemeCroisement;
 use App\Models\Croisement;
 use App\Models\Fixture;
 use App\Models\Phase;
@@ -59,6 +59,7 @@ class PhaseFinaleService
             $gagnant = $f->vainqueurId();
             if (! $gagnant) {
                 $aDepartager[] = $c->id;
+
                 continue;
             }
             $c->update(['gagnant_id' => $gagnant]);
@@ -117,7 +118,15 @@ class PhaseFinaleService
         DB::transaction(function () use ($t, $type, $duels, &$suivante) {
             $suivante = Phase::create(['tournoi_id' => $t->id, 'type' => $type, 'nom' => self::NOMS[$type], 'ordre' => self::ORDRE[$type],
                 'type_croisement' => $duels->first()->phase?->type_croisement?->value ?? 'tirage', 'statut' => 'en_attente']);
-            foreach ($duels->chunk(2)->values() as $i => $paire) {
+            // Tableau défini par l'organisation : « 1-3, 2-4 » (vainqueur du 1er match contre vainqueur du 3e…) ;
+            // sinon les duels voisins (1-2, 3-4…).
+            $index = Phase::where('tournoi_id', $t->id)->whereNotIn('type', ['groupes', 'troisieme_place'])->count() - 2;   // le nouveau tour est déjà créé
+            $config = $t->systeme_croisement === SystemeCroisement::Personnalise ? TableauPersonnalise::pairesTour($t, $index) : null;
+            $parPosition = $duels->values();
+            $paires = $config && count($config) * 2 === $parPosition->count()
+                ? collect($config)->map(fn ($p) => collect([$parPosition[$p[0] - 1], $parPosition[$p[1] - 1]]))
+                : $duels->chunk(2)->values();
+            foreach ($paires->values() as $i => $paire) {
                 [$a, $b] = $paire->values()->all();
                 Croisement::create(['tournoi_id' => $t->id, 'phase_id' => $suivante->id, 'equipe1_id' => $a->gagnant_id, 'equipe2_id' => $b->gagnant_id,
                     'position_croisement' => $i + 1]);

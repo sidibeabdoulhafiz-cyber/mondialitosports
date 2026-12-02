@@ -3,7 +3,10 @@
 namespace App\Support;
 
 use App\Enums\ChoixDerniereEquipe;
+use App\Enums\SystemeCroisement;
 use App\Models\Tournoi;
+use App\Services\SystemesCroisement;
+use App\Services\TableauPersonnalise;
 
 /**
  * Données du schéma « Comment se joue le tournoi » : des poules jusqu'au champion, selon les règles du tournoi.
@@ -12,7 +15,7 @@ use App\Models\Tournoi;
  */
 class SchemaTournoi
 {
-    public static function pour(Tournoi $t): array
+    public static function pour(Tournoi $t, array $noms = []): array
     {
         $parQualifies = max(1, (int) ($t->nbr_equipe_qualifie_poule ?: 2));
         $poules = self::poules($t);
@@ -23,8 +26,10 @@ class SchemaTournoi
         $systeme = $t->choix_derniere_equipe ?? ChoixDerniereEquipe::Best4e;
 
         $graines = self::graines($poules, $parQualifies, $libres, $places);
-        $croisement = $t->systeme_croisement ?? \App\Enums\SystemeCroisement::Rotation;
-        $tours = self::tours($places, self::premierTour($croisement, $graines));
+        $croisement = $t->systeme_croisement ?? SystemeCroisement::Rotation;
+        $tours = $croisement === SystemeCroisement::Personnalise && TableauPersonnalise::duels(TableauPersonnalise::config($t)['premier'])
+            ? self::toursPersonnalises($t, $noms)
+            : self::tours($places, self::premierTour($croisement, $graines));
 
         return [
             'poules' => $poules,
@@ -123,20 +128,20 @@ class SchemaTournoi
      * Duels du premier tour selon le système d'affrontement du tournoi (mêmes règles que l'administration).
      * Système avec tirage ou choix : les adversaires tirés au sort sont indiqués comme tels.
      */
-    private static function premierTour(\App\Enums\SystemeCroisement $s, array $graines): array
+    private static function premierTour(SystemeCroisement $s, array $graines): array
     {
         $vide = fn (string $l) => ['libelle' => $l, 'repeche' => false, 'poule' => null];
-        if ($s === \App\Enums\SystemeCroisement::Libre) {
+        if ($s === SystemeCroisement::Libre) {
             return array_fill(0, intdiv(count($graines), 2), [$vide('Fixé par l’organisation'), $vide('Fixé par l’organisation')]);
         }
-        if ($s === \App\Enums\SystemeCroisement::Tirage) {
+        if ($s === SystemeCroisement::Tirage) {
             return array_fill(0, intdiv(count($graines), 2), [$vide('Tiré au sort'), $vide('Tiré au sort')]);
         }
         $places = array_map(fn ($g, $i) => ['id' => $i, 'poule' => $g['poule'], 'ordrePoule' => $g['ordrePoule'], 'rang' => $g['rang'], 'cle' => [0, 0, 0]],
             $graines, array_keys($graines));
-        $paires = app(\App\Services\SystemesCroisement::class)->paires($s, $places, 1);
+        $paires = app(SystemesCroisement::class)->paires($s, $places, 1);
         $duels = array_map(fn ($d) => [$graines[$d[0]], $graines[$d[1]]], $paires);
-        if ($s === \App\Enums\SystemeCroisement::TetesDeSerie) {
+        if ($s === SystemeCroisement::TetesDeSerie) {
             $duels = array_map(fn ($d) => [$d[0], $vide('Adversaire tiré au sort')], $duels);
         }
 
@@ -169,6 +174,45 @@ class SchemaTournoi
             $nbMatchs <= 8 => $ord(false).' huitième',
             default => $ord(false).' seizième',
         };
+    }
+
+    /**
+     * Tableau défini par l'organisation : QF1 « 1er A – 2e B »…, puis « Vainqueur QF1 » contre « Vainqueur QF3 »…
+     * Quand les qualifiés sont connus ($noms : code => nom d'équipe), leurs noms remplacent « 1er A ».
+     */
+    public static function toursPersonnalises(Tournoi $t, array $noms = []): array
+    {
+        $T = TableauPersonnalise::class;
+        $c = $T::config($t);
+        $duels = $T::duels($c['premier']);
+        $nomsTours = [16 => 'Seizièmes de finale', 8 => 'Huitièmes de finale', 4 => 'Quarts de finale', 2 => 'Demi-finales', 1 => 'Finale'];
+        $tours = [];
+        $numero = 0;
+        $n = count($duels);
+        $matchs = [];
+        foreach ($duels as $i => [$a, $b]) {
+            $matchs[] = ['numero' => ++$numero, 'libelle' => $T::libelleMatch($n, $i + 1), 'a' => $noms[$a] ?? $T::libellePlace($a), 'b' => $noms[$b] ?? $T::libellePlace($b),
+                'repecheA' => str_starts_with($a, 'R'), 'repecheB' => str_starts_with($b, 'R'), 'codeA' => $T::libellePlace($a), 'codeB' => $T::libellePlace($b)];
+        }
+        $tours[] = ['nom' => $nomsTours[$n] ?? 'Premier tour', 'matchs' => $matchs];
+        $k = 0;
+        while ($n > 1) {
+            $paires = $T::pairesTour($t, $k) ?? array_map(fn ($i) => [2 * $i + 1, 2 * $i + 2], range(0, intdiv($n, 2) - 1));
+            $prec = $n;
+            $n = count($paires);
+            $matchs = [];
+            foreach ($paires as $i => [$x, $y]) {
+                $matchs[] = ['numero' => ++$numero, 'libelle' => $T::libelleMatch($n, $i + 1), 'a' => 'Vainqueur '.$T::libelleMatch($prec, $x), 'b' => 'Vainqueur '.$T::libelleMatch($prec, $y),
+                    'repecheA' => false, 'repecheB' => false];
+            }
+            $tours[] = ['nom' => $nomsTours[$n] ?? 'Tour', 'matchs' => $matchs];
+            $k++;
+            if ($n === $prec) {
+                break;   // configuration incomplète : on s'arrête
+            }
+        }
+
+        return $tours;
     }
 
     private static function tours(int $places, array $duels): array

@@ -3,13 +3,13 @@
     partie = 'complet' (parcours, poules, tableau, questions) ou 'tableau' (tableau final vide seulement).
     Sert à la réunion des présidents et au tirage au sort : tout le monde voit le chemin jusqu'à la finale.
 --}}
-@props(['tournoi', 'partie' => 'complet'])
+@props(['tournoi', 'partie' => 'complet', 'noms' => []])
 @if ($tournoi?->estElimination())
     {{-- Pas de poules : le parcours tour par tour, dessiné à partir des règles du tournoi --}}
     <x-ms.schema-elimination :tournoi="$tournoi" {{ $attributes }} />
 @else
 @php
-    $s = \App\Support\SchemaTournoi::pour($tournoi);
+    $s = \App\Support\SchemaTournoi::pour($tournoi, $noms);
     $ord = fn (int $r) => \App\Support\SchemaTournoi::ordinal($r);
     $systeme = $s['systeme'];
     $complet = $partie === 'complet';
@@ -75,7 +75,7 @@
     <section aria-labelledby="sch-tableau">
         <h2 id="sch-tableau" class="ms-titre text-2xl">Le tableau final</h2>
         <p class="mt-1 text-sm text-ms-gris">
-            {{ $s['places'] }} équipes, {{ $s['nbMatchsFinale'] }} matchs, du {{ mb_strtolower($s['premierTour']) }} à la finale. Les noms des équipes s’afficheront ici à la fin des poules.
+            {{ $s['places'] }} équipes, {{ $s['nbMatchsFinale'] }} matchs, {{ $s['places'] > 2 ? 'des '.mb_strtolower($s['premierTour']).' à la finale' : 'une finale' }}. Les noms des équipes s’afficheront ici à la fin des poules.
         </p>
         <div class="mt-3 rounded-3xl bg-ms-ciel p-4 text-sm ring-1 ring-ms-bleu/15">
             <p class="font-bold">Affrontements : {{ $s['croisement']->court() }}</p>
@@ -94,8 +94,8 @@
                             @foreach ($tour['matchs'] as $m)
                                 <div class="rounded-2xl bg-white ring-1 {{ $loop->parent->last ? 'ring-2 ring-ms-jaune' : 'ring-ms-ligne' }}">
                                     <p class="border-b border-ms-ligne/70 px-3 py-1 text-[11px] font-bold text-ms-bleu">{{ $m['libelle'] }}</p>
-                                    @foreach ([[$m['a'], $m['repecheA']], [$m['b'], $m['repecheB']]] as [$equipe, $repeche])
-                                        <p class="truncate px-3 py-1.5 text-sm {{ ! $loop->last ? 'border-b border-ms-ligne/70' : '' }} {{ $repeche ? 'italic text-ms-bleu' : (str_starts_with($equipe, 'Vainqueur') ? 'text-ms-gris' : 'font-semibold') }}">{{ $equipe }}</p>
+                                    @foreach ([[$m['a'], $m['repecheA'], $m['codeA'] ?? null], [$m['b'], $m['repecheB'], $m['codeB'] ?? null]] as [$equipe, $repeche, $code])
+                                        <p class="truncate px-3 py-1.5 text-sm {{ ! $loop->last ? 'border-b border-ms-ligne/70' : '' }} {{ $repeche ? 'italic text-ms-bleu' : (str_starts_with($equipe, 'Vainqueur') ? 'text-ms-gris' : 'font-semibold') }}">{{ $equipe }}@if ($code && $code !== $equipe)<span class="block text-[11px] font-normal not-italic text-ms-gris">{{ $code }}</span>@endif</p>
                                     @endforeach
                                 </div>
                             @endforeach

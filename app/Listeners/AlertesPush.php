@@ -117,6 +117,7 @@ class AlertesPush
         }
         $f->loadMissing(['tournoi', 'equipeDomicile', 'equipeExterieur']);
 
-        return $f->tournoi?->estPublic() && $f->equipeDomicile && $f->equipeExterieur ? $f : null;
+        // Tournoi passé saisi après coup : jamais d'alerte
+        return $f->tournoi?->estPublic() && ! $f->tournoi->est_archive && $f->equipeDomicile && $f->equipeExterieur ? $f : null;
     }
 }

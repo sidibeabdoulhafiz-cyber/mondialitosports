@@ -43,7 +43,7 @@ class SystemesCroisement
     /** @return array<int, array{0: mixed, 1: mixed}> duels [id, id] dans l'ordre du tableau */
     public function paires(SystemeCroisement $s, array $places, ?int $graine = null): array
     {
-        if (count($places) < 2 || $s === SystemeCroisement::Libre) {
+        if (count($places) < 2 || in_array($s, [SystemeCroisement::Libre, SystemeCroisement::Personnalise], true)) {
             return [];
         }
         if ($graine !== null) {

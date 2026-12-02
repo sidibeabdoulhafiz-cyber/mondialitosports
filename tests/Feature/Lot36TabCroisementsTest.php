@@ -13,7 +13,9 @@ use App\Models\Qualification;
 use App\Models\Tournoi;
 use App\Models\User;
 use App\Services\PhaseFinaleService;
+use App\Services\QualificationService;
 use App\Services\SystemesCroisement;
+use App\Support\SchemaTournoi;
 use Livewire\Livewire;
 
 /** Places abstraites : $poules poules, $parPoule qualifiés par poule, $repeches repêchés. */
@@ -82,7 +84,7 @@ test('tous les systèmes automatiques : chaque qualifié une seule fois, jamais 
     $s = app(SystemesCroisement::class);
     $formats = [[4, 2, 0], [3, 2, 2], [2, 2, 0], [8, 2, 0], [6, 2, 4], [5, 3, 1], [4, 1, 0], [3, 1, 1]];
     foreach (SystemeCroisement::cases() as $sys) {
-        if ($sys === SystemeCroisement::Libre) {
+        if (in_array($sys, [SystemeCroisement::Libre, SystemeCroisement::Personnalise], true)) {
             continue;
         }
         foreach ($formats as [$poules, $par, $rep]) {
@@ -125,7 +127,7 @@ test('tirs au but : obligatoires sur un nul du tableau final, ils désignent le 
     $this->seed();
     $this->actingAs(User::where('role', 'admin')->firstOrFail());
     $t = tournoi36(4);
-    Livewire::test(PhasesFinales::class)->set('tournoiId', $t->id)->callAction('croisements', ['type' => 'rotation']);
+    Livewire::test(PhasesFinales::class)->set('tournoiId', $t->id)->callAction('croisements', ['type' => 'rotation'])->callAction('publierTableau');
     $c = Croisement::where('tournoi_id', $t->id)->orderBy('position_croisement')->first();
     $f = $c->fixture;
     $f->update(['statut' => 'encours', 'score_domicile' => 1, 'score_exterieur' => 1]);
@@ -170,7 +172,7 @@ test('match de poule nul : pas de tirs au but demandés', function () {
 test('schéma du tournoi : il montre le système d’affrontement et ses affiches', function () {
     $t = Tournoi::create(['nom' => 'Coupe miroir', 'description' => 'Test', 'date_debut' => now()->addDays(5), 'date_fin' => now()->addDays(9),
         'max_equipe' => 16, 'max_equipe_poule' => 4, 'nbr_equipe_qualifie_poule' => 2, 'statut' => 'ouvert', 'systeme_croisement' => 'miroir']);
-    $s = \App\Support\SchemaTournoi::pour($t);
+    $s = SchemaTournoi::pour($t);
     expect(array_map(fn ($m) => $m['a'].' - '.$m['b'], $s['tours'][0]['matchs']))->toBe(['1er A - 2e D', '1er B - 2e C', '1er D - 2e A', '1er C - 2e B']);
     $this->get(route('tournois.matchs', $t))->assertOk()->assertSee('Affrontements : poules en miroir')->assertSee('tirs au but');
 
@@ -181,7 +183,7 @@ test('schéma du tournoi : il montre le système d’affrontement et ses affiche
 test('barrage : jamais la même poule, et un nul se règle aux tirs au but sans intervention', function () {
     $t = tournoi36(3);   // 6 qualifiés directs → 2 barrages : 3e C, 3e B, 3e A et 4e C
     $t->update(['choix_derniere_equipe' => 'barrage']);
-    $s = app(\App\Services\QualificationService::class);
+    $s = app(QualificationService::class);
     expect($s->determinerQualifies($t->fresh())['action'])->toBe('barrage_cree');
     $m = $s->matchsBarrage($t);
     foreach ($m as $f) {

@@ -1,9 +1,14 @@
 <?php
+
 // app/Livewire/Public/Tournois/PhaseFinale.php
+
 namespace App\Livewire\Tournoi;
 
 use App\Enums\TypePhase;
-use App\Models\{Tournoi, Croisement};
+use App\Models\Croisement;
+use App\Models\Tournoi;
+use App\Support\Seo;
+use App\Support\SeoTournoi;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -26,7 +31,9 @@ class PhaseFinale extends Component
             ->where('type', TypePhase::Groupes->value)
             ->exists();
 
-        if (!$hasGroupes) return true;
+        if (! $hasGroupes) {
+            return true;
+        }
 
         $phaseGroupes = $this->tournoi->phases()
             ->where('type', TypePhase::Groupes->value)
@@ -37,18 +44,18 @@ class PhaseFinale extends Component
 
     public function render()
     {
-        \App\Support\Seo::page(
+        Seo::page(
             'Tableau des phases finales du tournoi '.$this->tournoi->nom.' : huitièmes, quarts, demi-finales et finale.',
             $this->tournoi->photo_couverture ?: $this->tournoi->logo,
         );
-        \App\Support\Seo::jsonLd(\App\Support\SeoTournoi::evenement($this->tournoi));
+        Seo::jsonLd(SeoTournoi::evenement($this->tournoi));
 
         $prete = $this->phaseFinalePrete();
 
-        if (!$prete) {
+        if (! $prete) {
             return view('livewire.tournoi.phase-finale', [
-                'prete'       => false,
-                'phases'      => collect(),
+                'prete' => false,
+                'phases' => collect(),
                 'croisements' => collect(),
             ])->title('Phase finale | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
         }
@@ -56,7 +63,9 @@ class PhaseFinale extends Component
         $phases = $this->tournoi->phases()
             ->where('type', '!=', TypePhase::Groupes->value)
             ->orderBy('ordre')
-            ->get();
+            ->get()
+            ->reject(fn ($p) => (bool) ($p->regles['brouillon'] ?? false))   // tableau préparé, pas encore publié
+            ->values();
 
         $croisements = Croisement::where('tournoi_id', $this->tournoi->id)
             ->whereIn('phase_id', $phases->pluck('id'))
@@ -71,8 +80,8 @@ class PhaseFinale extends Component
             ->groupBy('phase_id');
 
         return view('livewire.tournoi.phase-finale', [
-            'prete'       => $prete,
-            'phases'      => $phases,
+            'prete' => $prete,
+            'phases' => $phases,
             'croisements' => $croisements,
         ])->title('Phase finale | '.$this->tournoi->nom)->layoutData(['tournoi' => $this->tournoi]);
     }

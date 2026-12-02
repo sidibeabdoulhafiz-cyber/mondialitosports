@@ -33,7 +33,7 @@ class FenetreTournoi extends Component
             ?? $q()->where('statut', 'termine')->latest('date_planifie')->first();
 
         // Étape en cours : première phase non terminée (sinon la dernière)
-        $phases = Phase::where('tournoi_id', $tournoi->id)->orderBy('ordre')->get();
+        $phases = Phase::where('tournoi_id', $tournoi->id)->orderBy('ordre')->get()->reject(fn ($p) => (bool) ($p->regles['brouillon'] ?? false))->values();
         $etape = $phases->first(fn ($p) => ($p->statut?->value ?? $p->statut) !== 'termine') ?? $phases->last();
 
         // Encore en course : équipes du tour éliminatoire en cours qui n'ont pas perdu

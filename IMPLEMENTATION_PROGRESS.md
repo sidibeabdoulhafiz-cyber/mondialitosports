@@ -860,3 +860,17 @@ Architecture (extension de l'existant, pas de second système) :
 - Alertes : durée de garde (TTL) et priorité par type d'alerte pour les appareils hors connexion ; centre d'alertes
   (/alertes), cloche avec compteur, encadré des nouvelles alertes à l'ouverture et au retour de la connexion.
 - Tests : CarrieresTest (10 tests).
+
+## Lot 74 — Tableau final défini, dessin dans le back-office, brouillons, tournois passés
+
+- Migration 2026_12_03_100000 (ajouts) : tournois.tableau_final (json), tournois.est_archive.
+- Système d'affrontement « Tableau défini par l'organisation » (App\Services\TableauPersonnalise) : premier tour par
+  codes de places (1A-2B…, R1 pour les repêchés), tours suivants par numéros de matchs (1-3, 2-4) ; modèles 2/4/8 poules ;
+  vérification ; schéma public et PhaseFinaleService::genererTourSuivant suivent la configuration (QF1…, DF1…).
+- Back-office Phases finales : « Schéma des croisements » (dessin public, avec les noms des qualifiés), croisements
+  générés en brouillon (invisibles sur le site) → « Publier le tableau final » ou « Supprimer ce brouillon » ;
+  « Supprimer le brouillon » pour un tirage préparé (tour par tour / étapes).
+- Tournois passés (App\Services\ArchiveTournoi, page Filament TournoisPasses) : création en brouillon, saisie rapide
+  (texte), match par match, buteurs et cartons (joueurs et carrières créés), classements/tableau/champion calculés,
+  publication sans alerte ni e-mail (garde est_archive dans AlertesPush).
+- Tests : Lot74TableauDefiniTest, Lot74TournoisPassesTest.

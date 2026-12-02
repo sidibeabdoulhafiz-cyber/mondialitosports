@@ -2,6 +2,7 @@
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/components/ms/schema-*.blade.php';
 
 /* Police de la marque, servie par le site (mêmes fichiers que le site public) */
 @font-face { font-family: 'Barlow'; font-style: normal; font-display: swap; font-weight: 400; src: url('/fonts/barlow-latin-400.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
@@ -19,6 +20,11 @@
     --color-ms-navy: #000A67;
     --color-ms-bleu: #0C00FF;
     --color-ms-jaune: #FEF503;
+    --color-ms-fond: #F3F5FC;
+    --color-ms-ciel: #E8EBFF;
+    --color-ms-ligne: #DDE2F3;
+    --color-ms-gris: #5B6488;
+    --color-ms-direct: #E5372B;
     --font-ms-titre: 'Barlow', ui-sans-serif, sans-serif;
 }
 
@@ -26,3 +32,6 @@
 .fi-sidebar-nav-groups .fi-sidebar-group-label { letter-spacing: .02em; }
 .ms-titre { font-family: var(--font-ms-titre); font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
 .ms-score { font-family: var(--font-ms-titre); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+
+/* Schéma public affiché dans le back-office : couleurs du site, lisible aussi en mode sombre */
+.ms-admin-schema { color: var(--color-ms-navy); background: var(--color-ms-fond); border-radius: 1rem; padding: 1rem; }
