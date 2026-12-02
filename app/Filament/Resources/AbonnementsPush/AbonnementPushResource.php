@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AbonnementsPush;
 
 use App\Filament\Resources\AbonnementsPush\Pages\ListAbonnementsPush;
 use App\Filament\Resources\NotificationsPush\Pages\CreateNotificationPush;
+use App\Filament\Support\ColonnesDates;
 use App\Models\AbonnementPush;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -53,6 +54,7 @@ class AbonnementPushResource extends Resource
                 TextColumn::make('dernier_envoi_at')->label('Dernière alerte reçue')->since()->placeholder('Aucune')->sortable(),
                 TextColumn::make('echecs')->label('Échecs')->badge()->color(fn ($state) => $state ? 'warning' : 'gray')->alignCenter(),
                 TextColumn::make('created_at')->label('Abonné le')->date('d/m/Y')->sortable(),
+                ...ColonnesDates::make(avecCree: false),
             ])
             ->filters([
                 SelectFilter::make('theme')->label('Sujet')->options(AbonnementPush::THEMES)

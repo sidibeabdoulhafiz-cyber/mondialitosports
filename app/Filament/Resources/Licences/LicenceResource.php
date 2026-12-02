@@ -4,25 +4,28 @@ namespace App\Filament\Resources\Licences;
 
 use App\Enums\StatutLicence;
 use App\Filament\Resources\Licences\Pages\ListLicences;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Licence;
+use App\Support\Avatar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
-use App\Filament\Support\ChampImage;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
@@ -84,31 +87,32 @@ class LicenceResource extends Resource
             ->columns([
                 ImageColumn::make('photo_affichee')->label('')->circular()->imageSize(36)
                     ->state(fn (Licence $l) => ($p = $l->photoAffichee()) ? asset('storage/'.$p) : null)
-                    ->defaultImageUrl(fn (Licence $l) => \App\Support\Avatar::url(trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')))),
+                    ->defaultImageUrl(fn (Licence $l) => Avatar::url(trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')))),
                 TextColumn::make('numero_licence')->label('N°')->fontFamily('mono')->weight('semibold')->searchable()->copyable(),
                 TextColumn::make('joueur.nom')->label('Joueur')
                     ->state(fn (Licence $l) => trim(($l->joueur?->prenom ?? '').' '.($l->joueur?->nom ?? '')) ?: '-')
-                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('joueur', fn ($j) => $j->where("nom", "like", "%$search%")->orWhere("prenom", "like", "%$search%"))),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('joueur', fn ($j) => $j->where('nom', 'like', "%$search%")->orWhere('prenom', 'like', "%$search%"))),
                 TextColumn::make('equipe.nom')->label('Équipe')->searchable(),
                 TextColumn::make('est_gratuit')->label('Type')->badge()
                     ->formatStateUsing(fn ($state) => $state ? 'Offerte' : 'Payée')->color(fn ($state) => $state ? 'gray' : 'success'),
                 TextColumn::make('expire_at')->label('Expire le')->date('d/m/Y')->placeholder('-'),
                 TextColumn::make('statut')->badge(),
+                ...ColonnesDates::make('Délivrée le'),
             ])
             ->filters([
                 FiltreTournoi::make(),
                 SelectFilter::make('statut')->options(StatutLicence::class),
-                \Filament\Tables\Filters\TernaryFilter::make('est_gratuit')->label('Type')->trueLabel('Offertes')->falseLabel('Payées'),
+                TernaryFilter::make('est_gratuit')->label('Type')->trueLabel('Offertes')->falseLabel('Payées'),
             ])
             ->recordActions([
                 EditAction::make()->label('Modifier')->button()->color('gray'),
                 Action::make('voir')->label('Voir')->icon(Heroicon::OutlinedEye)->color('gray')
                     ->url(fn (Licence $l) => route('licences.show', $l->numero_licence))->openUrlInNewTab(),
                 ActionGroup::make([
-                static::changer('activer', 'Réactiver', StatutLicence::Active, Heroicon::OutlinedCheckCircle, 'success', 'réactivée'),
-                static::changer('suspendre', 'Suspendre', StatutLicence::Suspendus, Heroicon::OutlinedPauseCircle, 'warning', 'suspendue'),
-                static::changer('expirer', 'Marquer expirée', StatutLicence::Expire, Heroicon::OutlinedClock, 'gray', 'expirée'),
-            ])])
+                    static::changer('activer', 'Réactiver', StatutLicence::Active, Heroicon::OutlinedCheckCircle, 'success', 'réactivée'),
+                    static::changer('suspendre', 'Suspendre', StatutLicence::Suspendus, Heroicon::OutlinedPauseCircle, 'warning', 'suspendue'),
+                    static::changer('expirer', 'Marquer expirée', StatutLicence::Expire, Heroicon::OutlinedClock, 'gray', 'expirée'),
+                ])])
             ->emptyStateHeading('Aucune licence')
             ->emptyStateDescription('Utilisez « Créer les licences » : chaque joueur des équipes inscrites reçoit la sienne.');
     }

@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\NotificationsPush;
 
-use App\Filament\Support\ChampImage;
 use App\Filament\Resources\NotificationsPush\Pages\CreateNotificationPush;
 use App\Filament\Resources\NotificationsPush\Pages\ListNotificationsPush;
 use App\Filament\Resources\NotificationsPush\Pages\ViewNotificationPush;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Models\AbonnementPush;
 use App\Models\NotificationPush;
+use App\Models\Tournoi;
 use App\Models\User;
 use App\Services\Push\Notificateur;
 use BackedEnum;
@@ -26,7 +28,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 /** Notifications : composer un envoi (individuel ou collectif) et consulter l'historique. */
@@ -79,7 +81,7 @@ class NotificationPushResource extends Resource
                     ->options(NotificationPush::CIBLES)
                     ->icons(['tous' => Heroicon::OutlinedUsers, 'theme' => Heroicon::OutlinedTag, 'utilisateur' => Heroicon::OutlinedUser, 'tournoi' => Heroicon::OutlinedTrophy, 'abonnement' => Heroicon::OutlinedComputerDesktop]),
                 Select::make('cible_tournoi_id')->label('Tournoi')->required()->searchable()->live()
-                    ->options(fn () => \App\Models\Tournoi::orderByDesc('date_debut')->pluck('nom', 'id'))
+                    ->options(fn () => Tournoi::orderByDesc('date_debut')->pluck('nom', 'id'))
                     ->visible(fn (Get $get) => $get('cible') === 'tournoi'),
                 Select::make('theme')->label('Sujet')->options(AbonnementPush::THEMES)->required()->native(false)->live()
                     ->visible(fn (Get $get) => $get('cible') === 'theme'),
@@ -135,12 +137,13 @@ class NotificationPushResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->poll(fn () => NotificationPush::where('statut', 'en_attente')->exists() ? '5s' : null)
             ->columns([
-                TextColumn::make('titre')->weight('semibold')->searchable()->wrap()->description(fn (NotificationPush $n) => \Illuminate\Support\Str::limit($n->corps, 90)),
+                TextColumn::make('titre')->weight('semibold')->searchable()->wrap()->description(fn (NotificationPush $n) => Str::limit($n->corps, 90)),
                 TextColumn::make('declencheur')->label('Origine')->badge()->color('gray')->formatStateUsing(fn ($state) => NotificationPush::DECLENCHEURS[$state] ?? $state),
                 TextColumn::make('cible')->label('Destinataires')->state(fn (NotificationPush $n) => $n->libelleCible())->toggleable(),
                 TextColumn::make('resultat')->label('Reçues')->state(fn (NotificationPush $n) => $n->statut === 'en_attente' ? '…' : $n->nb_succes.' / '.$n->nb_cibles)->alignCenter(),
                 TextColumn::make('statut')->badge()->formatStateUsing(fn ($state) => NotificationPush::STATUTS[$state] ?? $state)->color(fn ($state) => static::couleurStatut($state)),
                 TextColumn::make('created_at')->label('Le')->dateTime('d/m/Y H:i')->sortable(),
+                ...ColonnesDates::make(avecCree: false),
             ])
             ->filters([
                 SelectFilter::make('declencheur')->label('Origine')->options(NotificationPush::DECLENCHEURS),

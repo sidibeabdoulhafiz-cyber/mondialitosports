@@ -14,6 +14,7 @@ use App\Filament\Resources\Tournois\RelationManagers\FixturesRelationManager;
 use App\Filament\Support\AideFrais;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\ChampVille;
+use App\Filament\Support\ColonnesDates;
 use App\Models\Croisement;
 use App\Models\Tirage;
 use App\Models\Tournoi;
@@ -332,6 +333,7 @@ class TournoiResource extends Resource
                 TextColumn::make('en_attente')->label('À valider')->badge()->color(fn ($state) => $state ? 'warning' : 'gray'),
                 TextColumn::make('joues')->label('Matchs joués')->formatStateUsing(fn ($state, Tournoi $t) => $state.' / '.$t->matchs),
                 TextColumn::make('est_mondialito')->label('Appartient à')->formatStateUsing(fn ($state, Tournoi $t) => $t->est_mondialito ? 'Mondialito Sports' : ($t->organisateur ?: '-'))->toggleable(isToggledHiddenByDefault: true),
+                ...ColonnesDates::make('Créé le'),
             ])
             ->filters([
                 SelectFilter::make('statut')->options(StatutTournoi::class),

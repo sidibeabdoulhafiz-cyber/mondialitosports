@@ -2,39 +2,40 @@
 
 namespace App\Filament\Resources\Joueurs;
 
-use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Joueurs\Pages\CreateJoueur;
 use App\Filament\Resources\Joueurs\Pages\EditJoueur;
 use App\Filament\Resources\Joueurs\Pages\ListJoueurs;
 use App\Filament\Resources\Joueurs\Pages\ViewJoueur;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Joueur;
+use App\Services\EffectifService;
 use App\Support\Avatar;
 use App\Support\TournoiCourant;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\Textarea;
-use Filament\Notifications\Notification;
-use Filament\Tables\Filters\Filter;
-use App\Services\EffectifService;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class JoueurResource extends Resource
@@ -69,7 +70,7 @@ class JoueurResource extends Resource
         return 'Demandes de retrait de joueurs à traiter';
     }
 
-    public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string
+    public static function getRecordTitle(?Model $record): string
     {
         return $record ? trim($record->prenom.' '.$record->nom) : 'Joueur';
     }
@@ -135,6 +136,7 @@ class JoueurResource extends Resource
             TextColumn::make('est_actif')->label('Statut')->badge()->formatStateUsing(fn ($state) => $state ? 'Actif' : 'Inactif')->color(fn ($state) => $state ? 'success' : 'gray'),
             TextColumn::make('retrait_demande_at')->label('Retrait demandé')->badge()->color('warning')
                 ->formatStateUsing(fn ($state) => 'Demandé le '.$state?->format('d/m'))->description(fn (Joueur $j) => $j->retrait_motif)->placeholder('-')->wrap(),
+            ...ColonnesDates::make('Ajouté le', creeVisible: false),
         ]));
     }
 

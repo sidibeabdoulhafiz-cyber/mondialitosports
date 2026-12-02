@@ -6,10 +6,13 @@ use App\Filament\Resources\Votes\Pages\CreateVote;
 use App\Filament\Resources\Votes\Pages\EditVote;
 use App\Filament\Resources\Votes\Pages\ListVotes;
 use App\Filament\Resources\Votes\RelationManagers\CandidatsRelationManager;
+use App\Filament\Support\AideFrais;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Tournoi;
 use App\Models\Vote;
+use App\Services\Push\Notificateur;
 use App\Support\TournoiCourant;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -21,17 +24,17 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Text;
-use Illuminate\Support\HtmlString;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use UnitEnum;
 
@@ -47,8 +50,6 @@ class VoteResource extends Resource
     protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'vote';
-
-
 
     public static function form(Schema $schema): Schema
     {
@@ -69,7 +70,7 @@ class VoteResource extends Resource
                     ->helperText('0 = gratuit, une voix par compte.')
                     ->disabled(fn (?Vote $record) => $record?->participations()->exists())
                     ->dehydrated(fn (?Vote $record) => ! $record?->participations()->exists()),
-                \App\Filament\Support\AideFrais::sous('prix_voix'),
+                AideFrais::sous('prix_voix'),
                 TextInput::make('max_voix_par_achat')->label('Voix max. par achat')->numeric()->required()->default(50)->minValue(1)->maxValue(1000),
                 DateTimePicker::make('debut_at')->label('Ouverture')->seconds(false)->native(false)->displayFormat('d/m/Y H:i'),
                 DateTimePicker::make('fin_at')->label('Clôture')->seconds(false)->native(false)->displayFormat('d/m/Y H:i')->after('debut_at'),
@@ -120,12 +121,12 @@ class VoteResource extends Resource
                 TextInput::make('lien')->label('Lien du vote')->readOnly()->copyable(copyMessage: 'Lien copié'),
                 Text::make(new HtmlString(static::boutonsPartage($v))),
                 Toggle::make('notifier')->label('Prévenir aussi les abonnés aux alertes (sujet « Annonces »)')
-                    ->visible(fn () => app(\App\Services\Push\Notificateur::class)->estPret()),
+                    ->visible(fn () => app(Notificateur::class)->estPret()),
             ])
             ->modalSubmitActionLabel('Terminé')
             ->action(function (Vote $v, array $data) {
                 if (! empty($data['notifier'])) {
-                    app(\App\Services\Push\Notificateur::class)->programmer([
+                    app(Notificateur::class)->programmer([
                         'titre' => 'Votez : '.$v->titre,
                         'corps' => $v->estGratuit() ? 'Le vote est ouvert, une voix par compte.' : 'Le vote est ouvert sur Mondialito Sports.',
                         'url' => route('votes.show', $v), 'image' => $v->image,
@@ -169,6 +170,7 @@ class VoteResource extends Resource
                     ->formatStateUsing(fn ($state) => ['brouillon' => 'Non publié', 'a_venir' => 'À venir', 'ouvert' => 'Ouvert', 'clos' => 'Clos'][$state])
                     ->color(fn ($state) => ['brouillon' => 'gray', 'a_venir' => 'info', 'ouvert' => 'success', 'clos' => 'warning'][$state]),
                 TextColumn::make('fin_at')->label('Clôture')->dateTime('d/m H:i')->placeholder('-'),
+                ...ColonnesDates::make('Créé le'),
             ])
             ->filters([FiltreTournoi::make()->default(null)])
             ->recordActions([

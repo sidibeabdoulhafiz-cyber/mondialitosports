@@ -13,7 +13,7 @@ class ListUtilisateurs extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Chacun crée son compte sur le site ; ici, vous changez seulement les rôles.';
+        return 'Chacun crée son compte sur le site. Cliquez sur un compte pour voir toutes ses informations ; vous pouvez changer son rôle ou le supprimer.';
     }
 
     public function getTabs(): array

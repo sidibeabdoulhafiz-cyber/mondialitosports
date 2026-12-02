@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EmailsJournal;
 
+use App\Filament\Support\ColonnesDates;
 use App\Models\EmailJournal;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -49,6 +50,7 @@ class EmailJournalResource extends Resource
                 TextColumn::make('sujet')->searchable()->wrap()->limit(80),
                 TextColumn::make('modele')->label('Type')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('erreur')->wrap()->limit(160)->placeholder('-')->color('danger'),
+                ...ColonnesDates::make(avecCree: false),
             ])
             ->filters([SelectFilter::make('statut')->options(['envoye' => 'Remis', 'echec' => 'Échec'])])
             ->recordActions([])->toolbarActions([]);

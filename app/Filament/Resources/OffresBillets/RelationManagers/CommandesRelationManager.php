@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OffresBillets\RelationManagers;
 
+use App\Filament\Support\ColonnesDates;
 use App\Models\CommandeBillet;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -41,6 +42,7 @@ class CommandesRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state) => ['payee' => 'Payée', 'en_attente' => 'En attente', 'annulee' => 'Annulée'][$state] ?? $state)
                     ->color(fn ($state) => ['payee' => 'success', 'en_attente' => 'warning', 'annulee' => 'gray'][$state] ?? 'gray'),
                 TextColumn::make('created_at')->label('Le')->dateTime('d/m/Y H:i'),
+                ...ColonnesDates::make(avecCree: false),
             ])
             ->recordActions([
                 Action::make('annuler')->label('Annuler')->icon(Heroicon::OutlinedXMark)->color('danger')

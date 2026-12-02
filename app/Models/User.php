@@ -36,6 +36,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName, 
             'demande_president' => 'boolean',
             'email_code_expire_at' => 'datetime',
             'email_code_envoye_at' => 'datetime',
+            'alertes_vues_at' => 'datetime',
+            'supprime_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -136,6 +139,26 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName, 
     }
 
     /** Avatar du back-office : initiales générées sur place (aucun service externe). */
+    public function commandesBillets(): HasMany
+    {
+        return $this->hasMany(CommandeBillet::class);
+    }
+
+    public function commandesLicences(): HasMany
+    {
+        return $this->hasMany(CommandeLicence::class);
+    }
+
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class);
+    }
+
+    public function participationsVotes(): HasMany
+    {
+        return $this->hasMany(VoteParticipation::class);
+    }
+
     public function abonnementsPush(): HasMany
     {
         return $this->hasMany(AbonnementPush::class);

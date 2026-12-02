@@ -2,8 +2,9 @@
 
 namespace App\Filament\Resources\Carrousel;
 
-use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Carrousel\Pages\ManageCarrousel;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Models\Carousel;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -58,6 +59,7 @@ class CarrouselResource extends Resource
                 TextColumn::make('titre')->weight('semibold')->description(fn (Carousel $c) => $c->sous_titre),
                 TextColumn::make('chemin')->label('Lien')->placeholder('-')->limit(40),
                 ToggleColumn::make('est_actif')->label('Affiché'),
+                ...ColonnesDates::make('Créé le'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
             ->emptyStateHeading('Aucun visuel')

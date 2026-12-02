@@ -6,7 +6,9 @@ use App\Filament\Resources\OffresBillets\Pages\CreateOffreBillet;
 use App\Filament\Resources\OffresBillets\Pages\EditOffreBillet;
 use App\Filament\Resources\OffresBillets\Pages\ListOffresBillets;
 use App\Filament\Resources\OffresBillets\RelationManagers\CommandesRelationManager;
+use App\Filament\Support\AideFrais;
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Fixture;
 use App\Models\OffreBillet;
@@ -85,7 +87,7 @@ class OffreBilletResource extends Resource
                 TextInput::make('max_par_commande')->label('Maximum par commande')->numeric()->required()->default(10)->minValue(1)->maxValue(50),
                 DateTimePicker::make('vente_fin_at')->label('Fin de la vente')->seconds(false)->native(false)->displayFormat('d/m/Y H:i'),
                 Toggle::make('est_active')->label('Vente ouverte')->default(true)->inline(false),
-                \App\Filament\Support\AideFrais::sous('prix'),
+                AideFrais::sous('prix'),
                 Toggle::make('visible_autres_tournois')->label('Exception : proposer aussi dans la billetterie des autres tournois')->default(false)->inline(false)
                     ->helperText('Par défaut, une offre n’apparaît que dans la billetterie de son tournoi.'),
             ]),
@@ -110,6 +112,7 @@ class OffreBilletResource extends Resource
                 TextColumn::make('recette')->label('Recette')->numeric(thousandsSeparator: ' ')->suffix(' F')->placeholder('0 F')->alignEnd(),
                 TextColumn::make('vente_fin_at')->label('Fin de vente')->dateTime('d/m H:i')->placeholder('-')->toggleable(),
                 ToggleColumn::make('est_active')->label('En vente'),
+                ...ColonnesDates::make('Créée le'),
             ])
             ->filters([FiltreTournoi::make()])
             ->recordActions([

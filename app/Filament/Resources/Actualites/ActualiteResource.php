@@ -2,10 +2,11 @@
 
 namespace App\Filament\Resources\Actualites;
 
-use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Actualites\Pages\CreateActualite;
 use App\Filament\Resources\Actualites\Pages\EditActualite;
 use App\Filament\Resources\Actualites\Pages\ListActualites;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Models\Actualite;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -89,6 +90,7 @@ class ActualiteResource extends Resource
                 TextColumn::make('published_at')->label('Publication')->dateTime('d/m/Y H:i')->sortable()->placeholder('-'),
                 ToggleColumn::make('est_publie')->label('Publiée'),
                 ToggleColumn::make('a_la_une')->label('À la une'),
+                ...ColonnesDates::make('Créée le'),
             ])
             ->filters([
                 TernaryFilter::make('est_publie')->label('Publiée'),

@@ -21,7 +21,22 @@ Autres guides :
 | Agent de contrôle | Scanner billets et licences à l'entrée (« Contrôle à l'entrée »). | Le reste. |
 | Spectateur | Acheter des billets, voter, suivre les tournois. | — |
 
-Changer un rôle : Administration → Utilisateurs → « Changer le rôle ». Les droits sont vérifiés par le serveur à chaque
+Changer un rôle : Administration → Utilisateurs → « Changer le rôle ».
+
+**Fiche d'un utilisateur** (cliquer sur un compte) : nom, e-mail, téléphone, rôle, date d'inscription, date de
+confirmation de l'e-mail, dernière activité, double authentification, équipes présidées, paiements, billets, licences
+et votes, chacun avec sa date.
+
+**Supprimer un compte** (bouton rouge, taper SUPPRIMER pour confirmer) :
+- compte sans historique : supprimé définitivement ;
+- compte avec achats, paiements, votes, équipes ou articles : ces traces doivent rester (comptabilité, résultats). Le
+  compte est donc anonymisé : nom, e-mail, téléphone, photo et mot de passe effacés, plus aucune connexion possible.
+  Filtre « Comptes supprimés » pour les retrouver ;
+- impossible de supprimer son propre compte ou le dernier administrateur.
+
+**Dates partout** : chaque liste du back-office a une colonne « Créé le » (inscription, paiement, licence…) et une
+colonne « Modifié le » (à afficher par le menu des colonnes), triables. Paiements : envoyé le, payé le, vérifié le.
+Filtre « Période » (du … au …) sur les paiements, les équipes et les utilisateurs. Les droits sont vérifiés par le serveur à chaque
 action ; masquer un bouton ne suffit jamais. Le rôle « promoteur » n'existe pas sur cette plateforme (il est prévu
 pour un futur outil dédié à l'organisation de tournois).
 

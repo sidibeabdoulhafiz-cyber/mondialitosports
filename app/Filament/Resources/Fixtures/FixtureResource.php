@@ -2,48 +2,58 @@
 
 namespace App\Filament\Resources\Fixtures;
 
-use App\Filament\Support\ChampImage;
+use App\Enums\RoleUser;
 use App\Enums\StatutFixture;
 use App\Filament\Resources\Fixtures\Pages\CreateFixture;
 use App\Filament\Resources\Fixtures\Pages\EditFixture;
 use App\Filament\Resources\Fixtures\Pages\FeuilleMatch;
 use App\Filament\Resources\Fixtures\Pages\ListFixtures;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Equipe;
 use App\Models\Fixture;
 use App\Models\Phase;
 use App\Models\Poule;
+use App\Models\User;
+use App\Services\Competition\Notifications;
+use App\Services\ForfaitService;
+use App\Services\ProgrammationService;
 use App\Support\TournoiCourant;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Tables\Columns\ToggleColumn;
-use Illuminate\Support\Collection;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class FixtureResource extends Resource
@@ -64,7 +74,7 @@ class FixtureResource extends Resource
 
     protected static ?string $slug = 'matchs';
 
-    public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string
+    public static function getRecordTitle(?Model $record): string
     {
         return $record ? ($record->equipeDomicile?->nom ?? 'À définir').' – '.($record->equipeExterieur?->nom ?? 'À définir') : 'Match';
     }
@@ -99,7 +109,7 @@ class FixtureResource extends Resource
                 Select::make('arbitre_id')->label('Arbitre')->relationship('arbitre', 'nom')->preload()->searchable(),
                 Select::make('gestionnaire_id')->label('Gestionnaire de match')
                     ->helperText('Il tiendra la feuille de ce match depuis son espace (buts, cartons, remplacements, incidents).')
-                    ->options(fn () => \App\Models\User::where('role', \App\Enums\RoleUser::Gestionnaire->value)->orderBy('name')->pluck('name', 'id'))
+                    ->options(fn () => User::where('role', RoleUser::Gestionnaire->value)->orderBy('name')->pluck('name', 'id'))
                     ->searchable()->nullable(),
                 Select::make('statut')->options(StatutFixture::class)->default(StatutFixture::Planifier->value)->required()->native(false),
             ]),
@@ -113,8 +123,8 @@ class FixtureResource extends Resource
                         ->helperText('Grande photo au centre de l’affiche à télécharger.'),
                     TextInput::make('legende_vedette')->label('Légende de la photo (facultatif)')->maxLength(42)
                         ->placeholder('Ex. : Koné Ibrahim, meilleur buteur'),
-                    \Filament\Schemas\Components\Text::make(fn (?Fixture $record) => $record
-                        ? new \Illuminate\Support\HtmlString('<a class="font-semibold text-primary-600 underline" target="_blank" href="'.e(route('visuels.match', [$record->id, 'affiche', 'v' => now()->timestamp])).'">Voir l’affiche</a> · <a class="font-semibold text-primary-600 underline" target="_blank" href="'.e(route('visuels.match', [$record->id, 'lien', 'v' => now()->timestamp])).'">Voir la miniature des liens</a>')
+                    Text::make(fn (?Fixture $record) => $record
+                        ? new HtmlString('<a class="font-semibold text-primary-600 underline" target="_blank" href="'.e(route('visuels.match', [$record->id, 'affiche', 'v' => now()->timestamp])).'">Voir l’affiche</a> · <a class="font-semibold text-primary-600 underline" target="_blank" href="'.e(route('visuels.match', [$record->id, 'lien', 'v' => now()->timestamp])).'">Voir la miniature des liens</a>')
                         : 'Le visuel sera disponible après l’enregistrement du match.'),
                 ]),
         ]);
@@ -141,6 +151,7 @@ class FixtureResource extends Resource
             $avecTournoi ? TextColumn::make('tournoi.nom')->label('Tournoi')->toggleable(isToggledHiddenByDefault: true) : null,
             TextColumn::make('statut')->badge(),
             ToggleColumn::make('est_publie')->label('Sur le site')->tooltip('Décochez pour rendre le match privé (masqué du site).'),
+            ...ColonnesDates::make('Créé le', creeVisible: false),
         ]));
     }
 
@@ -206,7 +217,7 @@ class FixtureResource extends Resource
             ])
             ->action(function (array $data, ?Fixture $record = null) use ($m) {
                 $f = $m($record);
-                app(\App\Services\ForfaitService::class)->declarer($f, $data['qui'], ($data['vainqueur'] ?? null) ? (int) $data['vainqueur'] : null);
+                app(ForfaitService::class)->declarer($f, $data['qui'], ($data['vainqueur'] ?? null) ? (int) $data['vainqueur'] : null);
                 Notification::make()->success()->title($f->fresh()->texteForfait().' enregistré.')->send();
             });
     }
@@ -219,7 +230,7 @@ class FixtureResource extends Resource
             ->visible(fn (?Fixture $record = null) => (bool) $m($record)?->forfait)->requiresConfirmation()
             ->modalDescription('Le match redevient « à venir », sans score.')
             ->action(function (?Fixture $record = null) use ($m) {
-                app(\App\Services\ForfaitService::class)->annuler($m($record));
+                app(ForfaitService::class)->annuler($m($record));
                 Notification::make()->success()->title('Forfait annulé.')->send();
             });
     }
@@ -228,7 +239,7 @@ class FixtureResource extends Resource
     public static function champsProgrammation(): array
     {
         return [
-            \Filament\Schemas\Components\Grid::make(2)->schema([
+            Grid::make(2)->schema([
                 DatePicker::make('du')->label('Du')->required()->native(false)->displayFormat('d/m/Y')->default(now()->toDateString()),
                 DatePicker::make('au')->label('Au')->required()->native(false)->displayFormat('d/m/Y')->default(now()->addWeeks(2)->toDateString()),
             ]),
@@ -243,7 +254,7 @@ class FixtureResource extends Resource
 
     public static function programmer(Collection $matchs, array $data): void
     {
-        $r = app(\App\Services\ProgrammationService::class)->programmer($matchs, $data['du'], $data['au'], $data['jours'], $data['heures'],
+        $r = app(ProgrammationService::class)->programmer($matchs, $data['du'], $data['au'], $data['jours'], $data['heures'],
             $data['terrain'] ?? null, (bool) ($data['un_par_jour'] ?? true));
         $n = Notification::make()->title($r['programmes'].' match'.($r['programmes'] > 1 ? 's programmés' : ' programmé').'.');
         $r['restants'] ? $n->warning()->body($r['restants'].' match(s) sans créneau : allongez la période ou ajoutez des heures.')->send() : $n->success()->send();
@@ -274,7 +285,7 @@ class FixtureResource extends Resource
                     BulkAction::make('prevenir')->label('Envoyer le programme aux présidents')->icon(Heroicon::OutlinedEnvelope)
                         ->requiresConfirmation()->modalDescription('Chaque président des équipes concernées reçoit par e-mail les matchs cochés de son équipe (adversaire, date, heure, terrain).')
                         ->action(function (Collection $records) {
-                            $r = app(\App\Services\Competition\Notifications::class)->matchs($records->load(['equipeDomicile', 'equipeExterieur']), 'Programme de vos matchs');
+                            $r = app(Notifications::class)->matchs($records->load(['equipeDomicile', 'equipeExterieur']), 'Programme de vos matchs');
                             Notification::make()->{$r['echecs'] ? 'warning' : 'success'}()->title($r['envoyes'].' e-mail(s) envoyé(s)'.($r['echecs'] ? ', '.$r['echecs'].' échec(s) (voir le journal des e-mails)' : '').'.')->send();
                         })->deselectRecordsAfterCompletion(),
                     BulkAction::make('publier')->label('Afficher sur le site')->icon(Heroicon::OutlinedEye)

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Sportifs;
 
+use App\Filament\Support\ColonnesDates;
 use App\Models\Sportif;
 use App\Services\Carrieres;
 use BackedEnum;
@@ -53,6 +54,7 @@ class SportifResource extends Resource
                 TextColumn::make('joueurs_count')->label('Fiches')->sortable(),
                 TextColumn::make('parcours')->label('Équipes')->wrap()
                     ->state(fn (Sportif $s) => $s->joueurs->map(fn ($j) => $j->equipe?->nom.' ('.$j->equipe?->tournoi?->nom.')')->implode(' · ')),
+                ...ColonnesDates::make('Créée le'),
             ])
             ->recordActions([
                 Action::make('voir')->label('Page publique')->icon(Heroicon::OutlinedEye)->color('gray')

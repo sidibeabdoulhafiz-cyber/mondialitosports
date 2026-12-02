@@ -10,6 +10,8 @@ use App\Filament\Resources\Equipes\Pages\ViewEquipe;
 use App\Filament\Resources\Equipes\RelationManagers\JoueursRelationManager;
 use App\Filament\Support\ChampImage;
 use App\Filament\Support\ChampVille;
+use App\Filament\Support\ColonnesDates;
+use App\Filament\Support\FiltrePeriode;
 use App\Filament\Support\FiltreTournoi;
 use App\Models\Entraineur;
 use App\Models\Equipe;
@@ -100,6 +102,8 @@ class EquipeResource extends Resource
                 ImageEntry::make('logo')->label('')->disk('public')->circular()->imageSize(72)->defaultImageUrl(fn (Equipe $record) => Avatar::url($record->nom)),
                 TextEntry::make('tournoi.nom')->label('Tournoi'),
                 TextEntry::make('statut')->badge(),
+                TextEntry::make('created_at')->label('Inscrite le')->dateTime('d/m/Y à H:i'),
+                TextEntry::make('updated_at')->label('Dernière modification')->dateTime('d/m/Y à H:i'),
                 TextEntry::make('poule.nom')->label('Poule')->placeholder('Pas encore placée'),
                 TextEntry::make('userPresident.name')->label('Président')->placeholder('-'),
                 TextEntry::make('userPresident.email')->label('Contact')->placeholder('-')->copyable(),
@@ -123,6 +127,7 @@ class EquipeResource extends Resource
             TextColumn::make('paiement')->label('Paiement')->badge()
                 ->state(fn (Equipe $e) => $e->paiements->sortByDesc('id')->first()?->statut)->placeholder('-'),
             TextColumn::make('statut')->badge()->sortable(),
+            ...ColonnesDates::make('Inscrite le'),
         ]));
     }
 
@@ -178,6 +183,7 @@ class EquipeResource extends Resource
             ->filters([
                 FiltreTournoi::make(),
                 SelectFilter::make('statut')->options(StatutEquipe::class),
+                FiltrePeriode::make('created_at', 'Inscription'),
             ])
             ->recordUrl(fn (Equipe $e) => static::getUrl('view', ['record' => $e]))
             ->recordActions(static::actionsDecision())

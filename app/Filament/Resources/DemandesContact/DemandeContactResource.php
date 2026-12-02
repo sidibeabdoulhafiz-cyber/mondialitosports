@@ -4,7 +4,10 @@ namespace App\Filament\Resources\DemandesContact;
 
 use App\Filament\Resources\DemandesContact\Pages\ListDemandesContact;
 use App\Filament\Resources\DemandesContact\Pages\ViewDemandeContact;
+use App\Filament\Support\ColonnesDates;
 use App\Models\DemandeContact;
+use App\Models\User;
+use App\Support\ChampsContact;
 use BackedEnum;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
@@ -67,7 +70,7 @@ class DemandeContactResource extends Resource
                 TextEntry::make('sujet')->label('Sujet')->placeholder('-')->columnSpanFull()->visible(fn (DemandeContact $d) => filled($d->sujet)),
                 TextEntry::make('message')->label('Message')->columnSpanFull()->prose()->formatStateUsing(fn ($state) => nl2br(e($state)))->html(),
                 TextEntry::make('details')->label('Réponses au formulaire')->columnSpanFull()->placeholder('-')
-                    ->state(fn (DemandeContact $d) => collect($d->details ?? [])->map(fn ($v, $k) => \App\Support\ChampsContact::libelle($k).' : '.(is_array($v) ? implode(', ', $v) : $v))->values()->all())
+                    ->state(fn (DemandeContact $d) => collect($d->details ?? [])->map(fn ($v, $k) => ChampsContact::libelle($k).' : '.(is_array($v) ? implode(', ', $v) : $v))->values()->all())
                     ->listWithLineBreaks()->bulleted(),
             ]),
             Section::make('Demandeur')->columnSpan(1)->schema([
@@ -96,11 +99,12 @@ class DemandeContactResource extends Resource
                 TextColumn::make('nom')->label('Demandeur')->description(fn (DemandeContact $d) => $d->structure)->searchable(['nom', 'structure', 'email']),
                 TextColumn::make('statut')->badge()->formatStateUsing(fn ($state, DemandeContact $d) => $d->libelleStatut())->color(fn ($state) => self::couleurStatut((string) $state)),
                 TextColumn::make('assigne.name')->label('Suivie par')->placeholder('-'),
+                ...ColonnesDates::make(avecCree: false),
             ])
             ->filters([
                 SelectFilter::make('type')->label('Formulaire')->options(DemandeContact::TYPES),
                 SelectFilter::make('statut')->options(DemandeContact::STATUTS),
-                SelectFilter::make('assigne_a')->label('Suivie par')->options(fn () => \App\Models\User::where('role', 'admin')->orderBy('name')->pluck('name', 'id')),
+                SelectFilter::make('assigne_a')->label('Suivie par')->options(fn () => User::where('role', 'admin')->orderBy('name')->pluck('name', 'id')),
             ])
             ->recordUrl(fn (DemandeContact $d) => self::getUrl('view', ['record' => $d]));
     }

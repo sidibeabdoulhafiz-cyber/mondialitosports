@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Paiements;
 use App\Enums\StatutPaiement;
 use App\Filament\Resources\Paiements\Pages\ListPaiements;
 use App\Filament\Resources\Paiements\Pages\ViewPaiement;
+use App\Filament\Support\ColonnesDates;
+use App\Filament\Support\FiltrePeriode;
 use App\Models\Paiement;
 use App\Services\PaiementService;
 use BackedEnum;
@@ -133,12 +135,17 @@ class PaiementResource extends Resource
                 TextColumn::make('user.name')->label('Client')->searchable(),
                 TextColumn::make('montant_attendu')->label('Montant')->numeric(thousandsSeparator: ' ')->suffix(' F')->alignEnd(),
                 TextColumn::make('transaction_id')->label('Transaction')->fontFamily('mono')->placeholder('-')->searchable()->toggleable(),
-                TextColumn::make('soumis_at')->label('Envoyé')->since()->placeholder('-')->sortable(),
+                TextColumn::make('soumis_at')->label('Envoyé le')->dateTime('d/m/Y H:i')->placeholder('-')->sortable()
+                    ->description(fn (Paiement $p) => $p->soumis_at?->diffForHumans()),
                 TextColumn::make('statut')->badge(),
+                TextColumn::make('paye_at')->label('Payé le')->dateTime('d/m/Y H:i')->placeholder('-')->sortable(),
+                TextColumn::make('verifie_at')->label('Vérifié le')->dateTime('d/m/Y H:i')->placeholder('-')->sortable()->toggleable(isToggledHiddenByDefault: true),
+                ...ColonnesDates::make('Créé le', creeVisible: false),
             ])
             ->filters([
                 SelectFilter::make('objet')->options(Paiement::OBJETS),
                 SelectFilter::make('statut')->options(StatutPaiement::class),
+                FiltrePeriode::make(),
             ])
             ->recordActions(static::actionsVerification())
             ->poll('60s')

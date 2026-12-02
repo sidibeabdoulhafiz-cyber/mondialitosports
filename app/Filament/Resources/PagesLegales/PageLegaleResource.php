@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\PagesLegales;
 
 use App\Filament\Resources\PagesLegales\Pages\ManagePagesLegales;
+use App\Filament\Support\ColonnesDates;
 use App\Models\PageLegale;
 use App\Support\TextesLegaux;
 use BackedEnum;
@@ -58,6 +59,7 @@ class PageLegaleResource extends Resource
                 TextColumn::make('titre')->weight('semibold'),
                 TextColumn::make('slug')->label('Adresse')->formatStateUsing(fn (string $state) => route('legal.'.$state))->color('gray'),
                 TextColumn::make('updated_at')->label('Mise à jour')->dateTime('d/m/Y H:i'),
+                ...ColonnesDates::make('Créée le', avecModifie: false),
             ])
             ->recordActions([
                 EditAction::make()->modalWidth('5xl'),

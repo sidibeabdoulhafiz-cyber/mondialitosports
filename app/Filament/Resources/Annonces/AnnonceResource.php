@@ -2,8 +2,9 @@
 
 namespace App\Filament\Resources\Annonces;
 
-use App\Filament\Support\ChampImage;
 use App\Filament\Resources\Annonces\Pages\ManageAnnonces;
+use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Models\Annonce;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -64,6 +65,7 @@ class AnnonceResource extends Resource
                     ->state(fn (Annonce $a) => ($a->debut_at?->format('d/m/Y') ?? '…').' → '.($a->fin_at?->format('d/m/Y') ?? '…')),
                 TextColumn::make('clics')->numeric()->alignCenter()->placeholder('0'),
                 ToggleColumn::make('est_active')->label('Active'),
+                ...ColonnesDates::make('Créée le'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
             ->emptyStateHeading('Aucune annonce');

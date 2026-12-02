@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Distinctions;
 
+use App\Filament\Support\ColonnesDates;
 use App\Models\Distinction;
 use App\Models\Equipe;
 use App\Models\Joueur;
@@ -73,6 +74,7 @@ class DistinctionResource extends Resource
                 TextColumn::make('laureat')->label('Lauréat')->state(fn (Distinction $d) => $d->joueur ? trim($d->joueur->prenom.' '.$d->joueur->nom).' · '.$d->equipe?->nom : $d->equipe?->nom)->wrap(),
                 TextColumn::make('valeur')->label('Précision')->placeholder('-'),
                 TextColumn::make('statut')->badge()->formatStateUsing(fn ($s) => $s === 'validee' ? 'Validée' : 'À valider')->color(fn ($s) => $s === 'validee' ? 'success' : 'warning'),
+                ...ColonnesDates::make('Ajoutée le'),
             ])
             ->filters([
                 SelectFilter::make('tournoi_id')->label('Tournoi')->options(fn () => Tournoi::orderByDesc('date_debut')->pluck('nom', 'id')),

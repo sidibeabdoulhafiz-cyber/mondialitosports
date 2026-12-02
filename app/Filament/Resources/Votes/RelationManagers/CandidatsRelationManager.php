@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Votes\RelationManagers;
 
 use App\Filament\Support\ChampImage;
+use App\Filament\Support\ColonnesDates;
 use App\Models\VoteCandidat;
 use App\Models\VoteParticipation;
 use App\Support\Avatar;
@@ -51,6 +52,7 @@ class CandidatsRelationManager extends RelationManager
                 TextColumn::make('nom')->weight('semibold')->description(fn (VoteCandidat $c) => $c->precision),
                 TextColumn::make('voix')->label('Voix')->state(fn (VoteCandidat $c) => $totaux[$c->id] ?? 0)->alignCenter(),
                 TextColumn::make('part')->label('Part')->state(fn (VoteCandidat $c) => round(100 * ($totaux[$c->id] ?? 0) / $somme).' %')->alignCenter(),
+                ...ColonnesDates::make('Ajouté le'),
             ])
             ->headerActions([
                 CreateAction::make()->label('Ajouter un candidat')

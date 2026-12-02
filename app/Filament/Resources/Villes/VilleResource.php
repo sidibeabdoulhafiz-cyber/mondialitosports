@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Villes;
 
 use App\Filament\Resources\Villes\Pages\ManageVilles;
+use App\Filament\Support\ColonnesDates;
 use App\Models\Ville;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -53,6 +54,7 @@ class VilleResource extends Resource
                 TextColumn::make('nom')->searchable()->sortable()->weight('semibold'),
                 TextColumn::make('equipes_count')->label('Équipes')->alignCenter(),
                 TextColumn::make('tournois_count')->label('Tournois')->alignCenter(),
+                ...ColonnesDates::make('Créée le'),
             ])
             ->recordActions([
                 EditAction::make(),
