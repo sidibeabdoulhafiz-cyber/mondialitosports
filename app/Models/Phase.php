@@ -29,6 +29,11 @@ class Phase extends Model
     ];
 
 
+    public function fixtures()
+    {
+        return $this->hasMany(Fixture::class);
+    }
+
     public function croisements()
     {
         return $this->hasMany(Croisement::class);

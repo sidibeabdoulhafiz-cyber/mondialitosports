@@ -381,6 +381,17 @@ class ArchiveTournoi
             return;
         }
         $ids = Fixture::where('phase_id', $premier->id)->get()->flatMap(fn ($f) => [$f->equipe_domicile_id, $f->equipe_exterieur_id])->unique();
+        // Le tableau final dit qui s'est qualifié : une qualifiée passe toujours devant une non-qualifiée de sa poule
+        // (scores incomplets, départage inconnu…). Entre elles, l'ordre calculé avec les scores est gardé.
+        foreach (Poule::where('tournoi_id', $t->id)->pluck('id') as $pouleId) {
+            $lignes = \App\Models\Classement::where('poule_id', $pouleId)->orderBy('rang')->get()
+                ->sortBy(fn ($c) => [$ids->contains($c->equipe_id) ? 0 : 1, $c->rang])->values();
+            foreach ($lignes as $i => $c) {
+                if ((int) $c->rang !== $i + 1) {
+                    $c->forceFill(['rang' => $i + 1])->saveQuietly();
+                }
+            }
+        }
         foreach (Equipe::whereIn('id', $ids)->whereNotNull('poule_id')->get() as $e) {
             \App\Models\Qualification::create(['tournoi_id' => $t->id, 'equipe_id' => $e->id, 'poule_id' => $e->poule_id,
                 'rang' => \App\Models\Classement::where('poule_id', $e->poule_id)->where('equipe_id', $e->id)->value('rang') ?? 1, 'type' => 'direct']);

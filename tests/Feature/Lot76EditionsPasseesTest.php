@@ -102,3 +102,26 @@ test('inscription : plus de case « président » dans le formulaire, la demande
     auth()->logout();
     $this->get(route('register'))->assertOk()->assertDontSee('je_suis_president', false)->assertSee('Mon espace');
 });
+
+test('une équipe qualifiée n’est jamais derrière une non-qualifiée de sa poule (édition passée, scores incomplets)', function () {
+    $t = Edition9::creer();
+    app(ArchiveTournoi::class)->finaliser($t);
+    $qualifiees = Qualification::where('tournoi_id', $t->id)->pluck('equipe_id')->all();
+    foreach (Poule::where('tournoi_id', $t->id)->get() as $p) {
+        $ordre = \App\Models\Classement::where('poule_id', $p->id)->orderBy('rang')->pluck('equipe_id')->map(fn ($id) => in_array($id, $qualifiees, true))->all();
+        expect($ordre)->toBe(collect($ordre)->sortDesc()->values()->all());   // toutes les qualifiées d'abord
+    }
+});
+
+test('poules et tirage : classement réel (points, rang, qualifiées) dès qu’on choisit le tournoi ; schéma contextuel', function () {
+    $t = Edition9::creer();
+    $f = Fixture::where('tournoi_id', $t->id)->whereNotNull('poule_id')->orderBy('id')->firstOrFail();
+    Fixture::whereKey($f->id)->update(['score_domicile' => 4, 'score_exterieur' => 0, 'statut' => 'termine']);   // sans recalcul
+    Livewire::test(\App\Filament\Pages\Poules::class, ['tournoiId' => $t->id])->set('tournoiId', $t->id)->assertSee('qualifiée')->assertSee('Pts');
+    expect(\App\Models\Classement::where('equipe_id', $f->equipe_domicile_id)->value('points'))->toBe(3);
+
+    // Schéma (aperçu admin) : phases réelles du tournoi ; un tournoi sans phase l'annonce
+    $this->get(route('tournois.schema', $t).'?apercu=1')->assertOk()->assertSee('Demi-finales')->assertSee('match(s) joué(s)');
+    $vide = app(ArchiveTournoi::class)->creer(['nom' => 'Coupe vide', 'date_debut' => '2021-01-01']);
+    $this->get(route('tournois.schema', $vide).'?apercu=1')->assertOk()->assertSee('Aucune phase pour le moment');
+});

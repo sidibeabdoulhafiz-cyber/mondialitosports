@@ -46,6 +46,27 @@ class Poules extends Page
         );
     }
 
+    public function mount(): void
+    {
+        $this->actualiserClassements();
+    }
+
+    public function updatedTournoiId(): void
+    {
+        \App\Support\TournoiCourant::definir((int) $this->tournoiId);
+        $this->actualiserClassements();
+    }
+
+    /** Classements recalculés avec les scores déjà saisis dès qu'un tournoi est choisi (édition passée comprise). */
+    private function actualiserClassements(): void
+    {
+        $t = $this->tournoi();
+        if (! $t || $t->estElimination()) {
+            return;
+        }
+        $t->est_archive ? app(\App\Services\ArchiveTournoi::class)->finaliser($t) : $this->recalculer();
+    }
+
     private function recalculer(): void
     {
         foreach (Poule::where('tournoi_id', $this->tournoiId)->get() as $p) {
@@ -216,11 +237,15 @@ Action::make('rappelTirage')->label('Envoyer le rappel du tirage')->icon('heroic
     protected function getViewData(): array
     {
         if (! $this->tournoiId) {
-            return ['poules' => collect(), 'sansPoule' => collect(), 'stats' => null];
+            return ['poules' => collect(), 'sansPoule' => collect(), 'stats' => null, 'qualifiees' => []];
         }
 
         return [
-            'poules' => Poule::where('tournoi_id', $this->tournoiId)->with(['equipes' => fn ($q) => $q->orderBy('nom')])->withCount('fixtures')->orderBy('nom')->get(),
+            'poules' => Poule::where('tournoi_id', $this->tournoiId)->with(['equipes' => fn ($q) => $q->orderBy('nom'), 'classements'])->withCount('fixtures')->orderBy('nom')->get()
+                // Équipes dans l'ordre du classement (calculé avec les scores), avec leur ligne de classement
+                ->each(fn ($p) => $p->setRelation('equipes', $p->equipes->each(fn ($e) => $e->setAttribute('ligne', $p->classements->firstWhere('equipe_id', $e->id)))
+                    ->sortBy(fn ($e) => [$e->ligne?->rang ?? 99, $e->nom])->values())),
+            'qualifiees' => \App\Models\Qualification::where('tournoi_id', $this->tournoiId)->pluck('equipe_id')->all(),
             'sansPoule' => Equipe::where('tournoi_id', $this->tournoiId)->where('statut', 'approuve')->whereNull('poule_id')->orderBy('nom')->get(),
             'stats' => [
                 'inscrites' => Equipe::where('tournoi_id', $this->tournoiId)->where('statut', 'approuve')->count(),

@@ -13,9 +13,12 @@
         @php $t = $this->tournoi(); @endphp
         <x-filament::section heading="Schéma des croisements" description="Le dessin public du tableau, d’après les règles du tournoi. Avec les noms des qualifiés quand ils sont connus." collapsible :collapsed="$phases->isNotEmpty() && ! $this->phaseBrouillon()">
             {{-- La page publique elle-même (même dessin, mêmes couleurs), intégrée au back-office --}}
-            <iframe src="{{ route('tournois.schema', $t) }}?apercu=1" title="Schéma des croisements" loading="lazy" wire:ignore
-                x-data="{ h: 900 }" x-bind:style="`height: ${h}px`" class="w-full rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10"
-                x-on:message.window="if ($event.data?.msApercu && $event.source === $el.contentWindow) h = Math.min(4000, $event.data.hauteur + 4)"></iframe>
+            {{-- Une iframe par tournoi (clé) : changer de tournoi recharge le dessin du bon tournoi --}}
+            <div wire:key="schema-{{ $t->id }}-{{ $phases->count() }}-{{ $phases->max('updated_at')?->timestamp }}" wire:ignore>
+                <iframe src="{{ route('tournois.schema', $t) }}?apercu=1&v={{ $phases->max('updated_at')?->timestamp }}" title="Schéma des croisements de {{ $t->nom }}" loading="lazy"
+                    x-data="{ h: 900 }" x-bind:style="`height: ${h}px`" class="w-full rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10"
+                    x-on:message.window="if ($event.data?.msApercu && $event.source === $el.contentWindow) h = Math.min(5000, $event.data.hauteur + 4)"></iframe>
+            </div>
             <p class="mt-2 text-xs text-gray-500">Page publique : <a href="{{ route('tournois.schema', $t) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.@if (! $t->estElimination()) Tableau défini, modèles et appariements : fiche du tournoi, section « Format sportif ».@endif</p>
         </x-filament::section>
 

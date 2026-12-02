@@ -906,3 +906,15 @@ Architecture (extension de l'existant, pas de second système) :
   si score inconnu (Croisement.gagnant_id conservé à l'enregistrement), carte du champion, tours ajoutables, 3e place à part.
 - Inscription : case « Je suis président d'une équipe » retirée du formulaire ; renvoi vers la demande dans Mon espace.
 - Tests : Lot76EditionsPasseesTest (+3).
+
+## Lot 78 — Schéma contextuel au tournoi, poules réelles dans « Poules et tirage »
+
+- Phases finales : l'iframe du schéma portait wire:ignore sans clé → elle gardait le premier tournoi. Clé par tournoi
+  (et par mise à jour des phases) : le schéma suit le tournoi choisi. Bandeau d'aperçu : phases réelles (état, matchs
+  joués) ou « Aucune phase pour le moment » (squelette des règles).
+- SchemaTournoi::pour($t, $noms, $enDirect) : page « Comment se joue » = vraies poules (équipes, points, qualifiées)
+  dès qu'elles existent (composition, en cours, final) ; parcours et tableau d'après les vraies phases si elles existent.
+- Poules et tirage : classements recalculés au choix du tournoi (ArchiveTournoi::finaliser pour une édition passée),
+  équipes triées par rang avec J/Diff/Pts et qualifiées. Phase::fixtures().
+- Éditions passées : une qualifiée n'est jamais classée derrière une non-qualifiée de sa poule.
+- Tests : Lot76EditionsPasseesTest (+2).

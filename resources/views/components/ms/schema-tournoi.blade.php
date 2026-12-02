@@ -3,13 +3,13 @@
     partie = 'complet' (parcours, poules, tableau, questions) ou 'tableau' (tableau final vide seulement).
     Sert à la réunion des présidents et au tirage au sort : tout le monde voit le chemin jusqu'à la finale.
 --}}
-@props(['tournoi', 'partie' => 'complet', 'noms' => []])
+@props(['tournoi', 'partie' => 'complet', 'noms' => [], 'enDirect' => false])
 @if ($tournoi?->estElimination())
     {{-- Pas de poules : le parcours tour par tour, dessiné à partir des règles du tournoi --}}
     <x-ms.schema-elimination :tournoi="$tournoi" {{ $attributes }} />
 @else
 @php
-    $s = \App\Support\SchemaTournoi::pour($tournoi, $noms);
+    $s = \App\Support\SchemaTournoi::pour($tournoi, $noms, $enDirect);
     $ord = fn (int $r) => \App\Support\SchemaTournoi::ordinal($r);
     $systeme = $s['systeme'];
     $complet = $partie === 'complet';
@@ -40,7 +40,7 @@
         <section aria-labelledby="sch-poules">
             <h2 id="sch-poules" class="ms-titre text-2xl">Les poules</h2>
             @if ($s['poulesReelles'])
-                <p class="mt-1 text-sm text-ms-gris">Classements finaux. Les équipes en vert sont qualifiées pour la phase finale.</p>
+                <p class="mt-1 text-sm text-ms-gris">{{ ['final' => 'Classements finaux.', 'en_cours' => 'Classements en cours, mis à jour à chaque score.', 'composition' => 'Composition des poules : aucun match joué pour le moment.'][$s['etatPoules']] }}@if (collect($s['poulesReelles'])->flatMap(fn ($p) => $p['lignes'])->contains('qualifie', true)) Les équipes en vert sont qualifiées pour la phase finale.@endif</p>
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($s['poulesReelles'] as $p)
                         <div class="overflow-hidden rounded-3xl bg-white shadow-[0_12px_30px_-22px_rgba(0,10,103,.5)] ring-1 ring-ms-ligne">

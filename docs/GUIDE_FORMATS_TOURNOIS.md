@@ -197,3 +197,12 @@ classement : seuls les scores comptent ; les buteurs (bouton « Buteurs ») serv
 **Phase finale (étape 3)** : dessinée comme un tableau, une colonne par tour et une carte par match. Tapez les scores
 (et les tirs au but si égalité), puis ✓. Si le score est inconnu, cochez le rond du vainqueur. « Ajouter un tour » pour
 des barrages ou des huitièmes ; le match pour la 3e place est à part.
+
+**Poules et tirage** : dès qu'un tournoi est choisi, ses classements sont recalculés avec les scores déjà saisis et
+chaque poule s'affiche dans l'ordre du classement (rang, J, Diff, Pts, qualifiées en vert). Pour une édition passée, une
+équipe qualifiée (présente dans le tableau final) passe toujours devant une non-qualifiée de sa poule.
+
+**Schéma des croisements (Phases finales)** : c'est la page publique du tournoi choisi ; changer de tournoi recharge son
+schéma. En haut, les phases réelles du tournoi (état, matchs joués) ou « Aucune phase pour le moment » ; dessous, les
+vraies poules (équipes, points) et le vrai tableau s'il existe, sinon le squelette prévu par les règles (16es, 8es,
+quarts… selon le nombre de qualifiés).
