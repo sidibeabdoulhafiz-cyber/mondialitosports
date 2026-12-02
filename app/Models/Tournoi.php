@@ -71,6 +71,7 @@ class Tournoi extends Model
         'petite_finale',
         'tableau_final',
         'est_archive',
+        'numero_edition',
         'historique_publie',
         'bilan',
     ];
@@ -97,6 +98,7 @@ class Tournoi extends Model
         'petite_finale' => 'boolean',
         'tableau_final' => 'array',
         'est_archive' => 'boolean',
+        'numero_edition' => 'integer',
         'ordre_tirage' => 'array',
         'historique_publie' => 'boolean',
         'tirage_rappel_envoye_at' => 'datetime',

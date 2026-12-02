@@ -40,7 +40,11 @@
                 <p class="mt-2 text-xs text-gray-500">Parcours prévu avec les équipes approuvées (à défaut, le nombre d’équipes prévu){{ $this->tournoi()->estParEtapes() ? '' : ' et la règle « '.(\App\Services\Competition\Regles::IMPAIRS[$this->tournoi()->regle_impair ?: 'exemption_tirage'] ?? '').' »' }}. Schéma public : <a href="{{ route('tournois.schema', $this->tournoi()) }}" target="_blank" class="text-primary-600 underline">Comment se joue le tournoi</a>.</p>
             </x-filament::section>
             @if ($brouillon)
-                <x-filament::section :heading="'Brouillon du tirage · tour '.$brouillon->numero_tour" description="Rien n’est encore publié. Vérifiez, puis cliquez sur « Publier le tirage » (ou « Refaire le brouillon »).">
+                <x-filament::section :heading="'Brouillon du tirage · tour '.$brouillon->numero_tour" description="Rien n’est encore publié. Vérifiez puis publiez, ou supprimez ce brouillon (« Refaire le brouillon » en haut relance le tirage)."
+                    icon="heroicon-o-document-magnifying-glass" icon-color="warning" class="ring-2 ring-warning-400/60">
+                    <x-slot name="afterHeader">
+                        <div class="flex flex-wrap gap-2">{{ $this->publierTirageAction }} {{ $this->supprimerBrouillonTirageAction }}</div>
+                    </x-slot>
                     <p class="text-sm font-semibold">{{ $brouillon->methode }} · {{ $brouillon->resultat['equipes'] }} équipes</p>
                     <ol class="mt-3 grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($brouillon->resultat['duels'] as $k => $d)
@@ -119,9 +123,11 @@
         @forelse ($phases as $phase)
             @php $sansMatch = $phase->croisements->whereNull('fixture_id')->whereNull('gagnant_id')->count(); @endphp
             @php $estBrouillon = (bool) ($phase->regles['brouillon'] ?? false); @endphp
-            <x-filament::section :heading="$phase->nom.($estBrouillon ? ' · brouillon (non publié)' : '')" :description="$estBrouillon ? 'Rien n’est visible sur le site. Vérifiez puis « Publier le tableau final », ou « Supprimer ce brouillon ».' : $phase->croisements->count().' duel(s)'">
+            <x-filament::section :heading="$phase->nom.($estBrouillon ? ' · brouillon (non publié)' : '')" :description="$estBrouillon ? 'Rien n’est visible sur le site. Vérifiez puis publiez, ou supprimez ce brouillon.' : $phase->croisements->count().' duel(s)'"
+                :icon="$estBrouillon ? 'heroicon-o-document-magnifying-glass' : null" icon-color="warning" @class(['ring-2 ring-warning-400/60' => $estBrouillon])>
                 <x-slot name="afterHeader">
                     <div class="flex flex-wrap gap-2">
+                        @if ($estBrouillon){{ $this->publierTableauAction }} {{ $this->supprimerBrouillonTableauAction }}@endif
                         @if ($sansMatch){{ ($this->creerMatchsAction)(['phase' => $phase->id]) }}@endif
                         @if ($phase->croisements->whereNotNull('fixture_id')->isNotEmpty()){{ ($this->programmerAction)(['phase' => $phase->id]) }}@endif
                     </div>

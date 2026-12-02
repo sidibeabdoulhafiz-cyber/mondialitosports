@@ -1,70 +1,151 @@
 <x-filament-panels::page>
-    <div class="flex flex-wrap items-end gap-3">
-        <label class="block w-full max-w-md">
-            <span class="mb-1 block text-sm font-medium text-gray-950 dark:text-white">Tournoi passé</span>
-            <x-filament::input.wrapper>
-                <x-filament::input.select wire:model.live="tournoiId">
-                    <option value="">Choisir un tournoi passé…</option>
-                    @foreach ($this->listeTournois() as $id => $nom)
-                        <option value="{{ $id }}">{{ $nom }}</option>
-                    @endforeach
-                </x-filament::input.select>
-            </x-filament::input.wrapper>
-        </label>
-        @if ($t)
-            <x-filament::link :href="\App\Filament\Resources\Tournois\TournoiResource::getUrl('edit', ['record' => $t])" icon="heroicon-o-pencil-square">Fiche du tournoi (logo, photos, description)</x-filament::link>
+@php
+    $champ = 'block rounded-lg border-0 bg-white px-2 py-1.5 text-sm text-gray-950 ring-1 ring-gray-950/10 focus:ring-2 focus:ring-primary-600 dark:bg-white/5 dark:text-white dark:ring-white/20';
+    $score = $champ.' w-12 text-center font-bold tabular-nums';
+@endphp
+
+@if (! $t)
+    {{-- Toutes les éditions --}}
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        @foreach ($editions as $e)
+            <button type="button" wire:click="ouvrir({{ $e->id }})" wire:key="ed-{{ $e->id }}"
+                class="group flex items-start gap-4 rounded-2xl bg-white p-5 text-left ring-1 ring-gray-950/5 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-primary-500/40 dark:bg-white/5 dark:ring-white/10">
+                <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#000A67] text-[#FEF503]">
+                    <span class="ms-titre text-xl">{{ $e->numero_edition ? $e->numero_edition.'e' : '—' }}</span>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block truncate font-bold text-gray-950 dark:text-white">{{ $e->nom }}</span>
+                    <span class="block text-sm text-gray-500">{{ $e->date_debut?->translatedFormat('F Y') }} · {{ $e->equipes_count }} équipes · {{ $e->fixtures_count }} matchs</span>
+                    <span class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        @if ($e->champion)<x-filament::badge color="warning" icon="heroicon-m-trophy">{{ $e->champion->nom }}</x-filament::badge>@endif
+                        <x-filament::badge :color="$e->statut?->value === 'brouillon' ? 'gray' : 'success'">{{ $e->statut?->value === 'brouillon' ? 'Non publiée' : 'Publiée' }}</x-filament::badge>
+                    </span>
+                </span>
+                <x-filament::icon icon="heroicon-o-chevron-right" class="mt-4 size-5 text-gray-400 group-hover:text-primary-600" />
+            </button>
+        @endforeach
+        <button type="button" wire:click="mountAction('nouveau')"
+            class="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-gray-300 p-5 text-sm font-semibold text-gray-600 transition hover:border-primary-500 hover:text-primary-600 dark:border-white/20 dark:text-gray-300">
+            <x-filament::icon icon="heroicon-o-plus-circle" class="size-8" />
+            Ajouter une édition
+        </button>
+    </div>
+@else
+    {{-- En-tête de l'édition --}}
+    <div class="flex flex-wrap items-center gap-4 rounded-2xl bg-[#000A67] p-5 text-white">
+        <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#FEF503] text-[#000A67]"><span class="ms-titre text-xl">{{ $t->numero_edition ? $t->numero_edition.'e' : '—' }}</span></span>
+        <div class="min-w-0 flex-1">
+            <p class="ms-titre truncate text-2xl">{{ $t->nom }}</p>
+            <p class="text-sm text-white/70">{{ $t->date_debut?->translatedFormat('j F Y') }} – {{ $t->date_fin?->translatedFormat('j F Y') }}@if ($t->champion) · Champion : <strong class="text-[#FEF503]">{{ $t->champion->nom }}</strong>@endif</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <x-filament::button tag="a" :href="\App\Filament\Resources\Tournois\TournoiResource::getUrl('edit', ['record' => $t])" color="gray" size="sm" icon="heroicon-o-pencil-square">Fiche (logo, photos)</x-filament::button>
             @if ($t->statut?->value !== 'brouillon')
-                <x-filament::link :href="route('tournois.show', $t)" target="_blank" icon="heroicon-o-arrow-top-right-on-square">Voir sur le site</x-filament::link>
+                <x-filament::button tag="a" :href="route('tournois.show', $t)" target="_blank" color="gray" size="sm" icon="heroicon-o-arrow-top-right-on-square">Voir sur le site</x-filament::button>
             @endif
-        @endif
+            {{ $this->publierAction }}
+        </div>
     </div>
 
-    @if (! $t)
-        <x-filament::section>
-            <p class="text-sm text-gray-600 dark:text-gray-300">Pour un tournoi déjà joué avant la plateforme : cliquez sur « Nouveau tournoi passé », puis saisissez ses matchs (saisie rapide : collez tous les résultats d’un coup). Le tournoi reste invisible jusqu’à « Publier ce tournoi ». Aucune alerte ni aucun e-mail n’est envoyé.</p>
-        </x-filament::section>
-    @else
-        <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
-            @foreach ($stats as $libelle => $valeur)
-                <div class="rounded-xl bg-white p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
-                    <p class="text-xs text-gray-500">{{ $libelle }}</p>
-                    <p class="ms-titre mt-1 text-2xl">{{ $valeur }}</p>
+    {{-- Étapes --}}
+    <nav class="grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="Étapes">
+        @foreach (['poules' => ['1. Poules et équipes', 'heroicon-o-user-group'], 'matchs' => ['2. Matchs de poule', 'heroicon-o-calendar-days'], 'finale' => ['3. Phase finale', 'heroicon-o-trophy'], 'publier' => ['4. Publier', 'heroicon-o-globe-alt']] as $cle => [$libelle, $icone])
+            <button type="button" wire:click="$set('etape', '{{ $cle }}')"
+                @class(['flex items-center gap-3 rounded-xl p-3 text-left ring-1 transition', 'bg-primary-600 text-white ring-primary-600' => $etape === $cle, 'bg-white ring-gray-950/5 hover:ring-primary-500/50 dark:bg-white/5 dark:ring-white/10' => $etape !== $cle])>
+                <x-filament::icon :icon="$icone" class="size-6 shrink-0" />
+                <span class="min-w-0"><span class="block text-sm font-bold">{{ $libelle }}</span><span @class(['block truncate text-xs', 'text-white/80' => $etape === $cle, 'text-gray-500' => $etape !== $cle])>{{ $avancement[$cle] }}</span></span>
+            </button>
+        @endforeach
+    </nav>
+
+    @if ($etape === 'poules')
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm text-gray-500">Gagner du temps :</span>
+            {{ $this->importerAfficheAction }} {{ $this->saisieRapideAction }}
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach ($poules as $p)
+                <div class="flex flex-col rounded-2xl bg-white ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10" wire:key="poule-{{ $p->id }}">
+                    <div class="flex items-center justify-between gap-2 rounded-t-2xl bg-[#000A67] px-4 py-3 text-white">
+                        <p class="ms-titre text-lg">{{ $p->nom }}</p>
+                        <button type="button" wire:click="supprimerPoule({{ $p->id }})" wire:confirm="Supprimer {{ $p->nom }} ?" class="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white" title="Supprimer la poule">
+                            <x-filament::icon icon="heroicon-o-trash" class="size-4" />
+                        </button>
+                    </div>
+                    <ul class="flex-1 divide-y divide-gray-100 dark:divide-white/5">
+                        @forelse ($p->equipes as $e)
+                            <li class="flex items-center gap-2 px-4 py-2 text-sm" wire:key="eq-{{ $e->id }}">
+                                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-gray-100 text-xs font-bold text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ mb_strtoupper(mb_substr($e->nom, 0, 2)) }}</span>
+                                <span class="min-w-0 flex-1 truncate font-semibold">{{ $e->nom }}</span>
+                                <button type="button" wire:click="retirerEquipe({{ $e->id }})" class="rounded p-1 text-gray-400 hover:text-danger-600" title="Retirer"><x-filament::icon icon="heroicon-m-x-mark" class="size-4" /></button>
+                            </li>
+                        @empty
+                            <li class="px-4 py-3 text-sm text-gray-500">Aucune équipe.</li>
+                        @endforelse
+                    </ul>
+                    <form wire:submit="ajouterEquipe({{ $p->id }})" class="flex gap-2 border-t border-gray-100 p-3 dark:border-white/5">
+                        <input type="text" wire:model="nouvelleEquipe.{{ $p->id }}" placeholder="Ajouter une équipe…" title="Plusieurs équipes : séparez-les par des virgules" class="{{ $champ }} w-full min-w-0">
+                        <x-filament::icon-button type="submit" icon="heroicon-m-plus" label="Ajouter l’équipe" color="primary" />
+                    </form>
                 </div>
             @endforeach
-            <div class="rounded-xl p-4 ring-1 {{ $t->statut?->value === 'brouillon' ? 'bg-warning-50 ring-warning-200 dark:bg-warning-500/10' : 'bg-success-50 ring-success-200 dark:bg-success-500/10' }}">
-                <p class="text-xs text-gray-500">État</p>
-                <p class="mt-1 font-bold">{{ $t->statut?->value === 'brouillon' ? 'Non publié' : 'Publié' }}</p>
-                @if ($t->champion)<p class="text-xs">Champion : <strong>{{ $t->champion->nom }}</strong></p>@endif
-            </div>
+            <form wire:submit="ajouterPoule" class="flex min-h-40 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-gray-300 p-4 dark:border-white/20">
+                <x-filament::icon icon="heroicon-o-plus-circle" class="size-8 text-gray-400" />
+                <input type="text" wire:model="nouvellePoule" placeholder="Lettre (A, B…) — facultatif" class="{{ $champ }} w-full max-w-48 text-center">
+                <x-filament::button type="submit" size="sm">Ajouter une poule</x-filament::button>
+            </form>
         </div>
+        @if ($sansPoule->isNotEmpty())
+            <p class="text-sm text-gray-500">Équipes sans poule (phase finale seulement) : {{ $sansPoule->pluck('nom')->implode(', ') }}</p>
+        @endif
+        <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'matchs')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : matchs de poule</x-filament::button></div>
 
-        @forelse ($phases as $bloc)
-            <x-filament::section :heading="$bloc['phase']->nom" collapsible>
-                <div class="space-y-4">
-                    @foreach ($bloc['groupes'] as $titre => $matchs)
-                        <div>
-                            @if ($bloc['groupes']->count() > 1 || $titre !== $bloc['phase']->nom)<p class="mb-2 text-sm font-semibold">{{ $titre }}</p>@endif
-                            <ul class="divide-y divide-gray-100 rounded-xl ring-1 ring-gray-950/5 dark:divide-white/5 dark:ring-white/10">
-                                @foreach ($matchs as $f)
-                                    <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm" wire:key="m-{{ $f->id }}">
-                                        <span class="w-24 shrink-0 text-xs text-gray-500">{{ $f->date_planifie?->format('d/m/Y H:i') ?? 'sans date' }}</span>
-                                        <span class="min-w-0 flex-1"><strong>{{ $f->equipeDomicile?->nom }}</strong>
-                                            <span class="ms-score mx-1 tabular-nums">{{ $f->score_domicile }} - {{ $f->score_exterieur }}</span>
-                                            <strong>{{ $f->equipeExterieur?->nom }}</strong>
-                                            @if ($f->texteTirsAuBut())<span class="text-xs text-gray-500">({{ $f->texteTirsAuBut() }})</span>@endif</span>
-                                        <span class="text-xs {{ $f->buts_count === (int) $f->score_domicile + (int) $f->score_exterieur ? 'text-gray-500' : 'text-warning-600' }}">{{ $f->buts_count }} buteur(s) saisi(s)</span>
-                                        <span class="flex gap-3">{{ ($this->evenementsAction)(['match' => $f->id]) }} {{ ($this->modifierMatchAction)(['match' => $f->id]) }} {{ ($this->supprimerMatchAction)(['match' => $f->id]) }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endforeach
-                </div>
+    @elseif ($etape === 'matchs')
+        <p class="text-sm text-gray-500">Toutes les affiches de chaque poule sont proposées. Tapez les scores (laissez vide si inconnu), la date si vous l’avez, puis <x-filament::icon icon="heroicon-m-check" class="inline size-4" />.</p>
+        @forelse ($poules as $p)
+            <x-filament::section :heading="$p->nom" :description="$affiches[$p->id]->filter(fn ($l) => $l['match']?->statut?->value === 'termine')->count().' / '.$affiches[$p->id]->count().' scores saisis'" collapsible wire:key="sec-{{ $p->id }}">
+                @include('filament.pages.partials.lignes-matchs', ['lignes' => $affiches[$p->id]])
             </x-filament::section>
         @empty
-            <x-filament::section>
-                <p class="text-sm text-gray-500">Aucun match pour le moment : « Saisie rapide des matchs » ou « Ajouter un match ».</p>
-            </x-filament::section>
+            <x-filament::section><p class="text-sm text-gray-500">Créez d’abord les poules et leurs équipes (étape 1).</p></x-filament::section>
         @endforelse
+        <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'finale')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : phase finale</x-filament::button></div>
+
+    @elseif ($etape === 'finale')
+        <p class="text-sm text-gray-500">Ajoutez les matchs de chaque tour dans l’ordre du tableau (le 1er et le 2e match se retrouvent au tour suivant…). Le champion est le vainqueur de la finale.</p>
+        @foreach (\App\Filament\Pages\TournoisPasses::TOURS as $type => $nom)
+            @php $liste = $ko[$type]; @endphp
+            <x-filament::section :heading="$nom" :description="$liste->count() ? $liste->count().' match(s)' : null" collapsible :collapsed="$liste->isEmpty() && in_array($type, ['barrage', 'huitieme_finale'], true)" wire:key="ko-{{ $type }}">
+                @if ($liste->isNotEmpty())
+                    @include('filament.pages.partials.lignes-matchs', ['lignes' => $liste->map(fn ($f) => ['a' => $f->equipeDomicile, 'b' => $f->equipeExterieur, 'match' => $f, 'cle' => 'f'.$f->id])])
+                @endif
+                <form wire:submit="ajouterKo('{{ $type }}')" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 p-3 dark:bg-white/5">
+                    <select wire:model="nouveauKo.{{ $type }}.a" class="{{ $champ }} w-auto min-w-40"><option value="">Équipe 1…</option>@foreach ($equipes as $id => $n)<option value="{{ $id }}">{{ $n }}</option>@endforeach</select>
+                    <input type="number" min="0" inputmode="numeric" wire:model="nouveauKo.{{ $type }}.sd" class="{{ $score }}" placeholder="–" aria-label="Score équipe 1">
+                    <span class="text-gray-400">-</span>
+                    <input type="number" min="0" inputmode="numeric" wire:model="nouveauKo.{{ $type }}.se" class="{{ $score }}" placeholder="–" aria-label="Score équipe 2">
+                    <select wire:model="nouveauKo.{{ $type }}.b" class="{{ $champ }} w-auto min-w-40"><option value="">Équipe 2…</option>@foreach ($equipes as $id => $n)<option value="{{ $id }}">{{ $n }}</option>@endforeach</select>
+                    <span class="text-xs text-gray-500">Tab</span>
+                    <input type="number" min="0" wire:model="nouveauKo.{{ $type }}.td" class="{{ $score }}" aria-label="Tirs au but équipe 1">
+                    <input type="number" min="0" wire:model="nouveauKo.{{ $type }}.te" class="{{ $score }}" aria-label="Tirs au but équipe 2">
+                    <input type="date" wire:model="nouveauKo.{{ $type }}.jour" class="{{ $champ }} w-auto" aria-label="Date" x-on:change="$el.nextElementSibling?.focus()">
+                    <input type="time" wire:model="nouveauKo.{{ $type }}.heure" class="{{ $champ }} w-auto" aria-label="Heure">
+                    <x-filament::button type="submit" size="sm" icon="heroicon-m-plus">Ajouter</x-filament::button>
+                </form>
+            </x-filament::section>
+        @endforeach
+        <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'publier')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : publier</x-filament::button></div>
+
+    @else
+        <x-filament::section heading="Avant de publier">
+            <ul class="space-y-2 text-sm">
+                @foreach ([['Poules et équipes', $avancement['poules']], ['Matchs de poule', $avancement['matchs']], ['Phase finale', $avancement['finale']]] as [$l, $v])
+                    <li class="flex items-center gap-2"><x-filament::icon :icon="$v === 'à faire' ? 'heroicon-o-exclamation-circle' : 'heroicon-o-check-circle'" @class(['size-5', 'text-warning-500' => $v === 'à faire', 'text-success-600' => $v !== 'à faire']) /> <strong>{{ $l }}</strong> : {{ $v }}</li>
+                @endforeach
+            </ul>
+            <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">Les scores inconnus peuvent rester vides : le match s’affichera sans score. Publier rend l’édition visible (poules, classements, tableau final, buteurs, statistiques), sans alerte ni e-mail. Vous pourrez toujours compléter ensuite.</p>
+            <div class="mt-4">{{ $this->publierAction }}</div>
+        </x-filament::section>
     @endif
+@endif
 </x-filament-panels::page>

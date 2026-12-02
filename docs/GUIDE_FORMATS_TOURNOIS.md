@@ -152,29 +152,26 @@ tournois sans poules (tour par tour, Challenge, personnalisé).
 site. Vérifiez, puis « Publier le tableau final », ou « Supprimer ce brouillon » pour recommencer. Pour les tournois sans
 poules, le tirage préparé peut aussi être supprimé avant publication (« Supprimer le brouillon »), c'est noté au journal.
 
-## 8. Tournois passés (avant la plateforme)
+## 8. Éditions passées (avant la plateforme)
 
-Compétition → **Tournois passés** :
+Compétition → **Éditions passées** : une carte par édition (numéro, année, champion, publiée ou non). « Ajouter une
+édition » (numéro, nom, dates, ville, format, logo) : elle est créée **en brouillon** (invisible).
 
-1. « Nouveau tournoi passé » : nom, dates, ville, format, logo. Il est créé **en brouillon** (invisible).
-2. « Saisie rapide des matchs » : collez tous les résultats, une ligne par match sous un titre de phase :
+Puis 4 étapes, avec des boutons :
 
-   ```
-   [Poule A]
-   Lions 2-1 Aigles | 12/05/2025 16:00
-   [Quarts de finale]
-   Lions 1-1 Éléphants (4-3 tab)
-   [Finale]
-   Lions 2-0 Panthères
-   ```
+1. **Poules et équipes** : « Ajouter une poule », puis dans chaque poule tapez le nom d'une équipe (ou plusieurs,
+   séparées par des virgules) et « + ». La croix retire une équipe.
+2. **Matchs de poule** : toutes les affiches de chaque poule sont proposées (chacun contre chacun). Tapez les deux scores
+   (vides si inconnus), la date et l'heure, puis ✓. « Buteurs » : les buteurs et cartons du match.
+3. **Phase finale** : pour chaque tour (barrages, huitièmes, quarts, demi-finales, 3e place, finale), choisissez les deux
+   équipes, les scores, les tirs au but et la date, puis « Ajouter ». Dans l'ordre du tableau. Le champion est le
+   vainqueur de la finale.
+4. **Publier** : récapitulatif, puis « Publier cette édition ». **Aucune alerte et aucun e-mail.**
 
-   Titres reconnus : Poule A…, Barrages, Huitièmes, Quarts, Demi-finales, 3e place, Finale. Les équipes inconnues sont
-   créées ; ressaisir un match le met à jour (pas de doublon). La date est facultative. Saisissez les matchs du tableau
-   final dans l'ordre du tableau (le 1er et le 2e se retrouvent au tour suivant…).
-   Ou « Ajouter un match » pour un match à la fois.
-3. « Buteurs et cartons » sur chaque match : nom du joueur, minute facultative, type (normal, penalty, contre son camp).
-   Les joueurs sont retrouvés ou ajoutés, et leur carrière est mise à jour.
-4. Les classements des poules, le tableau final et le champion (vainqueur de la finale) se calculent tout seuls.
-5. « Publier ce tournoi » : il apparaît comme un tournoi terminé (poules, classements, phase finale, matchs, statistiques).
-   **Aucune alerte et aucun e-mail** ne sont envoyés, ni pendant la saisie, ni à la publication.
-6. Historique et palmarès : Compétition → Palmarès → « Proposer depuis les résultats ».
+Pour aller plus vite : « Lire une affiche (image) » lit le programme ou les résultats (si la clé ANTHROPIC_API_KEY est
+configurée) et prépare la saisie rapide à vérifier ; « Saisie rapide (texte) » accepte « Lions 2-1 Aigles » ou
+« Lions vs Aigles » (score inconnu), une ligne par match sous un titre « [Poule A] », « [Finale] »…
+
+La **9e édition** (Toumodi, août 2026) est déjà créée d'après les affiches : 4 poules, 24 matchs de poule avec dates et
+heures, quarts, demi-finales et finale (vainqueur Tiassalé). Les scores n'étant pas sur les affiches, il reste à les
+saisir, puis à publier.

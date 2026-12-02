@@ -1,20 +1,26 @@
 <?php
 
+use App\Filament\Pages\PhasesFinales;
 use App\Mail\ProgrammeEquipe;
-use App\Models\Croisement;
+use App\Models\Carton;
+use App\Models\Classement;
 use App\Models\DecisionQualification;
 use App\Models\Equipe;
 use App\Models\Fixture;
+use App\Models\Joueur;
 use App\Models\JournalCompetition;
 use App\Models\Phase;
 use App\Models\Tirage;
 use App\Models\Tournoi;
 use App\Models\User;
+use App\Services\ClassementService;
 use App\Services\Competition\Departage;
 use App\Services\Competition\Moteur;
+use App\Services\Competition\Regles;
 use App\Services\Competition\Statistiques;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
     $this->seed();
@@ -167,7 +173,7 @@ test('match nul : tirs au but obligatoires, les critères ne tranchent que si le
     $t2 = tournoiTpt(4, ['regle_nul' => 'criteres', 'criteres' => ['fair_play', 'tirage_au_sort'], 'bareme_fair_play' => ['jaune' => 2, 'rouge' => 5, 'jaune_rouge' => 4]]);
     $p2 = $this->moteur->publier($this->moteur->preparer($t2, $this->admin), $this->admin);
     $f = Fixture::where('phase_id', $p2->id)->first();
-    \App\Models\Carton::create(['fixture_id' => $f->id, 'equipe_id' => $f->equipe_domicile_id, 'joueur_id' => \App\Models\Joueur::create(['equipe_id' => $f->equipe_domicile_id, 'nom' => 'X', 'prenom' => 'Y'])->id, 'type' => 'jaune']);
+    Carton::create(['fixture_id' => $f->id, 'equipe_id' => $f->equipe_domicile_id, 'joueur_id' => Joueur::create(['equipe_id' => $f->equipe_domicile_id, 'nom' => 'X', 'prenom' => 'Y'])->id, 'type' => 'jaune']);
     jouerTour($p2, fn () => [0, 0]);
     expect($f->fresh()->exigeVainqueur())->toBeFalse();
     $this->moteur->preparer($t2, $this->admin);
@@ -188,7 +194,7 @@ test('tirage publié : pas de modification discrète ; refaire = motif obligatoi
     $p2 = $this->moteur->publier($nouveau, $this->admin);
     Fixture::where('phase_id', $p2->id)->first()->update(['statut' => 'encours']);
     expect(fn () => $this->moteur->refaire($nouveau->fresh(), $this->admin, 'Encore un changement'))->toThrow(ValidationException::class, 'commencé');
-    expect(fn () => $this->moteur->preparer($t, User::factory()->create(['role' => 'gestionnaire'])))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => $this->moteur->preparer($t, User::factory()->create(['role' => 'gestionnaire'])))->toThrow(HttpException::class);
 });
 
 test('départage : critères successifs, expliqués ; tirage au sort conservé ; confrontation directe', function () {
@@ -196,7 +202,9 @@ test('départage : critères successifs, expliqués ; tirage au sort conservé ;
     [$a, $b, $c] = Equipe::where('tournoi_id', $t->id)->orderBy('id')->pluck('id')->all();
     $ph = Phase::create(['tournoi_id' => $t->id, 'nom' => 'G', 'type' => 'groupes', 'ordre' => 1]);
     $m = fn ($d, $e, $sd, $se) => Fixture::create(['tournoi_id' => $t->id, 'phase_id' => $ph->id, 'equipe_domicile_id' => $d, 'equipe_exterieur_id' => $e, 'score_domicile' => $sd, 'score_exterieur' => $se, 'statut' => 'termine']);
-    $m($a, $b, 3, 1); $m($b, $c, 3, 1); $m($c, $a, 3, 1);   // 3 points chacun, différence 0 partout, 4 buts marqués chacun
+    $m($a, $b, 3, 1);
+    $m($b, $c, 3, 1);
+    $m($c, $a, 3, 1);   // 3 points chacun, différence 0 partout, 4 buts marqués chacun
     $stats = new Statistiques(Fixture::where('phase_id', $ph->id)->get(), [$a, $b, $c], ['jaune' => 1]);
     $r = (new Departage($t, $stats))->classer([$a, $b, $c], ['difference_buts', 'buts_marques', 'buts_encaisses', 'tirage_au_sort'], parPoints: true);
     expect($r['ordre'])->toHaveCount(3)->and(collect($r['raisons'])->every(fn ($x) => str_contains($x, 'tirage au sort')))->toBeTrue();
@@ -213,7 +221,7 @@ test('règles par phase : héritées, propres ou combinées', function () {
         ['phase' => 'tour_2', 'mode' => 'combinees', 'criteres' => ['fair_play']],
         ['phase' => 'finale', 'mode' => 'herite', 'criteres' => ['victoires']],
     ]]);
-    $R = \App\Services\Competition\Regles::class;
+    $R = Regles::class;
     expect($R::pour($t, ['tour_1'])['criteres'])->toBe(['buts_marques'])
         ->and($R::pour($t, ['tour_2'])['criteres'])->toBe(['fair_play', 'difference_buts', 'tirage_au_sort'])
         ->and($R::pour($t, ['finale', 'tour_3'])['criteres'])->toBe(['difference_buts', 'tirage_au_sort'])
@@ -223,7 +231,7 @@ test('règles par phase : héritées, propres ou combinées', function () {
 test('administration : préparer, voir l’aperçu, publier, programmer en masse et prévenir les présidents', function () {
     $t = tournoiTpt(6, ['criteres' => ['buts_marques', 'tirage_au_sort']]);
     $this->actingAs($this->admin);
-    $page = Livewire\Livewire::test(\App\Filament\Pages\PhasesFinales::class)->set('tournoiId', $t->id)
+    $page = Livewire\Livewire::test(PhasesFinales::class)->set('tournoiId', $t->id)
         ->assertSee('Élimination tour par tour')->assertActionHidden('tirerTableau')
         ->callAction('preparerTour')->assertNotified()->assertSee('Brouillon du tirage');
     expect(Phase::where('tournoi_id', $t->id)->count())->toBe(0);
@@ -245,7 +253,19 @@ test('administration : préparer, voir l’aperçu, publier, programmer en masse
 test('tournoi à poules : schéma toujours affiché, poules classées avec les critères configurés et leur explication', function () {
     $t = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
     $this->get(route('tournois.schema', $t))->assertOk()->assertSee('Comment se joue');
-    $c = \App\Models\Classement::where('tournoi_id', $t->id)->orderBy('poule_id')->orderBy('rang')->first();
-    app(\App\Services\ClassementService::class)->recalculer($c->poule);
-    expect(\App\Models\Classement::where('poule_id', $c->poule_id)->where('rang', 1)->value('explication'))->not->toBeNull();
+    $c = Classement::where('tournoi_id', $t->id)->orderBy('poule_id')->orderBy('rang')->first();
+    app(ClassementService::class)->recalculer($c->poule);
+    expect(Classement::where('poule_id', $c->poule_id)->where('rang', 1)->value('explication'))->not->toBeNull();
+});
+
+test('brouillon du tirage : « Supprimer le brouillon » l’abandonne vraiment, depuis la boîte du brouillon', function () {
+    $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
+    $this->actingAs($admin);
+    $t = tournoiTpt(8);
+    $page = Livewire\Livewire::test(PhasesFinales::class)->set('tournoiId', $t->id)->callAction('preparerTour');
+    expect(app(Moteur::class)->brouillon($t))->not->toBeNull();
+    $page->assertSee('Brouillon du tirage')->callAction('supprimerBrouillonTirage');
+    expect(app(Moteur::class)->brouillon($t))->toBeNull()
+        ->and(Tirage::where('tournoi_id', $t->id)->value('statut'))->toBe('abandonne')
+        ->and(Fixture::where('tournoi_id', $t->id)->count())->toBe(0);
 });

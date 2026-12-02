@@ -14,6 +14,7 @@ use App\Models\Tournoi;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -51,6 +52,7 @@ class ArchiveTournoi
             'type_tournoi_id' => $d['type_tournoi_id'] ?? null, 'logo' => $d['logo'] ?? null,
             'max_equipe' => 0, 'max_equipe_poule' => 4, 'nbr_equipe_qualifie_poule' => 2,
             'statut' => 'brouillon', 'est_archive' => true, 'format_competition' => $d['format_competition'] ?? 'poules',
+            'numero_edition' => $d['numero_edition'] ?? null,
         ])->save();
 
         return $t;
@@ -111,10 +113,13 @@ class ArchiveTournoi
             $f->forceFill([
                 'tournoi_id' => $t->id, 'phase_id' => $phase->id, 'poule_id' => $type === 'groupes' ? ($d['poule_id'] ?? null) : null,
                 'equipe_domicile_id' => $d['equipe_domicile_id'], 'equipe_exterieur_id' => $d['equipe_exterieur_id'],
-                'score_domicile' => (int) $d['score_domicile'], 'score_exterieur' => (int) $d['score_exterieur'],
+                // Score inconnu : le match est enregistré (affiche, date) et reste « à compléter »
+                'score_domicile' => isset($d['score_domicile']) && $d['score_domicile'] !== '' ? (int) $d['score_domicile'] : null,
+                'score_exterieur' => isset($d['score_exterieur']) && $d['score_exterieur'] !== '' ? (int) $d['score_exterieur'] : null,
                 'tab_domicile' => $d['tab_domicile'] ?? null, 'tab_exterieur' => $d['tab_exterieur'] ?? null,
                 'date_planifie' => $date ?? $f->date_planifie, 'date_reelle' => $date ?? $f->date_reelle,
-                'statut' => 'termine', 'est_publie' => true,
+                'statut' => isset($d['score_domicile'], $d['score_exterieur']) && $d['score_domicile'] !== '' && $d['score_exterieur'] !== '' ? 'termine' : 'planifie',
+                'est_publie' => true,
                 'num_match' => $f->num_match ?: (string) (Fixture::where('tournoi_id', $t->id)->count() + 1),
             ])->save();
 
@@ -162,9 +167,14 @@ class ArchiveTournoi
             }
             [$match, $date] = array_pad(array_map('trim', explode('|', $ligne, 2)), 2, null);
             if (! preg_match('/^(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+?)(?:\s*\((\d+)\s*[-–:]\s*(\d+)\s*(?:tab|t\.a\.b\.?|pen\w*)\))?$/iu', $match, $m)) {
-                $rapport['erreurs'][$n + 1] = 'Ligne non comprise : « '.$ligne.' » (attendu : Équipe 1 2-1 Équipe 2).';
+                // Affiche sans score (programme) : « Lions vs Aigles »
+                if (preg_match('/^(.+?)\s+(?:vs\.?|contre|-|–)\s+(.+)$/iu', $match, $v)) {
+                    $m = [0 => $match, 1 => $v[1], 2 => '', 3 => '', 4 => $v[2]];
+                } else {
+                    $rapport['erreurs'][$n + 1] = 'Ligne non comprise : « '.$ligne.' » (attendu : Équipe 1 2-1 Équipe 2, ou Équipe 1 vs Équipe 2).';
 
-                continue;
+                    continue;
+                }
             }
             try {
                 $dateIso = $date ? Carbon::createFromFormat(str_contains($date, ':') ? 'd/m/Y H:i' : 'd/m/Y', $date)->toDateTimeString() : null;
@@ -178,7 +188,7 @@ class ArchiveTournoi
             $a = $this->equipe($t, $m[1], $type === 'groupes' ? $poule : null);
             $b = $this->equipe($t, $m[4], $type === 'groupes' ? $poule : null);
             $this->match($t, ['phase' => $type, 'poule_id' => $poule?->id, 'equipe_domicile_id' => $a->id, 'equipe_exterieur_id' => $b->id,
-                'score_domicile' => (int) $m[2], 'score_exterieur' => (int) $m[3],
+                'score_domicile' => $m[2] !== '' ? (int) $m[2] : null, 'score_exterieur' => $m[3] !== '' ? (int) $m[3] : null,
                 'tab_domicile' => isset($m[5]) && $m[5] !== '' ? (int) $m[5] : null, 'tab_exterieur' => isset($m[6]) && $m[6] !== '' ? (int) $m[6] : null, 'date' => $dateIso]);
             $rapport['matchs']++;
         }
@@ -186,6 +196,52 @@ class ArchiveTournoi
         $this->finaliser($t);
 
         return $rapport;
+    }
+
+    // ── Lecture d'une affiche de programme (image) ──────────────
+
+    /**
+     * Lit une affiche de programme ou de résultats (image) et la traduit en lignes de saisie rapide.
+     * Utilise la lecture intelligente d'image si la clé ANTHROPIC_API_KEY est configurée ; sinon null.
+     */
+    public function lireAffiche(string $dataUrl): ?string
+    {
+        if (! LectureAffiche::iaDisponible() || ! preg_match('#^data:(image/(?:jpeg|png|webp|gif));base64,(.+)$#', $dataUrl, $m)) {
+            return null;
+        }
+        $consigne = 'Tu lis une affiche de tournoi de football (programme ou résultats). Réponds uniquement par un JSON : '
+            .'{"blocs":[{"titre":"Poule A" ou "Quarts de finale"…,"matchs":[{"equipe1":"…","equipe2":"…","score1":null|entier,"score2":null|entier,"date":"JJ/MM/AAAA"|null,"heure":"HH:MM"|null}]}]}. '
+            .'Si l’affiche ne dit pas les poules, regroupe les équipes qui se rencontrent entre elles et nomme les groupes Poule A, Poule B… '
+            .'Recopie les noms d’équipes exactement. Ne devine aucun score.';
+        try {
+            $r = Http::timeout(60)->withHeaders(['x-api-key' => config('services.anthropic.key'), 'anthropic-version' => '2023-06-01'])
+                ->post('https://api.anthropic.com/v1/messages', ['model' => config('services.anthropic.model'), 'max_tokens' => 4000,
+                    'messages' => [['role' => 'user', 'content' => [
+                        ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $m[1], 'data' => $m[2]]],
+                        ['type' => 'text', 'text' => $consigne]]]]]);
+            if (! $r->successful() || ! preg_match('/\{.*\}/s', collect($r->json('content'))->where('type', 'text')->pluck('text')->implode(''), $j)) {
+                Log::warning('Lecture du programme : réponse '.$r->status());
+
+                return null;
+            }
+            $d = json_decode($j[0], true);
+            $lignes = [];
+            foreach ((array) ($d['blocs'] ?? []) as $bloc) {
+                $lignes[] = '['.trim((string) ($bloc['titre'] ?? 'Poule A')).']';
+                foreach ((array) ($bloc['matchs'] ?? []) as $x) {
+                    $score = is_numeric($x['score1'] ?? null) && is_numeric($x['score2'] ?? null) ? ' '.$x['score1'].'-'.$x['score2'].' ' : ' vs ';
+                    $quand = trim(($x['date'] ?? '').' '.($x['heure'] ?? ''));
+                    $lignes[] = trim((string) $x['equipe1']).$score.trim((string) $x['equipe2']).($quand !== '' && ! empty($x['date']) ? ' | '.$quand : '');
+                }
+                $lignes[] = '';
+            }
+
+            return trim(implode("\n", $lignes)) ?: null;
+        } catch (\Throwable $e) {
+            Log::warning('Lecture du programme impossible : '.$e->getMessage());
+
+            return null;
+        }
     }
 
     // ── Buts et cartons d'un match ─────────────────────────────

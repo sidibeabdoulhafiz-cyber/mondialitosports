@@ -132,15 +132,6 @@ class PhasesFinales extends Page
                         Notification::make()->success()->title('Brouillon prêt : vérifiez l’aperçu, puis publiez.')->send();
                     }
                 }),
-            Action::make('publierTirage')->label('Publier le tirage')->icon(Heroicon::OutlinedMegaphone)->color('success')
-                ->visible(fn () => $tpt() && $moteur()->brouillon($this->tournoi()))
-                ->requiresConfirmation()->modalHeading('Publier le tirage ?')
-                ->modalDescription('Les matchs sont créés, le tirage est publié sur le site et chaque président reçoit sa rencontre par e-mail. Ensuite, il ne pourra être refait qu’avec un motif public, avant le premier match.')
-                ->action(function () use ($moteur, $essayer) {
-                    if ($p = $essayer(fn () => $moteur()->publier($moteur()->brouillon($this->tournoi()), auth()->user()))) {
-                        Notification::make()->success()->title($p->nom.' publié.')->body('Programmez les matchs (date, heure, terrain) ci-dessous.')->send();
-                    }
-                }),
             Action::make('refaireTirage')->label('Refaire le tirage publié')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
                 ->visible(fn () => $tpt() && ! $moteur()->brouillon($this->tournoi()) && Tirage::where('tournoi_id', $this->tournoiId)->where('statut', 'publie')->exists())
                 ->modalDescription('Possible seulement si aucun match de ce tour n’a commencé. Le tirage actuel reste dans l’historique avec votre motif, visible par tous.')
@@ -266,37 +257,6 @@ class PhasesFinales extends Page
                     Notification::make()->success()->title('Croisements préparés en brouillon')
                         ->body('Vérifiez le tableau ci-dessous, puis cliquez sur « Publier le tableau final » (ou « Supprimer ce brouillon »).')->send();
                 }),
-            Action::make('publierTableau')->label('Publier le tableau final')->icon(Heroicon::OutlinedMegaphone)->color('success')
-                ->visible(fn () => ! $elim() && $this->phaseBrouillon())
-                ->requiresConfirmation()->modalDescription('Les affiches et leurs matchs deviennent visibles sur le site (Phase finale, Matchs).')
-                ->action(function () {
-                    $p = $this->phaseBrouillon();
-                    $p->update(['regles' => Arr::except((array) $p->regles, 'brouillon')]);
-                    Fixture::where('phase_id', $p->id)->update(['est_publie' => true]);
-                    Notification::make()->success()->title('Tableau final publié.')->body('Programmez la date des matchs dans « Matchs et résultats ».')->send();
-                }),
-            Action::make('supprimerBrouillonTableau')->label('Supprimer ce brouillon')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
-                ->visible(fn () => ! $elim() && $this->phaseBrouillon())
-                ->requiresConfirmation()->modalDescription('Ce tour non publié, ses duels et ses matchs sont supprimés. Personne ne les a vus. Vous pourrez générer à nouveau les croisements.')
-                ->action(function () {
-                    $p = $this->phaseBrouillon();
-                    DB::transaction(function () use ($p) {
-                        Croisement::where('phase_id', $p->id)->delete();
-                        Fixture::where('phase_id', $p->id)->delete();
-                        $p->delete();
-                    });
-                    Notification::make()->success()->title('Brouillon supprimé.')->send();
-                }),
-            Action::make('supprimerBrouillonTirage')->label('Supprimer le brouillon')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
-                ->visible(fn () => $tpt() && $moteur()->brouillon($this->tournoi()))
-                ->requiresConfirmation()->modalDescription('Le tirage préparé (non publié) est abandonné : aucun match n’est créé, rien n’apparaît sur le site. Il reste dans le journal.')
-                ->action(function () {
-                    $b = app(Moteur::class)->brouillon($this->tournoi());
-                    $b?->update(['statut' => 'abandonne']);
-                    JournalCompetition::create(['tournoi_id' => $this->tournoiId, 'user_id' => auth()->id(), 'action' => 'brouillon_supprime',
-                        'details' => 'Brouillon du tirage du tour '.$b?->numero_tour.' supprimé avant publication.']);
-                    Notification::make()->success()->title('Brouillon supprimé.')->send();
-                }),
             Action::make('tourSuivant')->label('Tour suivant')->icon(Heroicon::OutlinedArrowPath)->color('success')
                 ->visible(fn () => ! $tpt() && Croisement::where('tournoi_id', $this->tournoiId)->exists())
                 ->requiresConfirmation()->modalDescription('Les vainqueurs du dernier tour sont appariés dans l’ordre du tableau (1-2, 3-4…). Après la finale, le champion est enregistré.')
@@ -320,6 +280,118 @@ class PhasesFinales extends Page
                     Notification::make()->success()->title('Phase finale supprimée.')->send();
                 }),
         ];
+    }
+
+    /** Bouton affiché dans la boîte du brouillon (et non en haut de page). */
+    public function publierTirageAction(): Action
+    {
+        $moteur = fn () => app(Moteur::class);
+        $tpt = fn () => (bool) $this->tournoi()?->estParTours();
+        $elim = fn () => (bool) $this->tournoi()?->estElimination();
+        $essayer = function (callable $f) {
+            try {
+                return $f();
+            } catch (ValidationException $e) {
+                Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->persistent()->send();
+
+                return null;
+            }
+        };
+
+        return Action::make('publierTirage')->label('Publier le tirage')->icon(Heroicon::OutlinedMegaphone)->color('success')
+            ->visible(fn () => $tpt() && $moteur()->brouillon($this->tournoi()))
+            ->requiresConfirmation()->modalHeading('Publier le tirage ?')
+            ->modalDescription('Les matchs sont créés, le tirage est publié sur le site et chaque président reçoit sa rencontre par e-mail. Ensuite, il ne pourra être refait qu’avec un motif public, avant le premier match.')
+            ->action(function () use ($moteur, $essayer) {
+                if ($p = $essayer(fn () => $moteur()->publier($moteur()->brouillon($this->tournoi()), auth()->user()))) {
+                    Notification::make()->success()->title($p->nom.' publié.')->body('Programmez les matchs (date, heure, terrain) ci-dessous.')->send();
+                }
+            })->size('sm');
+    }
+
+    /** Bouton affiché dans la boîte du brouillon (et non en haut de page). */
+    public function supprimerBrouillonTirageAction(): Action
+    {
+        $moteur = fn () => app(Moteur::class);
+        $tpt = fn () => (bool) $this->tournoi()?->estParTours();
+        $elim = fn () => (bool) $this->tournoi()?->estElimination();
+        $essayer = function (callable $f) {
+            try {
+                return $f();
+            } catch (ValidationException $e) {
+                Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->persistent()->send();
+
+                return null;
+            }
+        };
+
+        return Action::make('supprimerBrouillonTirage')->label('Supprimer le brouillon')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
+            ->visible(fn () => $tpt() && $moteur()->brouillon($this->tournoi()))
+            ->requiresConfirmation()->modalDescription('Le tirage préparé (non publié) est abandonné : aucun match n’est créé, rien n’apparaît sur le site. Il reste dans le journal.')
+            ->action(function () {
+                $b = app(Moteur::class)->brouillon($this->tournoi());
+                $b?->forceFill(['statut' => 'abandonne'])->save();
+                JournalCompetition::create(['tournoi_id' => $this->tournoiId, 'user_id' => auth()->id(), 'action' => 'brouillon_supprime',
+                    'details' => 'Brouillon du tirage du tour '.$b?->numero_tour.' supprimé avant publication.']);
+                Notification::make()->success()->title('Brouillon supprimé.')->send();
+            })->size('sm');
+    }
+
+    /** Bouton affiché dans la boîte du brouillon (et non en haut de page). */
+    public function publierTableauAction(): Action
+    {
+        $moteur = fn () => app(Moteur::class);
+        $tpt = fn () => (bool) $this->tournoi()?->estParTours();
+        $elim = fn () => (bool) $this->tournoi()?->estElimination();
+        $essayer = function (callable $f) {
+            try {
+                return $f();
+            } catch (ValidationException $e) {
+                Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->persistent()->send();
+
+                return null;
+            }
+        };
+
+        return Action::make('publierTableau')->label('Publier le tableau final')->icon(Heroicon::OutlinedMegaphone)->color('success')
+            ->visible(fn () => ! $elim() && $this->phaseBrouillon())
+            ->requiresConfirmation()->modalDescription('Les affiches et leurs matchs deviennent visibles sur le site (Phase finale, Matchs).')
+            ->action(function () {
+                $p = $this->phaseBrouillon();
+                $p->update(['regles' => Arr::except((array) $p->regles, 'brouillon')]);
+                Fixture::where('phase_id', $p->id)->update(['est_publie' => true]);
+                Notification::make()->success()->title('Tableau final publié.')->body('Programmez la date des matchs dans « Matchs et résultats ».')->send();
+            })->size('sm');
+    }
+
+    /** Bouton affiché dans la boîte du brouillon (et non en haut de page). */
+    public function supprimerBrouillonTableauAction(): Action
+    {
+        $moteur = fn () => app(Moteur::class);
+        $tpt = fn () => (bool) $this->tournoi()?->estParTours();
+        $elim = fn () => (bool) $this->tournoi()?->estElimination();
+        $essayer = function (callable $f) {
+            try {
+                return $f();
+            } catch (ValidationException $e) {
+                Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->persistent()->send();
+
+                return null;
+            }
+        };
+
+        return Action::make('supprimerBrouillonTableau')->label('Supprimer ce brouillon')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
+            ->visible(fn () => ! $elim() && $this->phaseBrouillon())
+            ->requiresConfirmation()->modalDescription('Ce tour non publié, ses duels et ses matchs sont supprimés. Personne ne les a vus. Vous pourrez générer à nouveau les croisements.')
+            ->action(function () {
+                $p = $this->phaseBrouillon();
+                DB::transaction(function () use ($p) {
+                    Croisement::where('phase_id', $p->id)->delete();
+                    Fixture::where('phase_id', $p->id)->delete();
+                    $p->delete();
+                });
+                Notification::make()->success()->title('Brouillon supprimé.')->send();
+            })->size('sm');
     }
 
     /** Tour du tableau final préparé mais pas encore publié (mode poules). */

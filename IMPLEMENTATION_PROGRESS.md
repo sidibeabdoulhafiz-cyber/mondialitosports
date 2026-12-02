@@ -874,3 +874,12 @@ Architecture (extension de l'existant, pas de second système) :
   (texte), match par match, buteurs et cartons (joueurs et carrières créés), classements/tableau/champion calculés,
   publication sans alerte ni e-mail (garde est_archive dans AlertesPush).
 - Tests : Lot74TableauDefiniTest, Lot74TournoisPassesTest.
+
+## Lot 75 — Brouillons dans leur boîte, éditions passées avec des boutons, 9e édition
+
+- Correction : « Supprimer le brouillon » (tirage tour par tour / Challenge) ne faisait rien (statut non modifiable en
+  masse) ; boutons Publier / Supprimer placés dans la boîte du brouillon (tirage et tableau final), boîte surlignée.
+- Éditions passées (page refaite) : cartes des éditions (numéro, champion, état), 4 étapes (poules et équipes, matchs de
+  poule avec toutes les affiches proposées, phase finale tour par tour, publier), scores inconnus permis, lecture d'une
+  affiche (image) vers la saisie rapide, « vs » accepté. tournois.numero_edition (migration 2026_12_03_120000).
+- Données : 9e édition (migration 2026_12_03_130000, App\Support\Editions\Edition9), en brouillon, idempotente.
