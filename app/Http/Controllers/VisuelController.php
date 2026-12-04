@@ -21,6 +21,19 @@ class VisuelController extends Controller
         return $this->repondre($visuels->match($fixture, $format), $nom.'-'.$format);
     }
 
+    /** Résumé du match en PDF (A4) : score, buteurs, cartons, lieu, arbitre. */
+    public function resume(Fixture $fixture, \App\Services\ResumeMatch $resume)
+    {
+        abort_if($fixture->est_publie === false && ! auth()->user()?->estAdmin(), 404);
+        abort_unless(($fixture->statut?->value ?? $fixture->statut) === 'termine' || auth()->user()?->estAdmin(), 404);
+        $pdf = $resume->pdf($fixture);
+        abort_unless($pdf, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+        $nom = 'resume-'.Str::slug(($fixture->equipeDomicile?->nom ?? 'equipe').'-'.($fixture->equipeExterieur?->nom ?? 'equipe'));
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="mondialito-'.$nom.'.pdf"',
+            'Cache-Control' => 'public, max-age=600']);
+    }
+
     public function actualite(Actualite $actualite, string $format, VisuelPartage $visuels)
     {
         abort_unless(Actualite::publiees()->whereKey($actualite->id)->exists() || auth()->user()?->estAdmin(), 404);

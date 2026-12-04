@@ -19,12 +19,12 @@ class VisuelPartage
 {
     public const FORMATS = ['lien' => [1200, 630], 'affiche' => [1080, 1350]];
 
-    private const VERSION = 2;
+    private const VERSION = 4;   // 4 : affiche de match aux couleurs Mondialito avec buteurs (ResumeMatch)
 
     /** Chemin du fichier JPEG du visuel (créé au besoin), ou null si GD n'est pas disponible. */
     public function match(Fixture $f, string $format = 'lien'): ?string
     {
-        return $this->fichier('match', $f->id, $format, $this->empreinteMatch($f), fn () => $format === 'affiche' ? $this->afficheMatch($f) : $this->lienMatch($f));
+        return $this->fichier('match', $f->id, $format, $this->empreinteMatch($f), fn () => $format === 'affiche' ? app(ResumeMatch::class)->afficheReseaux($f) : $this->lienMatch($f));
     }
 
     public function actualite(Actualite $a, string $format = 'lien'): ?string
@@ -55,7 +55,8 @@ class VisuelPartage
 
         return md5(implode('|', [self::VERSION, $f->updated_at, $f->score_domicile, $f->score_exterieur, $f->tab_domicile, $f->tab_exterieur,
             $f->statut?->value ?? $f->statut, $f->date_planifie, $f->forfait, $f->photo_vedette, $f->legende_vedette, $f->image, $f->terrain,
-            $f->equipeDomicile?->nom, $f->equipeDomicile?->logo, $f->equipeExterieur?->nom, $f->equipeExterieur?->logo, $f->tournoi?->nom]));
+            $f->equipeDomicile?->nom, $f->equipeDomicile?->logo, $f->equipeExterieur?->nom, $f->equipeExterieur?->logo, $f->tournoi?->nom,
+            \App\Models\But::where('fixture_id', $f->id)->count(), \App\Models\But::where('fixture_id', $f->id)->max('id'), \App\Models\But::where('fixture_id', $f->id)->max('updated_at')]));
     }
 
     private function fichier(string $type, int $id, string $format, string $empreinte, \Closure $dessiner): ?string

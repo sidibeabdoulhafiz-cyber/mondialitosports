@@ -50,7 +50,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CPSD6FN9.css",
+    "file": "assets/app-Dr58A5Fe.css",
     "name": "app",
     "names": [
       "app.css"
@@ -78,6 +78,18 @@
     "dynamicImports": [
       "node_modules/qrcode/lib/browser.js",
       "resources/js/recu-wave.js",
+      "node_modules/jsqr/dist/jsQR.js"
+    ]
+  },
+  "resources/js/lecture-fiche.js": {
+    "file": "assets/lecture-fiche-B-9pfoJN.js",
+    "name": "lecture-fiche",
+    "src": "resources/js/lecture-fiche.js",
+    "isEntry": true,
+    "imports": [
+      "_preload-helper-Cq3HvpZE.js"
+    ],
+    "dynamicImports": [
       "node_modules/jsqr/dist/jsQR.js"
     ]
   },

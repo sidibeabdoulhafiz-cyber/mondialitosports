@@ -14,6 +14,14 @@
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
             Feuille PDF à imprimer
         </a>
+        <a href="{{ route('gestion.match.fiche', $m) }}" target="_blank" rel="noopener" class="ms-focus inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h1M8 13h1M12 9h4M12 13h4"/></svg>
+            Fiche à cocher
+        </a>
+        <a href="{{ route('gestion.match.verifier', $m) }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-2 rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+            Vérifier par photo
+        </a>
     </div>
 
     {{-- Tableau d'affichage --}}

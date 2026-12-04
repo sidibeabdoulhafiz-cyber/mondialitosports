@@ -209,6 +209,18 @@ final class Gd
         return $w;
     }
 
+    /** Carte translucide à coins ronds (sans double opacité aux coins) : $rgb mélangé à $pourcent % avec le fond. */
+    public static function carteTranslucide(GdImage $im, int $x, int $y, int $w, int $h, int $r, array $rgb, int $pourcent): void
+    {
+        $zone = imagecreatetruecolor($w, $h);
+        imagecopy($zone, $im, 0, 0, $x, $y, $w, $h);
+        $teinte = imagecreatetruecolor($w, $h);
+        imagecopy($teinte, $im, 0, 0, $x, $y, $w, $h);
+        self::rectArrondi($teinte, 0, 0, $w, $h, $r, imagecolorallocate($teinte, ...$rgb));
+        imagecopymerge($zone, $teinte, 0, 0, 0, 0, $w, $h, $pourcent);
+        imagecopy($im, $zone, $x, $y, 0, 0, $w, $h);
+    }
+
     public static function rectArrondi(GdImage $im, int $x, int $y, int $w, int $h, int $r, int $couleur): void
     {
         $r = min($r, (int) ($w / 2), (int) ($h / 2));
@@ -221,9 +233,11 @@ final class Gd
     }
 
     /** Pastille ronde : logo rogné en cercle sur fond blanc, ou initiales sur une teinte stable. */
-    public static function rond(GdImage $im, ?string $logo, string $nom, int $cx, int $cy, int $d): void
+    public static function rond(GdImage $im, ?string $logo, string $nom, int $cx, int $cy, int $d, ?array $anneau = self::JAUNE): void
     {
-        imagefilledellipse($im, $cx, $cy, $d + 12, $d + 12, self::c($im, self::JAUNE));
+        if ($anneau) {
+            imagefilledellipse($im, $cx, $cy, $d + 12, $d + 12, self::c($im, $anneau));
+        }
         imagefilledellipse($im, $cx, $cy, $d, $d, self::c($im, self::BLANC));
         $src = self::charger($logo);
         if ($src) {
@@ -272,6 +286,36 @@ final class Gd
             }
         }
         imagealphablending($im, true);
+    }
+
+    /**
+     * Papier blanc à petits carreaux (filigrane très léger, comme un cahier) : traits fins tous les $pas pixels,
+     * traits un peu plus marqués toutes les $majeur cases.
+     */
+    public static function papier(GdImage $im, int $pas = 16, int $majeur = 5): void
+    {
+        $l = imagesx($im);
+        $h = imagesy($im);
+        imagefilledrectangle($im, 0, 0, $l, $h, self::c($im, self::BLANC));
+        $fin = self::c($im, [0, 10, 103], 0.045);
+        $fort = self::c($im, [0, 10, 103], 0.085);
+        for ($i = 0, $x = 0; $x < $l; $x += $pas, $i++) {
+            imageline($im, $x, 0, $x, $h, $i % $majeur === 0 ? $fort : $fin);
+        }
+        for ($i = 0, $y = 0; $y < $h; $y += $pas, $i++) {
+            imageline($im, 0, $y, $l, $y, $i % $majeur === 0 ? $fort : $fin);
+        }
+    }
+
+    /** Logo Mondialito sombre (pour fond clair), hauteur $h. */
+    public static function logoNoir(GdImage $im, int $x, int $y, int $h, bool $centre = false): void
+    {
+        $src = self::charger(public_path('images/logo-noir.png'));
+        if (! $src) {
+            return;
+        }
+        $l = (int) (imagesx($src) * $h / imagesy($src));
+        imagecopyresampled($im, $src, $centre ? $x - (int) ($l / 2) : $x, $y, 0, 0, $l, $h, imagesx($src), imagesy($src));
     }
 
     /** Logo Mondialito blanc, hauteur $h, ancré en haut à gauche (ou centré si $centre). */

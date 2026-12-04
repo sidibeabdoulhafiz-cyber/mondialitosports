@@ -78,6 +78,7 @@ Route::get('/actualites/{slug}', DetailActualite::class)->name('actualites.show'
 Route::get('/storage/{chemin}', FichierPublicController::class)->where('chemin', '.+')->name('fichiers.public');
 // Visuels de partage aux couleurs Mondialito (miniature des liens + affiche à télécharger)
 Route::get('/visuels/match/{fixture}/{format}.jpg', [VisuelController::class, 'match'])->whereNumber('fixture')->whereIn('format', ['lien', 'affiche'])->name('visuels.match');
+Route::get('/visuels/match/{fixture}/resume.pdf', [VisuelController::class, 'resume'])->whereNumber('fixture')->middleware('throttle:30,1')->name('visuels.match.resume');
 Route::get('/visuels/actualite/{actualite}/{format}.jpg', [VisuelController::class, 'actualite'])->whereNumber('actualite')->whereIn('format', ['lien', 'affiche'])->name('visuels.actualite');
 Route::get('/a-propos', Apropos::class)->name('apropos');
 Route::get('/historique', Historique::class)->name('historique');
@@ -239,6 +240,17 @@ Route::middleware(['auth', AdresseConfirmee::class])->group(function () {
             'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.$pdf->nomFichier($fixture).'.pdf"',
             'Cache-Control' => 'private, no-store']);
     })->whereNumber('fixture')->middleware('throttle:20,1')->name('gestion.match.pdf');
+    // Fiche de match à cocher (A4 paysage, une page) et sa vérification par photo
+    Route::get('/gestion-matchs/{fixture}/fiche-a-cocher.pdf', function (Fixture $fixture, \App\Services\FicheCocheePdf $fiche) {
+        abort_unless(auth()->user()->can('gerer', $fixture), 403);
+        [$contenu] = $fiche->generer($fixture, auth()->id()) ?? [null];
+        abort_unless($contenu, 503, 'La création du PDF est indisponible sur ce serveur (extension GD).');
+
+        return response($contenu, 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => (request()->boolean('telecharger') ? 'attachment' : 'inline').'; filename="'.$fiche->nomFichier($fixture).'.pdf"',
+            'Cache-Control' => 'private, no-store']);
+    })->whereNumber('fixture')->middleware('throttle:20,1')->name('gestion.match.fiche');
+    Route::get('/gestion-matchs/{fixture}/verifier-fiche', \App\Livewire\Gestion\VerifierFiche::class)->whereNumber('fixture')->name('gestion.match.verifier');
 
     // Contrôle à l'entrée (administrateurs et comptes « contrôleur ») : le QR code du billet ouvre cette page
     Route::get('/controle', Controle::class)->name('billets.controle.index');

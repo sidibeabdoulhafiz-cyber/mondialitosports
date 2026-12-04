@@ -20,6 +20,12 @@
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
                 Télécharger le visuel
             </a>
+            @if ($s === 'termine')
+                <a href="{{ route('visuels.match.resume', [$m->id, 'v' => substr(app(\App\Services\VisuelPartage::class)->empreinteMatch($m), 0, 8)]) }}" target="_blank" rel="noopener" class="ms-focus inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ms-navy ring-1 ring-ms-ligne hover:bg-ms-fond">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
+                    Résumé à imprimer (PDF)
+                </a>
+            @endif
         </div>
     </div>
 

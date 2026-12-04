@@ -983,3 +983,23 @@ Architecture (extension de l'existant, pas de second système) :
   son propre lien ; page « Zone protégée » (confirmation du mot de passe) en français avec « Mot de passe oublié ? ».
 - Tests : Lot82EspacePresidentTest ; VenteLicencesTest adapté.
 
+## Lot 83 — Fiche de match à cocher (A4 paysage), vérification par photo, résumé du match épuré
+- FicheCocheePdf : une page A4 paysage — tournoi, édition, phase, n° de match, date, lieu, arbitre, gestionnaire, présidents,
+  entraîneurs ; pour chaque joueur des deux équipes : n°, nom, licence, cases BUTS (×5), PÉN (×2), CSC, J, 2J, R ; score et tirs au
+  but à la main ; signatures ; 4 repères noirs dans les coins + QR code « MSFICHE:code ». Chaque impression garde la position des
+  cases (table fiches_cochees ; même effectif = même fiche). Route gestion.match.fiche (admin + gestionnaire attitré).
+- Vérification par photo (page gestion.match.verifier, Livewire Gestion\VerifierFiche) : resources/js/lecture-fiche.js lit la photo
+  dans le navigateur (repères, QR code pour le sens et le code, homographie, mesure de chaque case : part foncée de l'intérieur,
+  comparée au papier autour ; seuil 0,11). VerificationFiche compare joueur par joueur (buts, penalty, csc, cartons) et le score
+  qui en découle ; tout concorde = fiche « vérifiée » ; sinon les écarts en clair. Photo réduite (≈ 1600 px) gardée en privé.
+  Testé sur photos simulées : de travers, en perspective, tournée de 90°, ombrée, floue.
+- Résumé du match (ResumeMatch) :
+  - affiche réseaux sociaux 1080×1350 aux couleurs Mondialito (bleu nuit, bleu, jaune) : photo du match / image du score / affiche du
+    tournoi en arrière-plan sous un voile bleu, score en jaune, carte translucide des buteurs, bandeau jaune date et lieu
+    (VisuelPartage v4, « Télécharger le visuel ») ;
+  - PDF A4 à imprimer, épuré : papier blanc à petits carreaux en filigrane (Gd::papier), buteurs, cartons, lieu, arbitre
+    (route visuels.match.resume, public après le match, bouton « Résumé à imprimer (PDF) »).
+- Fiche à cocher épurée : hauteur des lignes, taille des noms et des cases selon l'effectif le plus long (8 à 24 lignes), cases calées
+  à droite, NOM + premier prénom.
+- Back-office (Feuille de match) et console du gestionnaire : boutons « Fiche à cocher », « Vérifier par photo », « Résumé (PDF) ».
+- Tests : Lot83FicheMatchTest.
