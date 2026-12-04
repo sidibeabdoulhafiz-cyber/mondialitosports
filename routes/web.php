@@ -279,6 +279,15 @@ Route::middleware(['auth', 'verified', 'admin'])
     ->get('/justificatifs/{paiement}', [CaptureController::class, 'show'])
     ->name('admin.paiements.capture');
 
+// Sauvegardes (back-office > Réglages > Sauvegardes) : téléchargement réservé aux administrateurs
+Route::get('/admin-documents/sauvegardes/{nom}', function (string $nom) {
+    abort_unless(preg_match('/^(base|fichiers)-[\d-]+\.(sql\.gz|zip)$/', $nom), 404);
+    $chemin = app(\App\Services\Sauvegarde::class)->chemin($nom);
+    abort_unless(is_file($chemin), 404);
+
+    return response()->download($chemin, 'mondialito-'.$nom, ['Cache-Control' => 'private, no-store']);
+})->middleware(['auth', 'verified', 'admin', \App\Http\Middleware\ExigerDoubleAuthentification::class])->name('admin.sauvegarde');
+
 // Fiche tournoi (modèle, prompt pour une IA, export d'une édition) : fichiers texte pour le back-office
 Route::middleware(['auth', 'verified', 'admin'])->prefix('admin-documents/fiche-tournoi')->group(function () {
     $texte = fn (string $contenu, string $nom) => response($contenu, 200, ['Content-Type' => 'text/plain; charset=UTF-8',

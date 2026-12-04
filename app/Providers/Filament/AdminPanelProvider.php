@@ -110,6 +110,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 AuthentifierAdmin::class,
                 EnsureEmailIsVerified::class,
+                \App\Http\Middleware\ExigerDoubleAuthentification::class,
             ]);
     }
 }

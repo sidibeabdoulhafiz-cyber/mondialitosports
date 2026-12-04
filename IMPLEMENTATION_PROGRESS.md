@@ -1029,3 +1029,12 @@ Architecture (extension de l'existant, pas de second système) :
   web-token/jwt-library 4.3.1, limite des formulaires sensibles (LimiteFormulairesSensibles), pages légales nettoyées.
 - Tests : Lot86PaiementTextesTest.
 
+
+## Lot 87 — Sécurité : 2FA admin obligatoire, sauvegardes, CSP, fichiers sensibles
+- Back-office : double authentification obligatoire pour les administrateurs (middleware `ExigerDoubleAuthentification`,
+  renvoi vers « Sécurité » avec un message) ; désactivable en urgence : `ADMIN_2FA_OBLIGATOIRE=false`.
+- Sauvegardes (`App\Services\Sauvegarde`) : `sauvegarde:faire` (base SQL gz) chaque nuit à 03:17, `--fichiers` (zip) le
+  dimanche ; page Réglages → Sauvegardes (créer, vérifier, télécharger) ; restauration testée.
+- CSP appliquée (object-src, base-uri, frame-ancestors) + politique complète en observation.
+- `.htaccess` : fichiers cachés et `.env/.sql/.log/.bak/.sh/.ini/.lock` → 404.
+- Test anti « code dans le texte » : aucune directive Blade collée à un mot (ex. « Wave@if »).

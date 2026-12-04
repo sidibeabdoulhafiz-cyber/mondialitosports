@@ -1,4 +1,10 @@
 <div>
+    @if ($avertissement = session('avertissement') ?? session()->pull('avertissement_2fa'))
+        <p class="mb-4 rounded-2xl bg-ms-jaune/40 px-5 py-4 text-sm font-semibold text-ms-navy ring-1 ring-ms-jaune" role="alert">{{ $avertissement }}</p>
+    @endif
+    @if (auth()->user()?->estAdmin() && auth()->user()->two_factor_confirmed_at)
+        <p class="mb-4 text-sm"><a href="{{ url('/admin') }}" class="ms-lien">Retour à l’administration</a></p>
+    @endif
     <div class="mb-4 flex flex-wrap items-center gap-2">
         <a href="{{ route('profile.edit') }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>

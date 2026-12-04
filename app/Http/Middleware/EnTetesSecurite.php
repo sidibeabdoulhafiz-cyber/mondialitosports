@@ -23,6 +23,25 @@ class EnTetesSecurite
         $reponse->headers->set('X-Content-Type-Options', 'nosniff');
         $reponse->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $reponse->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()');
+        // Politique de sécurité du contenu (CSP), en deux temps :
+        // - appliquée : pas de plugins (object), pas de changement d'adresse de base, page jamais affichée dans un site tiers ;
+        // - en observation (« Report-Only ») : liste complète des sources autorisées, signalée dans la console du navigateur
+        //   sans rien bloquer, à durcir une fois le site vérifié (Livewire et Alpine ont besoin de « unsafe-eval »).
+        if (! $reponse->headers->has('Content-Security-Policy')) {
+            $reponse->headers->set('Content-Security-Policy', "object-src 'none'; base-uri 'self'; frame-ancestors 'self'".($request->isSecure() ? '; upgrade-insecure-requests' : ''));
+            $reponse->headers->set('Content-Security-Policy-Report-Only', implode('; ', [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+                "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
+                "img-src 'self' data: blob: https:",
+                "font-src 'self' data: https://fonts.bunny.net",
+                "connect-src 'self' https: wss:",
+                "media-src 'self' blob: https:",
+                "worker-src 'self' blob:",
+                "frame-src 'self' https:",
+                "form-action 'self' https:",
+            ]));
+        }
         if ($request->isSecure()) {
             $reponse->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }

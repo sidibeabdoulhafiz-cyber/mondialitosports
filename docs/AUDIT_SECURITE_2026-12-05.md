@@ -29,9 +29,9 @@ formulaires, fichiers envoyés, paiements SasPay. Hors périmètre : le serveur 
 
 ## Recommandations (non bloquantes)
 
-1. **Politique de sécurité du contenu (CSP)** : à ajouter progressivement (Livewire/Alpine demandent un réglage fin) — protège encore mieux contre l'injection de scripts.
-2. **Double authentification obligatoire pour les administrateurs** (aujourd'hui facultative).
-3. **Sauvegardes** : vérifier qu'une sauvegarde automatique de la base et de `storage/` est faite chaque jour chez LWS, et la tester une fois.
-4. **Clé SasPay de production** : à ne mettre que dans le `.env` du serveur ; régénérer la clé si elle a été partagée (capture, message).
+1. ✅ **CSP** (lot 87) : appliquée pour `object-src`, `base-uri`, `frame-ancestors` (+ `upgrade-insecure-requests`) ; politique complète en observation (`Content-Security-Policy-Report-Only`) avant de la durcir.
+2. ✅ **Double authentification obligatoire pour les administrateurs** (lot 87) — secours : `ADMIN_2FA_OBLIGATOIRE=false` dans le `.env` du serveur.
+3. ✅ **Sauvegardes** (lot 87) : base chaque nuit (03:17, 7 gardées), base + fichiers chaque dimanche (4 gardées), page Réglages → Sauvegardes (vérifier, télécharger). Restauration testée. Garder aussi les sauvegardes LWS.
+4. ✅ **Clé SasPay de production** : aucune clé dans le dépôt ni dans son historique (vérifié) ; seulement dans le `.env` du serveur. `.env`, `.sql`, `.log`… refusés par `.htaccess`.
 5. Paquet abandonné signalé : `nunomaduro/pao` (outil de tests uniquement, pas installé en production).
 6. Relancer cet audit à chaque grand lot : `composer audit` et `npm audit --omit=dev`.

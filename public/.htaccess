@@ -23,6 +23,10 @@ DirectoryIndex index.php
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteRule ^ https://mondialitosports.com%{REQUEST_URI} [L,R=301]
 
+    # Fichiers cachés (.env, .git…) et fichiers techniques jamais servis, même s'ils se retrouvaient dans le dossier web
+    RewriteRule (^|/)\.(?!well-known/) - [R=404,L]
+    RewriteRule \.(env|sql|sql\.gz|log|bak|sh|ini|lock)$ - [R=404,L,NC]
+
     # /favicon.ico est servi par l'application, même si une ancienne copie (icône Laravel) traîne dans le dossier web
     RewriteRule ^favicon\.ico$ index.php [L]
 

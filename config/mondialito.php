@@ -16,6 +16,12 @@ return [
     | Tant que SASPAY_SECRET_KEY est vide, l'ancien parcours (lien Wave + justificatif) reste utilisé.
     | Test : clé sk_test_… (aucune transaction réelle). Production : clé sk_live_….
     */
+    // Double authentification obligatoire pour entrer dans le back-office (désactivable en urgence)
+    'admin_2fa_obligatoire' => (bool) env('ADMIN_2FA_OBLIGATOIRE', true),
+
+    // Sauvegardes automatiques (storage/app/private/sauvegardes) : nombre de copies gardées
+    'sauvegardes' => ['base' => (int) env('SAUVEGARDES_BASE', 7), 'fichiers' => (int) env('SAUVEGARDES_FICHIERS', 4)],
+
     'saspay' => [
         'cle' => env('SASPAY_SECRET_KEY', env('SASPAY_API_KEY')),
         'secret_webhook' => env('SASPAY_WEBHOOK_SECRET'),
