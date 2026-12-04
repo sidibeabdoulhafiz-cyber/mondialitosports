@@ -274,6 +274,15 @@ class ArchiveTournoi
      */
     public function evenements(Fixture $f, array $buts, array $cartons = []): void
     {
+        // Jamais plus de buteurs que de buts marqués : le score reste la référence du classement
+        if ($f->score_domicile !== null && $f->score_exterieur !== null) {
+            foreach ([[$f->equipe_domicile_id, (int) $f->score_domicile], [$f->equipe_exterieur_id, (int) $f->score_exterieur]] as [$id, $score]) {
+                $n = collect($buts)->filter(fn ($b) => (int) ($b['equipe_id'] ?? 0) === (int) $id && trim((string) ($b['joueur'] ?? '')) !== '')->count();
+                if ($n > $score) {
+                    throw new \InvalidArgumentException((Equipe::find($id)?->nom ?? 'Une équipe').' : '.$n.' buteur(s) pour '.$score.' but(s) au score. Corrigez le score ou retirez un but.');
+                }
+            }
+        }
         DB::transaction(function () use ($f, $buts, $cartons) {
             But::where('fixture_id', $f->id)->delete();
             Carton::where('fixture_id', $f->id)->delete();
@@ -287,7 +296,7 @@ class ArchiveTournoi
                 $equipeJoueur = $type === 'csc' ? Equipe::find($equipe->id === $f->equipe_domicile_id ? $f->equipe_exterieur_id : $f->equipe_domicile_id) : $equipe;
                 $j = $this->joueur($equipeJoueur, $b['joueur']);
                 But::create(['fixture_id' => $f->id, 'joueur_id' => $j->id, 'equipe_id' => $type === 'csc' ? $equipeJoueur->id : $equipe->id,
-                    'minute' => $b['minute'] ?: null, 'type' => $type]);
+                    'minute' => ($b['minute'] ?? null) ?: null, 'type' => $type]);
             }
             foreach ($cartons as $c) {
                 $equipe = Equipe::find($c['equipe_id']);
@@ -295,7 +304,7 @@ class ArchiveTournoi
                     continue;
                 }
                 Carton::create(['fixture_id' => $f->id, 'joueur_id' => $this->joueur($equipe, $c['joueur'])->id, 'equipe_id' => $equipe->id,
-                    'minute' => $c['minute'] ?: null, 'type' => $c['type'] ?? 'jaune']);
+                    'minute' => ($c['minute'] ?? null) ?: null, 'type' => $c['type'] ?? 'jaune']);
             }
         });
         if ($f->poule_id && ($p = Poule::find($f->poule_id))) {
@@ -425,9 +434,98 @@ class ArchiveTournoi
         Log::info('Édition passée supprimée', ['tournoi' => $t->id, 'par' => $par->id]);
     }
 
-    /** Rend le tournoi visible (terminé). Aucune alerte ni e-mail : les matchs sont déjà terminés. */
-    public function publier(Tournoi $t, User $par): void
+    /** Buts d'un match par côté (domicile, extérieur), contre son camp compris. @return array{0: int, 1: int} */
+    public static function butsParCote(Fixture $f): array
     {
+        $dom = 0;
+        $ext = 0;
+        foreach ($f->relationLoaded('buts') ? $f->buts : $f->buts()->get() as $b) {
+            // Parenthèses indispensables : « xor » passe après « ?: » en PHP.
+            $pourDomicile = (((int) $b->equipe_id === (int) $f->equipe_domicile_id) xor (($b->type?->value ?? $b->type) === 'csc'));
+            $pourDomicile ? $dom++ : $ext++;
+        }
+
+        return [$dom, $ext];
+    }
+
+    /**
+     * Matchs terminés dont les buteurs ne couvrent pas encore le score (forfaits exclus) : [['match', 'manque', 'dom', 'ext'], …].
+     * Chaque but doit avoir son buteur (classement des buteurs, carrières) ; l'édition n'est publiée qu'une fois tout attribué.
+     */
+    public function butsAAttribuer(Tournoi $t): \Illuminate\Support\Collection
+    {
+        return Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule', 'buts'])->where('tournoi_id', $t->id)->where('statut', 'termine')
+            ->where(fn ($q) => $q->whereNull('forfait')->orWhere('forfait', ''))->whereNotNull('score_domicile')->whereNotNull('score_exterieur')
+            ->orderBy('date_planifie')->orderBy('id')->get()
+            ->map(function (Fixture $f) {
+                [$dom, $ext] = self::butsParCote($f);
+
+                return ['match' => $f, 'dom' => $dom, 'ext' => $ext,
+                    'manque' => max(0, (int) $f->score_domicile - $dom) + max(0, (int) $f->score_exterieur - $ext)];
+            })
+            ->filter(fn ($l) => $l['manque'] > 0)->values();
+    }
+
+    /**
+     * « Joueur inconnu » d'une équipe : nom « Joueur 1 », prénom = nom de l'équipe. Il porte les buts dont le buteur
+     * n'est pas connu (anciennes éditions) : scores, classements et statistiques d'équipe restent justes, et le site
+     * public affiche « Buteur inconnu » sans jamais le classer parmi les buteurs. Pas de carrière, pas de licence.
+     */
+    public function joueurInconnu(Equipe $e): Joueur
+    {
+        $j = Joueur::where('equipe_id', $e->id)->where('inconnu', true)->first();
+        if (! $j) {
+            $j = new Joueur;
+            $j->forceFill(['equipe_id' => $e->id, 'nom' => 'Joueur 1', 'prenom' => $e->nom, 'inconnu' => true, 'est_actif' => false])->save();
+        }
+
+        return $j;
+    }
+
+    /**
+     * Attribue chaque but sans buteur au « joueur inconnu » de son équipe (contre son camp exclu : un but manquant est
+     * compté pour l'équipe qui a marqué). Retourne le nombre de buts attribués. Régularisation ensuite à la main
+     * (« Buteurs » d'un match) quand les vrais noms sont connus.
+     */
+    public function completerButsInconnus(Tournoi $t): int
+    {
+        abort_unless($t->est_archive, 403);
+        $n = 0;
+        DB::transaction(function () use ($t, &$n) {
+            foreach ($this->butsAAttribuer($t) as $l) {
+                $f = $l['match'];
+                foreach ([[$f->equipe_domicile_id, (int) $f->score_domicile - $l['dom']], [$f->equipe_exterieur_id, (int) $f->score_exterieur - $l['ext']]] as [$equipeId, $manque]) {
+                    if ($manque <= 0 || ! ($e = Equipe::find($equipeId))) {
+                        continue;
+                    }
+                    $j = $this->joueurInconnu($e);
+                    for ($i = 0; $i < $manque; $i++) {
+                        But::create(['fixture_id' => $f->id, 'joueur_id' => $j->id, 'equipe_id' => $e->id, 'minute' => null, 'type' => 'normal']);
+                        $n++;
+                    }
+                }
+            }
+        });
+        if ($n) {
+            $this->finaliser($t);
+        }
+
+        return $n;
+    }
+
+    /** Rend le tournoi visible (terminé). Aucune alerte ni e-mail : les matchs sont déjà terminés. */
+    /**
+     * $buteurs : que faire des buts sans buteur (choix de l'administrateur à la publication) —
+     * « exiger » (refus tant qu'il en manque), « inconnu » (au joueur inconnu de chaque équipe), « laisser » (publier tel quel :
+     * scores et classements complets, buteurs à compléter plus tard).
+     */
+    public function publier(Tournoi $t, User $par, string $buteurs = 'exiger'): void
+    {
+        if ($buteurs === 'inconnu') {
+            $this->completerButsInconnus($t);
+        } elseif ($buteurs === 'exiger' && $t->statut?->value === 'brouillon' && ($manque = $this->butsAAttribuer($t)->sum('manque'))) {
+            throw new \InvalidArgumentException($manque.' but(s) sans buteur : attribuez-les avant de publier (étape « Publier »).');
+        }
         $this->finaliser($t);
         $t->forceFill(['statut' => 'termine'])->save();
         Log::info('Tournoi passé publié', ['tournoi' => $t->id, 'par' => $par->id]);

@@ -25,7 +25,7 @@
                 <x-filament::icon-button type="submit" icon="heroicon-m-check" color="success" label="Enregistrer" />
                 @if ($f)
                     {{ ($this->evenementsAction)(['match' => $f->id]) }}
-                    @if ($f->buts_count)<span class="text-xs text-gray-500">{{ $f->buts_count }} but(s)</span>@endif
+                    @include('filament.pages.partials.etat-buteurs', ['f' => $f])
                     {{ ($this->supprimerMatchAction)(['match' => $f->id]) }}
                 @endif
             </form>

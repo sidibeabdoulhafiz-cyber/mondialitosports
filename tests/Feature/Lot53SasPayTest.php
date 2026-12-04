@@ -70,7 +70,7 @@ test('notification SasPay : signature vérifiée (HMAC horodatage.corps), puis s
     $corps = json_encode(['event' => 'transaction.success', 'data' => ['id' => 'tx-9', 'status' => 'SUCCESS']]);
     $ts = (string) time();
 
-    $this->call('POST', route('webhooks.saspay'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SIGNATURE' => 'faux', 'HTTP_X_WEBHOOK_TIMESTAMP' => $ts], $corps)->assertStatus(401);
+    $this->call('POST', route('webhooks.saspay'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SIGNATURE' => 'faux', 'HTTP_X_WEBHOOK_TIMESTAMP' => $ts], $corps)->assertOk()->assertJson(['traite' => false]);
     expect($this->p->fresh()->statut)->toBe(StatutPaiement::EnAttente);
 
     $sig = hash_hmac('sha256', $ts.'.'.$corps, 'whsec_test');
@@ -79,7 +79,17 @@ test('notification SasPay : signature vérifiée (HMAC horodatage.corps), puis s
 
     // horodatage trop ancien : refusé
     $vieux = (string) (time() - 600);
-    $this->call('POST', route('webhooks.saspay'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SIGNATURE' => hash_hmac('sha256', $vieux.'.'.$corps, 'whsec_test'), 'HTTP_X_WEBHOOK_TIMESTAMP' => $vieux], $corps)->assertStatus(401);
+    $this->call('POST', route('webhooks.saspay'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WEBHOOK_SIGNATURE' => hash_hmac('sha256', $vieux.'.'.$corps, 'whsec_test'), 'HTTP_X_WEBHOOK_TIMESTAMP' => $vieux], $corps)->assertOk()->assertJson(['traite' => false]);
+});
+
+test('ajout du webhook dans SasPay : l’adresse répond 200 (test non signé, GET, HEAD) sans rien traiter', function () {
+    config(['mondialito.saspay.secret_webhook' => null]);
+    Http::fake();
+    $corps = json_encode(['event' => 'webhook.test']);
+    $this->call('POST', route('webhooks.saspay'), [], [], [], ['CONTENT_TYPE' => 'application/json'], $corps)->assertOk();
+    $this->get('/webhooks/saspay')->assertOk()->assertJson(['ok' => true]);
+    $this->call('HEAD', '/webhooks/saspay')->assertOk();
+    Http::assertNothingSent();
 });
 
 test('sans clé SasPay : l’ancien parcours (lien Wave + justificatif) reste en place', function () {

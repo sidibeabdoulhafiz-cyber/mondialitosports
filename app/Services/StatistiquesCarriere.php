@@ -133,7 +133,8 @@ class StatistiquesCarriere
         return But::query()->whereIn('buts.equipe_id', $equipeIds)->whereNull('buts.annule_at')
             ->where(fn ($q) => $q->whereNull('buts.type')->orWhere('buts.type', '!=', 'csc'))
             ->whereIn('buts.fixture_id', Fixture::publics()->select('id'))
-            ->join('joueurs', 'joueurs.id', '=', 'buts.joueur_id')->join('sportifs', 'sportifs.id', '=', 'joueurs.sportif_id')
+            ->join('joueurs', 'joueurs.id', '=', 'buts.joueur_id')->where('joueurs.inconnu', false)
+            ->join('sportifs', 'sportifs.id', '=', 'joueurs.sportif_id')
             ->selectRaw('sportifs.id, sportifs.slug, sportifs.prenom, sportifs.nom, count(*) as buts')
             ->groupBy('sportifs.id', 'sportifs.slug', 'sportifs.prenom', 'sportifs.nom')->orderByDesc('buts')->limit($limite)->get();
     }
@@ -169,6 +170,9 @@ class StatistiquesCarriere
                 'moyenne' => $matchs ? round($buts->count() / max(1, $matchs), 2) : null,
                 'jaunes' => $cartons->reject($estRouge)->count(), 'rouges' => $cartons->filter($estRouge)->count(),
                 'csc' => $buts->filter(fn ($b) => ($b->type?->value ?? $b->type) === 'csc')->count(),
+                // Buts des anciennes éditions sans buteur connu (portés par le « joueur inconnu » de l'équipe)
+                'inconnus' => $buts->isEmpty() ? 0 : Joueur::whereIn('id', $buts->pluck('joueur_id')->unique())->where('inconnu', true)->pluck('id')
+                    ->pipe(fn ($ids) => $buts->whereIn('joueur_id', $ids->all())->count()),
             ],
             'buteurs' => $this->buteurs($ids, 10),
             'attaques' => $bilan->sortByDesc('bp')->take(5)->values(),

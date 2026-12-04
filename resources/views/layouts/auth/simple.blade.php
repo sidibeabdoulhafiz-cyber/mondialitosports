@@ -1,13 +1,15 @@
 @php
-    // Venu d'une page (tournoi…) : les boutons de retour y ramènent, au lieu du site officiel
+    // Bouton « Retour » : la page d'où l'on vient (espace président, administration, tournoi…), sinon une page de secours.
+    // Le site officiel a son propre lien (logo et « Site officiel »), pour que « Retour » ne fasse qu'une chose.
+    $u = auth()->user();
     $retourUrl = route('accueil');
-    $retourLibelle = 'Retour au site officiel';
-    $retourCourt = 'Site';
+    $retourLibelle = 'Retour';
     $intention = (string) session('url.intended', '');
-    if ($intention !== '' && parse_url($intention, PHP_URL_HOST) === request()->getHost() && str_starts_with((string) parse_url($intention, PHP_URL_PATH), '/tournois/')) {
+    if ($u) {
+        $retourUrl = $u->estAdmin() && str_starts_with((string) parse_url(url()->previous(), PHP_URL_PATH), '/admin') ? url('/admin') : route('compte');
+    } elseif ($intention !== '' && parse_url($intention, PHP_URL_HOST) === request()->getHost() && str_starts_with((string) parse_url($intention, PHP_URL_PATH), '/tournois/')) {
         $retourUrl = $intention;
         $retourLibelle = 'Retour au tournoi';
-        $retourCourt = 'Tournoi';
     }
 @endphp
 <!DOCTYPE html>
@@ -38,12 +40,14 @@
                 <div class="absolute right-16 top-0 -z-10 h-full w-3 -skew-x-12 bg-ms-jaune lg:right-44 lg:w-4" aria-hidden="true"></div>
 
                 <div class="flex items-center justify-between gap-4">
-                    <a href="{{ route('accueil') }}" class="ms-focus rounded-md" aria-label="Mondialito Sports · accueil">
-                        <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="200" height="91" class="h-11 w-auto lg:h-14">
-                    </a>
-                    <a href="{{ $retourUrl }}" class="ms-focus relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-bold text-ms-navy shadow-sm hover:bg-ms-jaune lg:hidden">
+                    {{-- Téléphone : « Retour » en haut à gauche, là où on le cherche --}}
+                    <button type="button" x-data x-on:click="window.msRetourAuth(@js($retourUrl))"
+                        class="ms-focus relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-bold text-ms-navy shadow-sm hover:bg-ms-jaune lg:hidden">
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-                        {{ $retourCourt }}
+                        {{ $retourLibelle }}
+                    </button>
+                    <a href="{{ route('accueil') }}" class="ms-focus rounded-md" aria-label="Site officiel Mondialito Sports">
+                        <img src="{{ asset('images/logo-blanc.png') }}" alt="Mondialito Sports" width="200" height="91" class="h-11 w-auto lg:h-14">
                     </a>
                 </div>
 
@@ -56,10 +60,17 @@
                     </ul>
                 </div>
 
-                <a href="{{ $retourUrl }}" class="ms-focus hidden w-fit items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-sm font-bold text-ms-navy hover:bg-ms-jaune lg:inline-flex">
-                    <span class="grid size-8 place-items-center rounded-full bg-ms-navy text-ms-jaune" aria-hidden="true"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m14 6-6 6 6 6"/></svg></span>
-                    {{ $retourLibelle }}
-                </a>
+                <div class="hidden items-center gap-4 lg:flex">
+                    <button type="button" x-data x-on:click="window.msRetourAuth(@js($retourUrl))"
+                        class="ms-focus inline-flex w-fit items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-sm font-bold text-ms-navy hover:bg-ms-jaune">
+                        <span class="grid size-8 place-items-center rounded-full bg-ms-navy text-ms-jaune" aria-hidden="true"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m14 6-6 6 6 6"/></svg></span>
+                        {{ $retourLibelle }}
+                    </button>
+                    <a href="{{ route('accueil') }}" class="ms-focus inline-flex items-center gap-1 rounded-full px-2 text-sm font-semibold text-white/75 hover:text-white">
+                        Site officiel
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                    </a>
+                </div>
             </aside>
 
             {{-- Formulaire --}}

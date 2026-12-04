@@ -55,6 +55,7 @@ class PalmaresService
     public function meilleursButeurs(Tournoi $t): Collection
     {
         $lignes = But::query()->join('fixtures', 'fixtures.id', '=', 'buts.fixture_id')
+            ->join('joueurs', 'joueurs.id', '=', 'buts.joueur_id')->where('joueurs.inconnu', false)   // jamais le « joueur inconnu »
             ->where('fixtures.tournoi_id', $t->id)->where('buts.type', '!=', 'csc')
             ->groupBy('buts.joueur_id', 'buts.equipe_id')
             ->selectRaw('buts.joueur_id, buts.equipe_id, count(*) as buts')->orderByDesc('buts')->get();

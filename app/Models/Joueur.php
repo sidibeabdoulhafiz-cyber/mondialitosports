@@ -31,7 +31,8 @@ class Joueur extends Model
     {
         // La fiche rejoint la carrière du sportif (voir App\Services\Carrieres pour les règles anti-homonymes).
         static::saved(function (Joueur $j) {
-            if (! $j->sportif_id || $j->wasChanged(['nom', 'prenom', 'date_naissance'])) {
+            // Le « joueur inconnu » d'une équipe n'a pas de carrière
+            if (! $j->inconnu && (! $j->sportif_id || $j->wasChanged(['nom', 'prenom', 'date_naissance']))) {
                 app(Carrieres::class)->rattacherSportif($j);
             }
         });
@@ -56,7 +57,22 @@ class Joueur extends Model
     protected $casts = [
         'date_naissance' => 'datetime',
         'retrait_demande_at' => 'datetime',
+        'inconnu' => 'boolean',
     ];
+
+    /**
+     * Nom à afficher au public : « Buteur inconnu » pour le joueur qui porte les buts sans buteur connu
+     * (anciennes éditions) ; sinon prénom et nom.
+     */
+    public function nomPublic(string $inconnu = 'Buteur inconnu'): string
+    {
+        return $this->inconnu ? $inconnu : trim($this->prenom.' '.$this->nom);
+    }
+
+    public function scopeConnus($q)
+    {
+        return $q->where('joueurs.inconnu', false);
+    }
 
     // relation avec arbitre
     public function equipe()

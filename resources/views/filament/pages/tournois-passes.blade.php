@@ -4,7 +4,9 @@
     $score = $champ.' w-12 text-center font-bold tabular-nums';
 @endphp
 
-@if (! $t)
+@if ($vue === 'import')
+    @include('filament.pages.partials.import-fiche')
+@elseif (! $t)
     {{-- Toutes les éditions --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @foreach ($editions as $e)
@@ -61,6 +63,8 @@
     @if ($etape === 'poules')
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm text-gray-500">Gagner du temps :</span>
+            <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-up" wire:click="ouvrirImport">Importer une fiche</x-filament::button>
+            <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" tag="a" :href="route('admin.fiche.export', $t->id)">Exporter la fiche (.txt)</x-filament::button>
             {{ $this->importerAfficheAction }} {{ $this->saisieRapideAction }}
         </div>
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -125,15 +129,44 @@
         <div class="flex justify-end"><x-filament::button wire:click="$set('etape', 'publier')" icon="heroicon-m-arrow-right" icon-position="after">Étape suivante : publier</x-filament::button></div>
 
     @else
+        @php $manque = $aAttribuer->sum('manque'); @endphp
         <x-filament::section heading="Avant de publier">
             <ul class="space-y-2 text-sm">
-                @foreach ([['Poules et équipes', $avancement['poules']], ['Matchs de poule', $avancement['matchs']], ['Phase finale', $avancement['finale']]] as [$l, $v])
-                    <li class="flex items-center gap-2"><x-filament::icon :icon="$v === 'à faire' ? 'heroicon-o-exclamation-circle' : 'heroicon-o-check-circle'" @class(['size-5', 'text-warning-500' => $v === 'à faire', 'text-success-600' => $v !== 'à faire']) /> <strong>{{ $l }}</strong> : {{ $v }}</li>
+                @foreach ([['Poules et équipes', $avancement['poules'], $avancement['poules'] === 'à faire'], ['Matchs de poule', $avancement['matchs'], $avancement['matchs'] === 'à faire'], ['Phase finale', $avancement['finale'], $avancement['finale'] === 'à faire'], ['Buteurs', $manque ? $manque.' but(s) sans buteur dans '.$aAttribuer->count().' match(s)' : 'chaque but a son buteur', (bool) $manque]] as [$l, $v, $aFaire])
+                    <li class="flex items-center gap-2"><x-filament::icon :icon="$aFaire ? 'heroicon-o-exclamation-circle' : 'heroicon-o-check-circle'" @class(['size-5', 'text-warning-500' => $aFaire, 'text-success-600' => ! $aFaire]) /> <strong>{{ $l }}</strong> : {{ $v }}</li>
                 @endforeach
             </ul>
-            <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">Les scores inconnus peuvent rester vides : le match s’affichera sans score. Publier rend l’édition visible (poules, classements, tableau final, buteurs, statistiques), sans alerte ni e-mail. Vous pourrez toujours compléter ensuite.</p>
+            @if ($butsInconnus)
+                <p class="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"><x-filament::icon icon="heroicon-o-user-circle" class="size-5 text-gray-400" /> {{ $butsInconnus }} but(s) portés par le « joueur inconnu » de leur équipe : affichés « Buteur inconnu » sur le site. À régulariser quand les noms sont connus (facultatif).</p>
+            @endif
+            <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">Les scores inconnus peuvent rester vides : le match s’affichera sans score. Les buts sans buteur : vous choisissez au moment de publier (joueur inconnu, publier tel quel, ou attendre). Publier rend l’édition visible (poules, classements, tableau final, buteurs, statistiques), sans alerte ni e-mail.</p>
             <div class="mt-4">{{ $this->publierAction }}</div>
         </x-filament::section>
+
+        @if ($manque)
+            <x-filament::section icon="heroicon-o-user-plus" icon-color="warning" heading="Buteurs à attribuer" :description="$manque.' but(s) sans buteur. Cliquez sur « Buteurs » : le joueur est retrouvé dans son équipe ou ajouté.'">
+                <div class="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-warning-50 p-3 text-sm dark:bg-warning-500/10">
+                    <p class="min-w-0 flex-1 text-warning-800 dark:text-warning-300"><strong>Buteurs introuvables ?</strong> Attribuez-les au « joueur inconnu » de chaque équipe : les classements sont complets tout de suite, le site affiche « Buteur inconnu », et vous régularisez plus tard.</p>
+                    {{ $this->completerInconnusAction }}
+                </div>
+                <ul class="divide-y divide-gray-100 dark:divide-white/5">
+                    @foreach ($aAttribuer as $l)
+                        @php $f = $l['match']; @endphp
+                        <li class="flex flex-wrap items-center gap-3 py-2.5" wire:key="aa-{{ $f->id }}">
+                            <span class="w-28 shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $f->poule?->nom ?? $f->phase?->nom }}</span>
+                            <span class="min-w-0 flex-1 text-sm">
+                                <span class="font-semibold">{{ $f->equipeDomicile?->nom }}</span>
+                                <span class="mx-1 rounded bg-gray-100 px-1.5 font-bold tabular-nums dark:bg-white/10">{{ $f->score_domicile }} - {{ $f->score_exterieur }}</span>
+                                <span class="font-semibold">{{ $f->equipeExterieur?->nom }}</span>
+                                <span class="block text-xs text-gray-500">{{ \App\Filament\Pages\TournoisPasses::dateCourte($f->date_planifie) }}</span>
+                            </span>
+                            <span class="text-xs text-warning-700 dark:text-warning-400">{{ $l['manque'] }} sans buteur</span>
+                            {{ ($this->evenementsAction)(['match' => $f->id]) }}
+                        </li>
+                    @endforeach
+                </ul>
+            </x-filament::section>
+        @endif
     @endif
 @endif
 </x-filament-panels::page>

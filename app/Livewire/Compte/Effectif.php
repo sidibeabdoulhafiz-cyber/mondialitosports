@@ -198,7 +198,12 @@ class Effectif extends Component
         $u = auth()->user();
         try {
             if ($this->edition) {
-                $this->service()->corriger($u, $this->joueur($this->edition), $d);
+                $j = $this->joueur($this->edition);
+                $ancienne = $j->photo;
+                $this->service()->corriger($u, $j, $d);
+                if ($ancienne && array_key_exists('photo', $d) && $d['photo'] !== $ancienne) {
+                    $this->service()->supprimerPhotoOrpheline($ancienne);   // pas de vieux fichiers sur le disque
+                }
                 $message = 'Joueur corrigé.';
             } else {
                 $this->service()->ajouter($u, $this->equipe, $d);
@@ -212,6 +217,29 @@ class Effectif extends Component
         }
         $this->fermer();
         session()->flash('succes', $message);
+    }
+
+    /** Licence d'un clic depuis l'effectif : offerte ou achetée d'avance ; sinon, direction la page d'achat. */
+    public function licence(int $id)
+    {
+        if (! $this->garde()) {
+            return null;
+        }
+        $t = $this->equipe->tournoi;
+        abort_unless($t && $this->equipe->statut?->value === 'approuve', 403);
+        $j = Joueur::where('equipe_id', $this->equipe->id)->actifs()->findOrFail($id);
+        $l = Licence::attribuer($this->equipe, $t, $j);
+        if (! $l) {
+            session()->flash('succes', 'Plus de licence offerte ni achetée en réserve : achetez-en pour '.trim($j->prenom.' '.$j->nom).'.');
+
+            return $this->redirectRoute('compte.licences', $this->equipe, navigate: true);
+        }
+        if ($l->wasRecentlyCreated) {
+            \App\Mail\LicencesEmises::envoyer(auth()->user(), collect([$l]));
+        }
+        $this->dispatch('ms-annonce', message: 'Licence '.($l->est_gratuit ? 'offerte' : 'achetée').' attribuée à '.trim($j->prenom.' '.$j->nom).'.');
+
+        return null;
     }
 
     public function demanderRetrait(int $id): void
@@ -249,7 +277,7 @@ class Effectif extends Component
     public function render(EffectifService $service)
     {
         $t = $this->equipe->tournoi;
-        $licences = Licence::where('equipe_id', $this->equipe->id)->get()->keyBy('joueur_id');
+        $licences = Licence::where('equipe_id', $this->equipe->id)->when($t, fn ($q) => $q->where('tournoi_id', $t->id))->get()->keyBy('joueur_id');
         $joueurs = Joueur::with('poste')->where('equipe_id', $this->equipe->id)->orderByDesc('est_actif')->orderBy('nom')->orderBy('prenom')->get()
             ->each(fn (Joueur $j) => $j->setAttribute('licence', $licences->get($j->id)));
 
@@ -265,6 +293,7 @@ class Effectif extends Component
             'regles' => EffectifService::regles($this->equipe),
             'gratuites' => $t ? Licence::gratuitesRestantes($this->equipe, $t) : null,
             'payantes' => $t ? Licence::payantesRestantes($this->equipe, $t) : null,
+            'reserve' => $t ? Licence::reserve($this->equipe, $t) : 0,
         ])->title('Effectif de '.$this->equipe->nom.' | Mondialito Sports');
     }
 }

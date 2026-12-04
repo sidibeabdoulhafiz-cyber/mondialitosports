@@ -1,3 +1,8 @@
+# Modules JavaScript (lecteur de PDF : pdf.worker.*.mjs) servis avec le bon type
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+</IfModule>
+
 # L'accueil est toujours le site (index.php), jamais une page index.html laissée par l'hébergeur
 DirectoryIndex index.php
 

@@ -13,7 +13,7 @@ beforeEach(function () {
 });
 
 test('back-office de l’équipe : Joueurs, Licences et Règles, avec retour à « Mes équipes » et onglets', function () {
-    foreach (['compte.effectif' => 'Les règles de l’effectif', 'compte.licences' => 'Licences de l’équipe', 'compte.regles' => 'L’essentiel du règlement'] as $route => $texte) {
+    foreach (['compte.effectif' => 'Les règles de l’effectif', 'compte.licences' => 'Achetées à attribuer', 'compte.regles' => 'L’essentiel du règlement'] as $route => $texte) {
         $this->actingAs($this->president)->get(route($route, $this->equipe))->assertOk()
             ->assertSee($texte)->assertSee('Mes équipes')->assertSee(route('compte.equipes'), false)
             ->assertSee(route('compte.effectif', $this->equipe), false)->assertSee(route('compte.licences', $this->equipe), false)

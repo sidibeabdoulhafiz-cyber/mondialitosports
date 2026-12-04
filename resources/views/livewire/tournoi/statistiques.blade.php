@@ -25,9 +25,12 @@
                         <span class="font-bold tabular-nums">{{ $b->buts }}</span>
                     </li>
                 @empty
-                    <li class="text-sm text-ms-gris">Aucun but enregistré pour le moment.</li>
+                    <li class="text-sm text-ms-gris">{{ $s['chiffres']['inconnus'] ? 'Buteurs pas encore connus.' : 'Aucun but enregistré pour le moment.' }}</li>
                 @endforelse
             </ol>
+            @if ($s['chiffres']['inconnus'])
+                <p class="mt-3 border-t border-ms-ligne pt-3 text-xs text-ms-gris">{{ $s['chiffres']['inconnus'] }} but{{ $s['chiffres']['inconnus'] > 1 ? 's' : '' }} de ce tournoi n’{{ $s['chiffres']['inconnus'] > 1 ? 'ont' : 'a' }} pas encore de buteur connu : {{ $s['chiffres']['inconnus'] > 1 ? 'ils comptent' : 'il compte' }} dans les scores et les classements.</p>
+            @endif
         </section>
 
         @include('livewire.carrieres.partials.csc', ['csc' => $s['csc'], 'cle' => 'tournoi'])

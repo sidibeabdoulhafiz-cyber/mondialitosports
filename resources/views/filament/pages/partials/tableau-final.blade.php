@@ -79,8 +79,8 @@
                                 </div>
                                 @if (! $joue && ! $g)
                                     <p class="bg-warning-50 px-3 py-1 text-[11px] text-warning-700 dark:bg-warning-500/10 dark:text-warning-400">Score inconnu : cochez le vainqueur.</p>
-                                @elseif ($f->buts_count)
-                                    <p class="px-3 pb-2 text-[11px] text-gray-500">{{ $f->buts_count }} but(s) avec buteur</p>
+                                @elseif ($joue)
+                                    <p class="px-3 pb-2">@include('filament.pages.partials.etat-buteurs', ['f' => $f])</p>
                                 @endif
                             </form>
                         @endforeach

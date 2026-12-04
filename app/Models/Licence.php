@@ -75,10 +75,60 @@ class Licence extends Model
         if ($tournoi->licences_supplementaires_max === null) {
             return null;
         }
+        // Achetées = licences payantes émises, ou payées et encore en réserve (la plus grande des deux)
         $emises = static::where('tournoi_id', $tournoi->id)->where('equipe_id', $equipe->id)->where('est_gratuit', false)->count();
+        $achetees = max($emises, static::payees($equipe, $tournoi));
         $enCours = (int) CommandeLicence::ouvertes()->where('equipe_id', $equipe->id)->where('tournoi_id', $tournoi->id)->sum('quantite');
 
-        return max(0, (int) $tournoi->licences_supplementaires_max - $emises - $enCours);
+        return max(0, (int) $tournoi->licences_supplementaires_max - $achetees - $enCours);
+    }
+
+    /** Licences payantes payées par l'équipe pour ce tournoi (commandes réglées). */
+    public static function payees(Equipe $equipe, Tournoi $tournoi): int
+    {
+        return (int) CommandeLicence::where('equipe_id', $equipe->id)->where('tournoi_id', $tournoi->id)->where('statut', 'payee')->sum('quantite');
+    }
+
+    /**
+     * Licences achetées d'avance et pas encore attribuées (« en réserve ») : payées moins les licences payantes émises.
+     * Une licence retirée ou expirée ne revient pas dans la réserve.
+     */
+    public static function reserve(Equipe $equipe, Tournoi $tournoi): int
+    {
+        $emises = static::where('tournoi_id', $tournoi->id)->where('equipe_id', $equipe->id)->where('est_gratuit', false)->count();
+
+        return max(0, static::payees($equipe, $tournoi) - $emises);
+    }
+
+    /**
+     * Donne une licence à un joueur sans licence : une offerte s'il en reste, sinon une de la réserve (déjà payée).
+     * Retourne la licence créée, ou null s'il n'y a plus ni offerte ni réserve.
+     */
+    public static function attribuer(Equipe $equipe, Tournoi $tournoi, Joueur $joueur): ?self
+    {
+        abort_unless((int) $joueur->equipe_id === (int) $equipe->id && (int) $equipe->tournoi_id === (int) $tournoi->id, 403);
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($equipe, $tournoi, $joueur) {
+            Equipe::whereKey($equipe->id)->lockForUpdate()->first();   // deux clics : une seule licence
+            if ($l = static::where('tournoi_id', $tournoi->id)->where('joueur_id', $joueur->id)->first()) {
+                return $l;
+            }
+            $gratuite = static::gratuitesRestantes($equipe, $tournoi);
+            if ($gratuite === null || $gratuite > 0) {
+                $gratuit = true;
+            } elseif (static::reserve($equipe, $tournoi) > 0) {
+                $gratuit = false;
+            } else {
+                return null;
+            }
+
+            return static::create([
+                'joueur_id' => $joueur->id, 'equipe_id' => $equipe->id, 'tournoi_id' => $tournoi->id,
+                'est_gratuit' => $gratuit, 'statut' => StatutLicence::Active,
+                'numero_licence' => static::nouveauNumero($tournoi->date_debut?->year),
+                'expire_at' => $tournoi->date_fin?->endOfDay(),
+            ]);
+        });
     }
 
     /**

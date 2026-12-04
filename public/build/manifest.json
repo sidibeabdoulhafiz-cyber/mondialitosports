@@ -12,6 +12,25 @@
       "_preload-helper-Cq3HvpZE.js"
     ]
   },
+  "node_modules/pdfjs-dist/build/pdf.mjs": {
+    "file": "assets/pdf-H5bl4fE_.js",
+    "name": "pdf",
+    "src": "node_modules/pdfjs-dist/build/pdf.mjs",
+    "isDynamicEntry": true
+  },
+  "node_modules/pdfjs-dist/build/pdf.worker.min.mjs": {
+    "file": "assets/pdf.worker.min-iDqQPrd3.mjs",
+    "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
+  },
+  "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url": {
+    "file": "assets/pdf.worker.min-VO7POLpw.js",
+    "name": "pdf.worker.min",
+    "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
+    "isDynamicEntry": true,
+    "assets": [
+      "assets/pdf.worker.min-iDqQPrd3.mjs"
+    ]
+  },
   "node_modules/qrcode/lib/browser.js": {
     "file": "assets/browser-OkMdcvyN.js",
     "name": "browser",
@@ -31,7 +50,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CUyimZ5R.css",
+    "file": "assets/app-CPSD6FN9.css",
     "name": "app",
     "names": [
       "app.css"
@@ -40,7 +59,7 @@
     "isEntry": true
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-BuWdmLHH.css",
+    "file": "assets/theme-qmDWdIoz.css",
     "name": "theme",
     "names": [
       "theme.css"
@@ -49,7 +68,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CA8-Ko_Y.js",
+    "file": "assets/app-6P06HGAR.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -63,7 +82,7 @@
     ]
   },
   "resources/js/recu-wave.js": {
-    "file": "assets/recu-wave-DNdARvjc.js",
+    "file": "assets/recu-wave-BSdnQkUr.js",
     "name": "recu-wave",
     "src": "resources/js/recu-wave.js",
     "isEntry": true,
@@ -71,7 +90,9 @@
       "_preload-helper-Cq3HvpZE.js"
     ],
     "dynamicImports": [
-      "node_modules/tesseract.js/src/index.js"
+      "node_modules/tesseract.js/src/index.js",
+      "node_modules/pdfjs-dist/build/pdf.mjs",
+      "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url"
     ]
   }
 }

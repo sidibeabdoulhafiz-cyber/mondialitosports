@@ -60,7 +60,7 @@ test('le président voit SES joueurs ; le public ne voit pas les listes des équ
     $this->actingAs($this->president)->get(route('tournois.licences', $this->tournoi))->assertOk()
         ->assertSee($this->equipe->nom)->assertSee(route('compte.licences', $this->equipe), false)->assertDontSee($licenceAutre->numero_licence);
     $this->actingAs($this->president)->get(route('compte.licences', $this->equipe))->assertOk()
-        ->assertSee('Licences de l’équipe')->assertSee(Joueur::where('equipe_id', $this->equipe->id)->first()->nom)
+        ->assertSee('Achetées à attribuer')->assertSee(Joueur::where('equipe_id', $this->equipe->id)->first()->nom)
         ->assertDontSee($licenceAutre->numero_licence);
     $this->actingAs($this->president)->get(route('compte.licences', $this->autre))->assertForbidden();
 });
@@ -69,7 +69,7 @@ test('achat : offertes d’abord, puis paiement Wave, licences créées à la va
     $ids = Joueur::where('equipe_id', $this->equipe->id)->orderBy('id')->take(5)->pluck('id')->all();
 
     $c = Livewire::actingAs($this->president)->test(LicencesEquipe::class, ['equipe' => $this->equipe])
-        ->set('choix', $ids)->assertSee('3 offertes')->assertSee('2 × 2 000 F CFA')
+        ->set('choix', $ids)->assertSee('3 attribuée(s) + 2 × 2 000 F')->assertSee('Payer 4 000 F')
         ->call('obtenir');
     $p = Paiement::where('objet', 'licence')->sole();
     $c->assertRedirect(route('paiements.suivi', $p));

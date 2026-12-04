@@ -932,3 +932,54 @@ Architecture (extension de l'existant, pas de second système) :
 - Réglages → E-mails (App\Filament\Pages\Emails) : état, clé Brevo (Parametres::SECRETS, chiffrée), expéditeur, essai,
   derniers envois, badge des échecs. Utilisateurs : « Renvoyer le code », « Confirmer l'e-mail à la main ».
 - Tests : Lot79EmailsTest (5).
+
+## Lot 80 — Webhook SasPay accepté, tableau final relié, lecture d'affiches et de PDF sans IA
+- Webhook SasPay : l'ajout de https://mondialitosports.com/webhooks/saspay était refusé (« ne répond pas correctement ») car le test de SasPay,
+  non signé ou signé avec un secret pas encore connu du serveur, recevait un 401. Désormais : 200 sans aucun traitement si la signature
+  manque ou est fausse (journalisé), GET/HEAD répondent 200. Rien n'est délivré sans signature valide ET statut SUCCESS revérifié.
+- Tableau final (page « Comment se joue » et aperçu du back-office) : traits qui relient chaque paire de matchs au tour suivant, cartes plus larges (noms entiers).
+- Lecture sans clé d'IA : images par OCR (Tesseract, dans le navigateur) et PDF par pdf.js (texte direct ; pages scannées lues par OCR).
+  - Création d'un tournoi : l'affiche peut être une image ou un PDF.
+  - Éditions passées : « Lire une affiche (image ou PDF) » → LectureProgramme traduit le texte en saisie rapide (poules, phases, scores,
+    tirs au but, dates, heures ; poule donnée par sa liste d'équipes → chacun contre chacun ; scores mal lus « 1 - O0 » corrigés), à relire.
+  - ANTHROPIC_API_KEY reste facultative (lecture plus fine des images si elle est remplie).
+  - public/.htaccess : type JavaScript pour les fichiers .mjs (moteur PDF).
+- Aide aux frais Mobile Money : déjà en place depuis le lot 45 (sous chaque prix), inchangée.
+- Tests : Lot80LectureSansIaTest, Lot53SasPayTest mis à jour.
+
+## Lot 81 — Fiche tournoi : une édition entière en un fichier texte ; buteurs obligatoires
+- Format « fiche tournoi » (resources/fiches/modele-fiche-tournoi.txt, commenté) : sections TOURNOI, ÉQUIPES, JOUEURS, MATCHS
+  (scores, ?-?, tirs au but, forfait, date/heure, buts avec minute, penalty, csc, « x2 », « ? », cartons), À VÉRIFIER.
+- Prompt pour une IA grand public (resources/fiches/prompt-ia-fiche-tournoi.txt) : questions d'abord sur ce qui manque, jamais d'invention.
+- App\Services\FicheTournoi : analyser() (rien n'est enregistré ; erreurs par ligne, avertissements, questions, chiffres),
+  importer() (une transaction, mêmes briques qu'à la main : ArchiveTournoi ; réimport sans doublon ; buts déjà saisis gardés si la fiche
+  n'en donne pas), exporter() (fiche d'une édition, réimportable à l'identique).
+- Back-office > Éditions passées : « Importer une fiche tournoi » (coller, glisser un .txt, exemple), aperçu (tournoi, poules, matchs,
+  buteurs x/y, erreurs cliquables qui sélectionnent la ligne), doublon signalé (« Mettre à jour celle-ci »), « Exporter la fiche (.txt) ».
+  Fichiers : /admin-documents/fiche-tournoi/modele.txt, /prompt-ia.txt, /edition/{id}.txt (admin seulement).
+- Buteurs : refus de plus de buteurs que de buts, pastille « Buteurs x/y » sur chaque match, liste « Buteurs à attribuer » à
+  l'étape Publier (forfaits exclus). Le score compte tout de suite ; à la publication, l'admin choisit (lot 82) quoi faire des buts
+  sans buteur. Les tournois en direct ne changent pas (le score y vient déjà des buts).
+- SaaS : import en libre-service par chaque promoteur noté dans docs/CAHIER_DES_CHARGES_SAAS.md (5.21).
+- Tests : Lot81FicheTournoiTest ; Lot74TournoisPassesTest adapté (publication après attribution des buteurs).
+
+## Lot 82 — Joueur inconnu, choix à la publication, espace président (licences, effectif, photos), retour des pages de sécurité
+- « Joueur inconnu » (joueurs.inconnu, migration 2026_12_06_100000) : un par équipe, nom « Joueur 1 », prénom = nom de l'équipe,
+  sans carrière ni licence. ArchiveTournoi::completerButsInconnus() lui attribue chaque but sans buteur : scores, classements et
+  statistiques d'équipe complets. Site public : « Buteur inconnu » sur la fiche du match, jamais parmi les buteurs (statistiques,
+  accueil du tournoi, palmarès, club), absent des effectifs publics ; « N buts pas encore de buteur connu » sur les statistiques.
+  Régularisation : bouton « Buteurs » du match (remplacer « Équipe Joueur 1 » par le vrai nom).
+- Import de fiche : case « Buteurs inconnus → Joueur 1 de chaque équipe » (cochée par défaut). Étape Publier : bouton
+  « Attribuer à Joueur 1 de chaque équipe ». Publication : l'admin choisit (joueur inconnu / publier tel quel / attendre).
+- Licences (espace président) : achat d'avance à tout moment (même avec des offertes restantes), feuille d'achat (quantité,
+  total), « Achetées à attribuer » (réserve = payées − payantes émises), bouton « Attribuer » par joueur (offerte puis réserve),
+  « Acheter · prix » quand il n'y en a plus, sélection multiple avec barre flottante, achat mis en avant quand le quota est atteint.
+  Licence::reserve(), Licence::attribuer() (verrou : deux clics = une licence), payantesRestantes tient compte des achats d'avance.
+- Effectif : bouton flottant « Ajouter un joueur », fiche en feuille (mobile d'abord), cartes joueurs (photo, numéro, poste,
+  état), « Donner une licence » / « Acheter sa licence » d'un clic, recherche, règles repliées.
+- Photos : recadrage dans le navigateur (glisser, pincer, curseur), seule une image 480×480 JPEG est envoyée ; le serveur
+  réenregistre en 480 px JPEG 82 % (≈ 30-60 Ko) ; l'ancienne photo est supprimée si plus rien ne l'utilise.
+- Pages de connexion / sécurité : « Retour » revient à la page d'où l'on vient (espace, administration, tournoi), le site officiel a
+  son propre lien ; page « Zone protégée » (confirmation du mot de passe) en français avec « Mot de passe oublié ? ».
+- Tests : Lot82EspacePresidentTest ; VenteLicencesTest adapté.
+

@@ -24,7 +24,7 @@ class Equipes extends Component
     public function render()
     {
         // Seules les équipes validées par l'organisation sont publiques.
-        $equipes = Equipe::with(['poule', 'club', 'entraineur', 'joueurs' => fn ($q) => $q->where('est_actif', true)->orderBy('dorsard')->with(['poste', 'sportif'])])
+        $equipes = Equipe::with(['poule', 'club', 'entraineur', 'joueurs' => fn ($q) => $q->where('est_actif', true)->where('inconnu', false)->orderBy('dorsard')->with(['poste', 'sportif'])])
             ->where('tournoi_id', $this->tournoiId)
             ->where('statut', 'approuve')
             ->when(trim($this->recherche) !== '', fn ($q) => $q->where('nom', 'like', '%'.trim($this->recherche).'%'))

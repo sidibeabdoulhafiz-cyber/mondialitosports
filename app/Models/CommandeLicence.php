@@ -50,7 +50,7 @@ class CommandeLicence extends Model implements Payable
 
     public function libellePaiement(): string
     {
-        return $this->quantite.' licence'.($this->quantite > 1 ? 's' : '').' · '.($this->equipe?->nom ?? 'équipe').' ('.($this->tournoi?->nom ?? 'Mondialito Sports').')';
+        return $this->quantite.' licence'.($this->quantite > 1 ? 's' : '').(empty($this->joueurs) ? ' à attribuer' : '').' · '.($this->equipe?->nom ?? 'équipe').' ('.($this->tournoi?->nom ?? 'Mondialito Sports').')';
     }
 
     public function apresPaiementValide(Paiement $paiement): void

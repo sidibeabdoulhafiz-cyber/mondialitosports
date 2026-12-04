@@ -78,6 +78,20 @@ TXT])->assertHasNoActionErrors();
     expect(NotificationPush::count())->toBe($notifs);
     $this->actingAs($this->admin);
 
+    // Lot 81 : chaque but doit avoir son buteur avant la publication
+    $page->callAction('publier', ['buteurs' => 'exiger'])->assertNotified('Publication impossible');
+    expect($t->fresh()->statut->value)->toBe('brouillon');
+    foreach (app(ArchiveTournoi::class)->butsAAttribuer($t) as $l) {
+        $f = $l['match'];
+        $buts = [];
+        foreach ([[$f->equipe_domicile_id, $f->score_domicile], [$f->equipe_exterieur_id, $f->score_exterieur]] as [$id, $n]) {
+            for ($i = 0; $i < $n; $i++) {
+                $buts[] = ['equipe_id' => $id, 'joueur' => 'Buteur '.$id, 'type' => 'normal'];
+            }
+        }
+        app(ArchiveTournoi::class)->evenements($f, $buts);
+    }
+
     $page->callAction('publier');
     expect($t->fresh()->statut->value)->toBe('termine')->and(NotificationPush::count())->toBe($notifs);
     $this->get(route('tournois.show', $t))->assertOk();

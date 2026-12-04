@@ -42,6 +42,7 @@ class Bienvenue extends Component
                 ->select('joueur_id', 'equipe_id', DB::raw('count(*) as total'))
                 ->where('type', '!=', 'csc')
                 ->whereHas('fixture', fn ($q) => $q->where('tournoi_id', $tournoi->id))
+                ->whereHas('joueur', fn ($q) => $q->where('inconnu', false))
                 ->groupBy('joueur_id', 'equipe_id')
                 ->orderByDesc('total')
                 ->with(['joueur', 'equipe'])

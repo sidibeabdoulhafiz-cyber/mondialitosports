@@ -1,4 +1,4 @@
-<div>
+<div class="pb-24">
     <x-espace.equipe :equipe="$equipe" actif="joueurs" />
 
     @if (session('succes'))
@@ -8,118 +8,153 @@
         <p role="alert" class="mb-5 rounded-2xl bg-red-50 px-5 py-4 text-sm font-semibold text-red-900 ring-1 ring-red-200">{{ session('erreur') }}</p>
     @endif
 
+    @php
+        $approuvee = $equipe->statut?->value === 'approuve' && $tournoi;
+        $dispoLicences = $gratuites === null ? PHP_INT_MAX : $gratuites + $reserve;
+        $peutAjouter = $modifiable && ($restantes === null || $restantes > 0);
+        $actifsListe = $joueurs->filter(fn ($j) => $j->est_actif === null || $j->est_actif);
+        $sansLicence = $actifsListe->whereNull('licence')->count();
+    @endphp
+
     {{-- Chiffres clés --}}
-    <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div class="rounded-2xl bg-white p-4 ring-1 ring-ms-ligne">
-            <dt class="text-xs text-ms-gris">Joueurs actifs</dt>
-            <dd class="ms-score text-2xl">{{ $actifs }}@if ($plafond)<span class="text-base text-ms-gris"> / {{ $plafond }}</span>@endif</dd>
+    <dl class="grid grid-cols-3 gap-2 sm:gap-3">
+        <div class="rounded-2xl bg-white p-3 ring-1 ring-ms-ligne sm:p-4">
+            <dt class="text-xs font-semibold text-ms-gris">Joueurs</dt>
+            <dd class="ms-score mt-1 text-2xl sm:text-3xl">{{ $actifs }}@if ($plafond)<span class="text-sm text-ms-gris"> / {{ $plafond }}</span>@endif</dd>
         </div>
-        <div class="rounded-2xl bg-white p-4 ring-1 ring-ms-ligne">
-            <dt class="text-xs text-ms-gris">Places restantes</dt>
-            <dd class="ms-score text-2xl">{{ $restantes ?? 'Libre' }}</dd>
-        </div>
-        <div class="rounded-2xl bg-white p-4 ring-1 ring-ms-ligne">
-            <dt class="text-xs text-ms-gris">Licences offertes restantes</dt>
-            <dd class="ms-score text-2xl">{{ $gratuites ?? 'Toutes' }}</dd>
-        </div>
-        <div class="rounded-2xl bg-white p-4 ring-1 ring-ms-ligne">
-            <dt class="text-xs text-ms-gris">Licences payantes restantes</dt>
-            <dd class="ms-score text-2xl">{{ (int) $tournoi?->prix_licence > 0 ? ($payantes ?? 'Libre') : 'Pas de vente' }}</dd>
-        </div>
+        <a href="{{ route('compte.licences', $equipe) }}" wire:navigate class="ms-focus rounded-2xl bg-white p-3 ring-1 ring-ms-ligne transition hover:ring-ms-bleu sm:p-4">
+            <dt class="text-xs font-semibold text-ms-gris">Sans licence</dt>
+            <dd class="ms-score mt-1 text-2xl sm:text-3xl {{ $sansLicence ? 'text-ms-direct' : 'text-green-700' }}">{{ $sansLicence }}</dd>
+        </a>
+        <a href="{{ route('compte.licences', $equipe) }}" wire:navigate class="ms-focus rounded-2xl bg-white p-3 ring-1 ring-ms-ligne transition hover:ring-ms-bleu sm:p-4">
+            <dt class="text-xs font-semibold text-ms-gris">Licences dispo.</dt>
+            <dd class="ms-score mt-1 text-2xl sm:text-3xl">{{ $gratuites === null ? '∞' : $gratuites + $reserve }}</dd>
+        </a>
     </dl>
 
-    {{-- Règles en clair --}}
-    <details class="mt-5 rounded-3xl bg-ms-ciel p-5 ring-1 ring-ms-bleu/15" open>
-        <summary class="cursor-pointer font-bold">Les règles de l’effectif</summary>
-        <ul class="mt-3 space-y-2 text-sm">
+    {{-- Règles en clair (repliées : elles restent à un clic) --}}
+    <details class="group mt-4 rounded-2xl bg-ms-ciel px-5 py-3 ring-1 ring-ms-bleu/15">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold">
+            Les règles de l’effectif
+            <svg class="size-5 shrink-0 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <ul class="mt-3 space-y-2 pb-2 text-sm">
             @foreach ($regles as $r)
                 <li class="flex gap-2"><span aria-hidden="true" class="mt-1.5 size-1.5 shrink-0 rounded-full bg-ms-bleu"></span><span>{{ $r }}</span></li>
             @endforeach
         </ul>
     </details>
 
-    {{-- Actions --}}
-    <div class="mt-6 flex flex-wrap items-center gap-2">
-        @if ($modifiable && ($restantes === null || $restantes > 0))
-            <button type="button" wire:click="nouveau" class="ms-focus inline-flex min-h-11 items-center gap-2 rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                Ajouter un joueur
-            </button>
-        @elseif ($modifiable)
-            <p class="text-sm font-semibold text-ms-gris">Le maximum de {{ $plafond }} joueurs est atteint.</p>
-        @else
-            <p class="text-sm font-semibold text-ms-gris">L’effectif ne peut plus être modifié.</p>
-        @endif
-        @if ($tournoi && $equipe->statut?->value === 'approuve')
-            <a href="{{ route('compte.licences', $equipe) }}" wire:navigate class="ms-focus inline-flex min-h-11 items-center rounded-full px-5 text-sm font-bold ring-1 ring-ms-ligne hover:bg-white">Obtenir des licences</a>
-        @endif
-    </div>
+    @if (! $modifiable)
+        <p class="mt-4 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-ms-gris ring-1 ring-ms-ligne">L’effectif ne peut plus être modifié.</p>
+    @elseif (! $peutAjouter)
+        <p class="mt-4 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-ms-gris ring-1 ring-ms-ligne">Le maximum de {{ $plafond }} joueurs est atteint.</p>
+    @endif
 
-    {{-- Formulaire d'ajout ou de correction --}}
+    {{-- Fiche joueur (ajout ou correction) : feuille par-dessus la page, avec recadrage de la photo --}}
     @if ($formulaire)
-        <form wire:submit="enregistrer" class="mt-5 space-y-4 rounded-3xl bg-white p-5 ring-1 ring-ms-ligne">
-            <p class="font-bold">{{ $edition ? 'Corriger le joueur' : 'Nouveau joueur' }}</p>
-            @error('nom')<p role="alert" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ $message }}</p>@enderror
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label class="block">
-                    <span class="text-sm font-semibold">Prénom</span>
-                    <input type="text" wire:model="prenom" maxlength="80" required autocomplete="off" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
-                    @error('prenom')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                </label>
-                <label class="block">
-                    <span class="text-sm font-semibold">Nom</span>
-                    <input type="text" wire:model="nom" maxlength="80" required autocomplete="off" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-semibold">Poste (facultatif)</span>
-                    <select wire:model="poste_id" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3">
-                        <option value="">Non précisé</option>
-                        @foreach ($postes as $id => $libelle)<option value="{{ $id }}">{{ $libelle }}</option>@endforeach
-                    </select>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-semibold">Numéro de maillot (facultatif)</span>
-                    <input type="number" wire:model="dorsard" min="0" max="99" inputmode="numeric" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
-                    @error('dorsard')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                </label>
-                <label class="block sm:col-span-2">
-                    <span class="text-sm font-semibold">Date de naissance (conseillée)</span>
-                    <input type="date" wire:model="date_naissance" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
-                    <span class="mt-1 block text-xs text-ms-gris">Elle évite de confondre deux joueurs qui portent le même nom.</span>
-                    @error('date_naissance')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
-                </label>
-                <div class="sm:col-span-2">
-                    <span class="text-sm font-semibold">Photo (facultative)</span>
-                    <div class="mt-1 flex items-center gap-4">
-                        @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
-                            <img src="{{ $photo->temporaryUrl() }}" alt="Aperçu de la photo" class="size-16 shrink-0 rounded-full object-cover ring-1 ring-ms-ligne">
-                        @elseif ($photoActuelle && ! $sansPhoto)
-                            <img src="{{ asset('storage/'.$photoActuelle) }}" alt="Photo actuelle" class="size-16 shrink-0 rounded-full object-cover ring-1 ring-ms-ligne">
-                        @else
-                            <span class="grid size-16 shrink-0 place-items-center rounded-full bg-[#F3F5FC] text-ms-gris" aria-hidden="true">
-                                <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                            </span>
-                        @endif
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <label class="ms-focus inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">
-                                <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+        <div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="t-fiche" x-data x-on:keydown.escape.window="$wire.fermer()">
+            <div class="absolute inset-0 bg-ms-navy/50 backdrop-blur-sm" wire:click="fermer"></div>
+            <form wire:submit="enregistrer" x-trap.noscroll="true"
+                class="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6">
+                <span class="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-ms-ligne sm:hidden" aria-hidden="true"></span>
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="t-fiche" class="ms-titre text-2xl">{{ $edition ? 'Modifier le joueur' : 'Nouveau joueur' }}</h2>
+                    <button type="button" wire:click="fermer" class="ms-focus grid size-10 place-items-center rounded-full hover:bg-ms-fond" aria-label="Fermer">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    </button>
+                </div>
+                @error('nom')<p role="alert" class="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ $message }}</p>@enderror
+
+                {{-- Photo : choisie, recadrée sur le visage dans le navigateur, puis envoyée en petit format --}}
+                <div x-data="recadreurPhoto()" class="mt-4">
+                    <div class="flex items-center gap-4">
+                        <div class="relative shrink-0">
+                            @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
+                                <img src="{{ $photo->temporaryUrl() }}" alt="Nouvelle photo" class="size-20 rounded-full object-cover ring-4 ring-ms-ciel">
+                            @elseif ($photoActuelle && ! $sansPhoto)
+                                <img src="{{ asset('storage/'.$photoActuelle) }}" alt="Photo actuelle" class="size-20 rounded-full object-cover ring-4 ring-ms-ciel">
+                            @else
+                                <span class="grid size-20 place-items-center rounded-full bg-ms-fond text-ms-gris ring-4 ring-ms-ciel" aria-hidden="true">
+                                    <svg class="size-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                </span>
+                            @endif
+                            <span wire:loading wire:target="photo" class="absolute inset-0 grid place-items-center rounded-full bg-white/70"><span class="size-6 animate-spin rounded-full border-2 border-ms-bleu border-t-transparent"></span></span>
+                        </div>
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <label class="ms-focus inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu">
+                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
                                 {{ $photoActuelle || $photo ? 'Changer la photo' : 'Ajouter une photo' }}
+                                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" x-on:change="choisir($event)">
                             </label>
-                            <span wire:loading wire:target="photo" class="block text-xs text-ms-gris">Envoi de la photo…</span>
                             @if ($photoActuelle && ! $photo)
                                 <label class="flex items-center gap-2 text-xs text-ms-gris"><input type="checkbox" wire:model.live="sansPhoto" class="rounded"> Retirer la photo actuelle</label>
                             @endif
-                            <span class="block text-xs text-ms-gris">JPG, PNG ou WebP, 5 Mo au plus. Recadrée en carré ; elle apparaît sur la licence et la feuille de match.</span>
+                            <p class="text-xs text-ms-gris">JPG, PNG ou WebP. Vous placez le visage dans le cercle ; seule une petite image est enregistrée.</p>
+                            <p x-show="erreur" x-text="erreur" x-cloak class="text-sm font-semibold text-ms-direct"></p>
+                            @error('photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                    @error('photo')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+
+                    {{-- Recadreur --}}
+                    <div x-show="ouvert" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-ms-navy p-4" role="dialog" aria-modal="true" aria-label="Recadrer la photo">
+                        <div class="w-full max-w-sm text-center text-white">
+                            <p class="ms-titre text-2xl">Placez le visage dans le cercle</p>
+                            <p class="mt-1 text-sm text-white/70">Glissez pour déplacer · pincez ou utilisez le curseur pour zoomer</p>
+                            <div class="relative mx-auto mt-5 touch-none select-none overflow-hidden rounded-2xl bg-black" :style="`width:${cadre}px;height:${cadre}px`"
+                                x-on:pointerdown="bas($event)" x-on:pointermove="bouge($event)" x-on:pointerup="haut($event)" x-on:pointercancel="haut($event)" x-on:wheel.prevent="molette($event)">
+                                <img :src="src" alt="" draggable="false" class="pointer-events-none absolute left-0 top-0 max-w-none origin-top-left" :style="style()">
+                                <span class="pointer-events-none absolute inset-[10%] rounded-full shadow-[0_0_0_999px_rgba(0,10,103,.55)] ring-2 ring-white/90" aria-hidden="true"></span>
+                            </div>
+                            <input type="range" :min="min" :max="min * 4" step="0.001" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" class="mt-5 w-full accent-[#FEF503]" aria-label="Zoom">
+                            <div class="mt-5 grid grid-cols-2 gap-3">
+                                <button type="button" x-on:click="ouvert = false" class="ms-focus min-h-12 rounded-full font-bold ring-1 ring-white/40 hover:bg-white/10">Annuler</button>
+                                <button type="button" x-on:click="valider()" :disabled="envoi" class="ms-focus min-h-12 rounded-full bg-ms-jaune font-bold text-ms-navy hover:brightness-95 disabled:opacity-60">
+                                    <span x-show="!envoi">Valider</span><span x-show="envoi" x-cloak>Envoi…</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <button type="submit" wire:loading.attr="disabled" class="ms-focus min-h-11 rounded-full bg-ms-bleu px-5 text-sm font-bold text-white hover:bg-ms-navy disabled:opacity-60">{{ $edition ? 'Enregistrer' : 'Ajouter' }}</button>
-                <button type="button" wire:click="fermer" class="ms-focus min-h-11 rounded-full px-5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">Annuler</button>
-            </div>
-        </form>
+
+                <div class="mt-5 grid grid-cols-2 gap-3">
+                    <label class="block">
+                        <span class="text-sm font-semibold">Prénom</span>
+                        <input type="text" wire:model="prenom" maxlength="80" required autocomplete="off" autocapitalize="words" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
+                        @error('prenom')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-semibold">Nom</span>
+                        <input type="text" wire:model="nom" maxlength="80" required autocomplete="off" autocapitalize="words" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-semibold">N° de maillot</span>
+                        <input type="number" wire:model="dorsard" min="0" max="99" inputmode="numeric" placeholder="10" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
+                        @error('dorsard')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-semibold">Poste</span>
+                        <select wire:model="poste_id" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne bg-white px-4 py-3">
+                            <option value="">Non précisé</option>
+                            @foreach ($postes as $id => $libelle)<option value="{{ $id }}">{{ $libelle }}</option>@endforeach
+                        </select>
+                    </label>
+                    <label class="col-span-2 block">
+                        <span class="text-sm font-semibold">Date de naissance <span class="font-normal text-ms-gris">(conseillée)</span></span>
+                        <input type="date" wire:model="date_naissance" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
+                        <span class="mt-1 block text-xs text-ms-gris">Elle évite de confondre deux joueurs qui portent le même nom.</span>
+                        @error('date_naissance')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                </div>
+                <div class="sticky bottom-0 -mx-5 mt-5 flex gap-2 border-t border-ms-ligne bg-white px-5 pt-4 sm:-mx-6 sm:px-6">
+                    <button type="button" wire:click="fermer" class="ms-focus min-h-12 flex-1 rounded-full text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">Annuler</button>
+                    <button type="submit" wire:loading.attr="disabled" wire:target="enregistrer,photo" class="ms-focus min-h-12 flex-[2] rounded-full bg-ms-bleu text-sm font-bold text-white hover:bg-ms-navy disabled:opacity-60">
+                        <span wire:loading.remove wire:target="enregistrer">{{ $edition ? 'Enregistrer' : 'Ajouter le joueur' }}</span>
+                        <span wire:loading wire:target="enregistrer">Enregistrement…</span>
+                    </button>
+                </div>
+            </form>
+        </div>
     @endif
 
     {{-- Demande de retrait --}}
@@ -137,62 +172,85 @@
         </form>
     @endif
 
-    {{-- Liste des joueurs et de leurs licences --}}
-    <section aria-labelledby="t-joueurs" class="mt-8">
-        <h2 id="t-joueurs" class="ms-titre mb-3 text-2xl">Joueurs et licences</h2>
-        <div class="space-y-2">
+    {{-- Joueurs --}}
+    <section aria-labelledby="t-joueurs" class="mt-6" x-data="{ q: '' }">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="t-joueurs" class="ms-titre text-2xl">Joueurs</h2>
+            @if ($joueurs->count() > 6)
+                <label class="relative w-full sm:w-64">
+                    <span class="sr-only">Chercher un joueur</span>
+                    <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ms-gris" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <input type="search" x-model="q" placeholder="Chercher un joueur…" class="ms-focus min-h-11 w-full rounded-full border border-ms-ligne bg-white pl-9 pr-4 text-sm">
+                </label>
+            @endif
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2">
             @forelse ($joueurs as $j)
                 @php
                     $l = $j->licence;
                     $actif = $j->est_actif === null || $j->est_actif;
                     [$etat, $classe] = match (true) {
                         ! $actif => ['Désactivé', 'bg-gray-100 text-gray-700'],
-                        $l && $l->statut->value === 'active' => ['Licence '.($l->est_gratuit ? 'offerte' : 'payée'), 'bg-green-100 text-green-800'],
+                        $l && $l->statut->value === 'active' => ['Licencié', 'bg-green-100 text-green-800'],
                         $l !== null => ['Licence '.mb_strtolower($l->statut->label()), 'bg-gray-100 text-gray-700'],
-                        default => ['Sans licence', 'bg-ms-jaune/60 text-ms-navy'],
+                        default => ['Sans licence', 'bg-ms-jaune/70 text-ms-navy'],
                     };
+                    $cherche = mb_strtolower(trim($j->prenom.' '.$j->nom.' '.$j->dorsard));
                 @endphp
-                <article wire:key="j-{{ $j->id }}" class="rounded-2xl bg-white p-3 ring-1 ring-ms-ligne sm:p-4 {{ $actif ? '' : 'opacity-60' }}">
-                    <div class="flex flex-wrap items-center gap-3">
-                        @if ($j->photo)
-                            <span class="relative shrink-0">
-                                <img src="{{ asset('storage/'.$j->photo) }}" alt="" class="size-10 rounded-full object-cover" loading="lazy">
-                                <span class="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-ms-navy text-[10px] font-bold text-white">{{ $j->dorsard ?? '-' }}</span>
-                            </span>
-                        @else
-                            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-ms-navy text-sm font-bold text-white">{{ $j->dorsard ?? '-' }}</span>
-                        @endif
+                <article wire:key="j-{{ $j->id }}" x-show="!q || @js($cherche).includes(q.toLowerCase())"
+                    class="flex flex-col rounded-2xl bg-white p-3 ring-1 ring-ms-ligne transition hover:shadow-md hover:shadow-ms-navy/5 {{ $actif ? '' : 'opacity-60' }}">
+                    <div class="flex items-center gap-3">
+                        <x-espace.joueur-avatar :joueur="$j" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-bold">{{ trim($j->prenom.' '.$j->nom) }}</p>
-                            <p class="truncate text-xs text-ms-gris">
-                                {{ $j->poste?->nom ?? 'Poste non précisé' }}
-                                @if ($l) · <a href="{{ route('licences.show', $l->numero_licence) }}" class="ms-lien" target="_blank" rel="noopener">{{ $l->numero_licence }}</a>@endif
-                            </p>
+                            <p class="truncate text-xs text-ms-gris">{{ $j->poste?->nom ?? 'Poste non précisé' }}@if ($l) · <span class="font-mono">{{ $l->numero_licence }}</span>@endif</p>
                         </div>
-                        <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold {{ $classe }}">{{ $etat }}</span>
+                        <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $classe }}">{{ $etat }}</span>
                     </div>
                     @if ($j->retrait_demande_at)
                         <p class="mt-2 rounded-xl bg-ms-jaune/40 px-3 py-2 text-xs">
-                            <strong>Retrait demandé le {{ $j->retrait_demande_at->format('d/m/Y') }}</strong>, en attente de Mondialito Sports. Motif : {{ $j->retrait_motif }}
-                            <button type="button" wire:click="annulerRetrait({{ $j->id }})" class="ms-lien ml-1">Annuler la demande</button>
+                            <strong>Retrait demandé le {{ $j->retrait_demande_at->format('d/m/Y') }}</strong>, en attente. Motif : {{ $j->retrait_motif }}
+                            <button type="button" wire:click="annulerRetrait({{ $j->id }})" class="ms-lien ml-1">Annuler</button>
                         </p>
                     @elseif ($j->retrait_reponse && $actif)
                         <p class="mt-2 rounded-xl bg-[#F3F5FC] px-3 py-2 text-xs">Réponse à votre demande de retrait : {{ $j->retrait_reponse }}</p>
                     @endif
-                    @if ($modifiable && $actif)
-                        <div class="mt-2 flex flex-wrap gap-2">
-                            <button type="button" wire:click="modifier({{ $j->id }})" class="ms-focus min-h-9 rounded-full px-4 text-xs font-bold ring-1 ring-ms-ligne hover:bg-[#F3F5FC]">Corriger</button>
-                            @unless ($j->retrait_demande_at)
-                                <button type="button" wire:click="demanderRetrait({{ $j->id }})" class="ms-focus min-h-9 rounded-full px-4 text-xs font-bold text-ms-direct ring-1 ring-red-200 hover:bg-red-50">Demander le retrait</button>
-                            @endunless
+                    @if ($actif && ($modifiable || ($approuvee && ! $l)))
+                        <div class="mt-3 flex flex-wrap gap-2 border-t border-ms-ligne/70 pt-3">
+                            @if ($modifiable)
+                                <button type="button" wire:click="modifier({{ $j->id }})" class="ms-focus inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ring-1 ring-ms-ligne hover:bg-ms-fond">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg> Modifier
+                                </button>
+                            @endif
+                            @if ($approuvee && ! $l)
+                                <button type="button" wire:click="licence({{ $j->id }})" wire:loading.attr="disabled" wire:target="licence({{ $j->id }})"
+                                    class="ms-focus inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold {{ $dispoLicences > 0 ? 'bg-ms-bleu text-white hover:bg-ms-navy' : 'bg-ms-jaune text-ms-navy hover:brightness-95' }}">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h4M7 14h6"/></svg>
+                                    {{ $dispoLicences > 0 ? 'Donner une licence' : 'Acheter sa licence' }}
+                                </button>
+                            @endif
+                            @if ($modifiable && ! $j->retrait_demande_at)
+                                <button type="button" wire:click="demanderRetrait({{ $j->id }})" class="ms-focus ms-auto inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold text-ms-gris hover:bg-red-50 hover:text-ms-direct">Retirer…</button>
+                            @endif
                         </div>
                     @endif
                 </article>
             @empty
-                <x-espace.vide titre="Aucun joueur pour l’instant">Ajoutez vos joueurs : ils recevront ensuite leurs licences.</x-espace.vide>
+                <div class="sm:col-span-2"><x-espace.vide titre="Aucun joueur pour l’instant">Touchez « Ajouter un joueur » : il recevra ensuite sa licence.</x-espace.vide></div>
             @endforelse
         </div>
     </section>
+
+    {{-- Bouton flottant : l'action principale toujours à portée de pouce --}}
+    @if ($peutAjouter && ! $formulaire)
+        <div class="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex justify-end px-4 lg:bottom-6 lg:pl-72 lg:pr-10">
+            <button type="button" wire:click="nouveau"
+                class="ms-focus pointer-events-auto inline-flex min-h-14 items-center gap-2 rounded-full bg-ms-bleu px-5 font-bold text-white shadow-xl shadow-ms-bleu/30 transition hover:-translate-y-0.5 hover:bg-ms-navy active:scale-95">
+                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Ajouter un joueur
+            </button>
+        </div>
+    @endif
 
     {{-- Joueurs des saisons précédentes : les reprendre garde leur carrière (buts, cartons, tournois) --}}
     @if ($modifiable && $anciens->isNotEmpty())

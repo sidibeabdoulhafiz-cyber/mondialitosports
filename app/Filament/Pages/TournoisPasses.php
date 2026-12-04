@@ -11,11 +11,13 @@ use App\Models\Joueur;
 use App\Models\Poule;
 use App\Models\Tournoi;
 use App\Services\ArchiveTournoi;
+use App\Services\FicheTournoi;
 use App\Services\LectureAffiche;
+use App\Services\LectureProgramme;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -23,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
@@ -66,6 +69,19 @@ class TournoisPasses extends Page
     /** Nouveau match du tableau final, par tour. */
     public array $nouveauKo = [];
 
+    /** Écran d'import d'une fiche tournoi (« import ») ou null. */
+    #[Url(as: 'vue')]
+    public ?string $vue = null;
+
+    /** Texte de la fiche collée ou déposée. */
+    public string $fiche = '';
+
+    /** Résultat de la dernière analyse de la fiche (rien n'est enregistré avant « Importer »). */
+    public ?array $analyse = null;
+
+    /** À l'import : les buts sans buteur connu vont au « joueur inconnu » de chaque équipe (classements complets). */
+    public bool $inconnus = true;
+
     public const TOURS = ['barrage' => 'Barrages', 'huitieme_finale' => 'Huitièmes de finale', 'quart_finale' => 'Quarts de finale',
         'demi_finale' => 'Demi-finales', 'troisieme_place' => 'Match pour la 3e place', 'finale' => 'Finale'];
 
@@ -74,8 +90,18 @@ class TournoisPasses extends Page
         return (bool) auth()->user()?->estAdmin();
     }
 
+    public function getTitle(): string
+    {
+        return $this->vue === 'import' ? 'Importer une fiche tournoi' : 'Éditions passées';
+    }
+
     public function getSubheading(): ?string
     {
+        if ($this->vue === 'import') {
+            return $this->tournoi() ? 'La fiche complète « '.$this->tournoi()->nom.' » : équipes, joueurs et matchs sont retrouvés par leur nom, sans doublon.'
+                : 'Une fiche texte remplie (à la main ou par une IA à partir des affiches) devient une édition complète : poules, équipes, joueurs, matchs, buteurs.';
+        }
+
         return $this->tournoi() ? null : 'Les tournois joués avant la plateforme, reconstitués avec des boutons. Invisibles jusqu’à leur publication ; aucune alerte, aucun e-mail.';
     }
 
@@ -126,6 +152,87 @@ class TournoisPasses extends Page
     public function updatedTournoiId(): void
     {
         $this->saisie = [];
+    }
+
+    // ── Fiche tournoi (import d'une édition entière) ───────────
+
+    public function ouvrirImport(): void
+    {
+        $this->vue = 'import';
+        $this->analyse = null;
+    }
+
+    public function fermerImport(): void
+    {
+        $this->vue = null;
+        $this->fiche = '';
+        $this->analyse = null;
+    }
+
+    public function exempleFiche(): void
+    {
+        $this->fiche = FicheTournoi::modele();
+        $this->analyserFiche();
+    }
+
+    public function analyserFiche(): void
+    {
+        $this->validate(['fiche' => ['required', 'string', 'max:300000']], [
+            'fiche.required' => 'Collez la fiche ou déposez le fichier .txt.', 'fiche.max' => 'Fiche trop longue (300 000 caractères au plus).']);
+        $this->analyse = app(FicheTournoi::class)->analyser($this->fiche);
+        // Nouvelle édition qui existe déjà (même nom ou même numéro) : proposer de la mettre à jour plutôt que d'en créer une seconde
+        $info = $this->analyse['tournoi'];
+        $this->analyse['doublon'] = $this->tournoi() ? null : Tournoi::where('est_archive', true)
+            ->where(fn ($q) => $q->when(! empty($info['nom']), fn ($w) => $w->where('nom', $info['nom']))
+                ->when(! empty($info['numero_edition']), fn ($w) => $w->orWhere('numero_edition', $info['numero_edition'])))
+            ->when(empty($info['nom']) && empty($info['numero_edition']), fn ($q) => $q->whereRaw('1 = 0'))
+            ->first(['id', 'nom', 'numero_edition'])?->only(['id', 'nom', 'numero_edition']);
+    }
+
+    /** Importer dans l'édition existante signalée par l'analyse (au lieu d'en créer une nouvelle). */
+    public function importerDansExistante(): void
+    {
+        if ($id = $this->analyse['doublon']['id'] ?? null) {
+            $this->tournoiId = (int) $id;
+            $this->analyserFiche();
+        }
+    }
+
+    public function importerFiche(): void
+    {
+        $this->analyserFiche();
+        try {
+            $t = app(FicheTournoi::class)->importer($this->analyse, $this->tournoi());
+        } catch (\InvalidArgumentException $e) {
+            Notification::make()->danger()->title('Import impossible')->body($e->getMessage())->send();
+
+            return;
+        }
+        $s = $this->analyse['stats'];
+        $places = $this->inconnus ? $this->service()->completerButsInconnus($t) : 0;
+        $manque = $this->service()->butsAAttribuer($t)->sum('manque');
+        Notification::make()->success()->title('Fiche importée : « '.$t->nom.' »')->persistent()
+            ->body($s['equipes'].' équipe(s), '.$s['matchs'].' match(s), '.$s['buts'].' but(s) avec buteur.'
+                .($places ? ' '.$places.' but(s) sans buteur connu attribué(s) au « joueur inconnu » de leur équipe.' : '')
+                .($manque ? ' Il reste '.$manque.' but(s) sans buteur : à attribuer avant la publication.' : ' Vérifiez puis publiez.'))->send();
+        $this->fermerImport();
+        $this->tournoiId = $t->id;
+        $this->etape = $manque ? 'publier' : 'poules';
+        $this->saisie = [];
+        $this->actualiser();
+    }
+
+    /** Étape Publier : tous les buts sans buteur vont au « joueur inconnu » de leur équipe. */
+    public function completerInconnusAction(): Action
+    {
+        return Action::make('completerInconnus')->label('Attribuer à « Joueur 1 » de chaque équipe')->icon(Heroicon::OutlinedUserCircle)->color('warning')
+            ->requiresConfirmation()->modalHeading('Buteurs inconnus')
+            ->modalDescription('Chaque but sans buteur est attribué à un joueur « Joueur 1 » de son équipe (prénom : le nom de l’équipe). Scores, classements et statistiques d’équipe sont alors complets. Sur le site, ces buts s’affichent « Buteur inconnu » et ce joueur n’apparaît jamais parmi les buteurs. Vous pourrez remplacer ce joueur par les vrais buteurs plus tard (bouton « Buteurs » du match).')
+            ->modalSubmitActionLabel('Attribuer')
+            ->action(function () {
+                $n = $this->service()->completerButsInconnus($this->tournoi());
+                Notification::make()->success()->title($n.' but(s) attribué(s) au « joueur inconnu » de leur équipe.')->body('L’édition peut être publiée.')->send();
+            });
     }
 
     // ── Poules et équipes ───────────────────────────────────────
@@ -228,7 +335,11 @@ class TournoisPasses extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('nouveau')->label('Ajouter une édition')->icon(Heroicon::OutlinedPlus)->color('primary')
+            Action::make('retour')->label('Annuler l’import')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
+                ->visible(fn () => $this->vue === 'import')->action(fn () => $this->fermerImport()),
+            Action::make('importerFiche')->label('Importer une fiche tournoi')->icon(Heroicon::OutlinedDocumentArrowUp)->color('primary')
+                ->visible(fn () => $this->vue !== 'import' && ! $this->tournoi())->action(fn () => $this->ouvrirImport()),
+            Action::make('nouveau')->label('Ajouter une édition')->icon(Heroicon::OutlinedPlus)->color('gray')->visible(fn () => $this->vue !== 'import')
                 ->modalDescription('L’édition est créée en brouillon : rien n’est visible sur le site avant sa publication.')
                 ->fillForm(fn () => ['numero_edition' => (int) Tournoi::where('est_archive', true)->max('numero_edition') + 1 ?: null])
                 ->schema([
@@ -250,7 +361,7 @@ class TournoisPasses extends Page
                     Notification::make()->success()->title('Édition créée. Ajoutez ses poules et ses équipes.')->send();
                 }),
             Action::make('supprimerEdition')->label('Supprimer cette édition')->icon(Heroicon::OutlinedTrash)->color('danger')->outlined()
-                ->visible(fn () => (bool) $this->tournoi())
+                ->visible(fn () => (bool) $this->tournoi() && $this->vue !== 'import')
                 ->modalHeading(fn () => 'Supprimer « '.$this->tournoi()?->nom.' » ?')
                 ->modalDescription('Toute l’édition est supprimée définitivement : poules, équipes, matchs, scores, buteurs, classements. Action irréversible.')
                 ->schema([TextInput::make('confirmation')->label('Tapez SUPPRIMER pour confirmer')->required()
@@ -263,27 +374,37 @@ class TournoisPasses extends Page
                     Notification::make()->success()->title('« '.$nom.' » supprimée.')->send();
                 }),
             Action::make('fermer')->label('Toutes les éditions')->icon(Heroicon::OutlinedSquares2x2)->color('gray')
-                ->visible(fn () => (bool) $this->tournoi())->action(fn () => $this->ouvrir(null)),
+                ->visible(fn () => (bool) $this->tournoi() && $this->vue !== 'import')->action(fn () => $this->ouvrir(null)),
         ];
     }
 
     public function importerAfficheAction(): Action
     {
-        return Action::make('importerAffiche')->label(fn () => $this->etape === 'poules' ? 'Lire une affiche (image)' : 'Lire les scores sur une image')->icon(Heroicon::OutlinedPhoto)->color('gray')->size('sm')
-            ->modalDescription(LectureAffiche::iaDisponible()
-                ? 'Envoyez l’affiche du programme ou des résultats : poules, équipes, dates et (si elles y sont) scores sont lus, puis vous vérifiez avant d’enregistrer.'
-                : 'La lecture d’image demande la clé ANTHROPIC_API_KEY dans le fichier .env du serveur. Sans elle, utilisez les boutons ou la saisie rapide.')
-            ->schema([FileUpload::make('image')->label('Affiche')->image()->required()->storeFiles(false)->maxSize(8192)])
-            ->action(function (array $data) {
-                $f = $data['image'];
-                $texte = $this->service()->lireAffiche('data:'.$f->getMimeType().';base64,'.base64_encode($f->get()));
-                if (! $texte) {
-                    Notification::make()->warning()->title('Affiche non lue.')->body('Vérifiez la clé de lecture d’image, ou saisissez avec les boutons.')->send();
+        return Action::make('importerAffiche')->label(fn () => $this->etape === 'poules' ? 'Lire une affiche (image ou PDF)' : 'Lire les scores (image ou PDF)')
+            ->icon(Heroicon::OutlinedPhoto)->color('gray')->size('sm')
+            ->modalHeading('Lire une affiche ou un PDF')
+            ->modalDescription('Programme ou résultats : le texte est lu sur votre appareil (OCR pour les images et les PDF scannés), sans service extérieur. Vous relisez ensuite les matchs avant d’enregistrer.')
+            ->schema([View::make('filament.tournois-passes.lecture-programme')])
+            ->modalSubmitAction(false)->modalCancelActionLabel('Fermer');
+    }
 
-                    return;
-                }
-                $this->replaceMountedAction('saisieRapide', ['texte' => $texte]);
-            });
+    /**
+     * Texte lu dans le navigateur (OCR d'une image ou texte d'un PDF) → lignes de saisie rapide à relire.
+     * Avec une clé ANTHROPIC_API_KEY (facultative) et une image, la lecture intelligente est tentée d'abord.
+     */
+    public function lireProgramme(?string $texte, ?string $image = null): bool
+    {
+        $lignes = ($image && LectureAffiche::iaDisponible() ? $this->service()->lireAffiche($image) : null)
+            ?: app(LectureProgramme::class)->versSaisie((string) $texte, $this->tournoi()?->date_debut?->year);
+        if (trim($lignes) === '') {
+            Notification::make()->warning()->title('Aucun match reconnu sur ce document.')
+                ->body('Essayez une image plus nette (bien droite, sans reflet), ou saisissez avec la saisie rapide.')->send();
+
+            return false;
+        }
+        $this->replaceMountedAction('saisieRapide', ['texte' => $lignes]);
+
+        return true;
     }
 
     public function saisieRapideAction(): Action
@@ -304,12 +425,34 @@ class TournoisPasses extends Page
 
     public function publierAction(): Action
     {
+        $manque = fn () => $this->tournoi() ? $this->service()->butsAAttribuer($this->tournoi())->sum('manque') : 0;
+
         return Action::make('publier')->label(fn () => $this->tournoi()?->statut?->value === 'brouillon' ? 'Publier cette édition' : 'Déjà publiée : recalculer')
             ->icon(Heroicon::OutlinedGlobeAlt)->color('success')->disabled(fn () => ! Fixture::where('tournoi_id', $this->tournoiId)->exists())
             ->requiresConfirmation()
             ->modalDescription('L’édition devient visible sur le site comme un tournoi terminé : poules, classements, tableau final, matchs, buteurs, statistiques. Aucune alerte et aucun e-mail ne sont envoyés.')
-            ->action(function () {
-                $this->service()->publier($this->tournoi(), auth()->user());
+            // Buts sans buteur : l'administrateur choisit (rien d'imposé)
+            ->schema(fn () => ($n = $manque()) ? [
+                Radio::make('buteurs')->label($n.' but(s) n’ont pas encore de buteur. Que faire ?')->required()->default('inconnu')
+                    ->options([
+                        'inconnu' => 'Les attribuer au « joueur inconnu » de chaque équipe',
+                        'laisser' => 'Publier quand même, sans buteur pour ces buts',
+                        'exiger' => 'Ne pas publier : je complète d’abord les buteurs',
+                    ])
+                    ->descriptions([
+                        'inconnu' => 'Recommandé : scores, classements et statistiques d’équipe complets ; le site affiche « Buteur inconnu ». Régularisation possible plus tard.',
+                        'laisser' => 'Scores et classements complets ; ces buts n’apparaissent dans aucune statistique de joueur.',
+                        'exiger' => 'La publication attend que chaque but ait son buteur.',
+                    ]),
+            ] : [])
+            ->action(function (Action $action, array $data) {
+                try {
+                    $this->service()->publier($this->tournoi(), auth()->user(), $data['buteurs'] ?? 'exiger');
+                } catch (\InvalidArgumentException $e) {
+                    $this->etape = 'publier';
+                    Notification::make()->danger()->title('Publication impossible')->body($e->getMessage())->persistent()->send();
+                    $action->cancel();
+                }
                 Notification::make()->success()->title('Édition publiée.')->body('Palmarès : Compétition → Palmarès → « Proposer depuis les résultats ».')->send();
             });
     }
@@ -326,7 +469,7 @@ class TournoisPasses extends Page
             ->modalWidth('3xl')
             ->modalHeading(fn (array $arguments) => ($f = Fixture::with(['equipeDomicile', 'equipeExterieur'])->find($arguments['match'] ?? 0))
                 ? $f->equipeDomicile?->nom.' '.($f->score_domicile ?? '?').' - '.($f->score_exterieur ?? '?').' '.$f->equipeExterieur?->nom : 'Buteurs')
-            ->modalDescription('Nom du joueur tel qu’il était connu (« Koffi Yao ») : il est retrouvé dans l’équipe ou ajouté, et sa carrière est mise à jour. Minute facultative.')
+            ->modalDescription('Nom du joueur tel qu’il était connu (« Koffi Yao ») : il est retrouvé dans l’équipe ou ajouté, et sa carrière est mise à jour. Minute facultative. Régularisation : remplacez « (équipe) Joueur 1 », le joueur inconnu, par le vrai buteur.')
             ->fillForm(function (array $arguments) {
                 $f = Fixture::with(['buts.joueur', 'cartons.joueur'])->where('tournoi_id', $this->tournoiId)->find($arguments['match'] ?? 0);
                 $nom = fn ($j) => trim(($j?->prenom ?? '').' '.($j?->nom ?? ''));
@@ -355,13 +498,18 @@ class TournoisPasses extends Page
                         Select::make('type')->label('Carton')->options(['jaune' => 'Jaune', 'jaune_rouge' => '2e jaune (rouge)', 'rouge' => 'Rouge'])->default('jaune')->required(),
                     ])]),
             ])
-            ->action(function (array $data, array $arguments) {
+            ->action(function (array $data, array $arguments, Action $action) {
                 $f = Fixture::where('tournoi_id', $this->tournoiId)->findOrFail((int) $arguments['match']);
-                $this->service()->evenements($f, $data['buts'] ?? [], $data['cartons'] ?? []);
-                $pour = fn ($id) => collect($data['buts'] ?? [])->where('equipe_id', $id)->count();
-                $ecart = $f->score_domicile !== null && ($pour($f->equipe_domicile_id) !== (int) $f->score_domicile || $pour($f->equipe_exterieur_id) !== (int) $f->score_exterieur);
+                try {
+                    $this->service()->evenements($f, $data['buts'] ?? [], $data['cartons'] ?? []);
+                } catch (\InvalidArgumentException $e) {
+                    Notification::make()->danger()->title('Trop de buteurs')->body($e->getMessage())->send();
+                    $action->halt();
+                }
+                [$dom, $ext] = ArchiveTournoi::butsParCote($f->fresh());
+                $manque = $f->score_domicile === null ? 0 : max(0, (int) $f->score_domicile - $dom) + max(0, (int) $f->score_exterieur - $ext);
                 $n = Notification::make()->title('Buteurs et cartons enregistrés.');
-                $ecart ? $n->warning()->body('Le nombre de buts saisis ne correspond pas au score ('.$f->score_domicile.'-'.$f->score_exterieur.'). C’est permis si certains buteurs sont inconnus.') : $n->success();
+                $manque ? $n->warning()->body('Encore '.$manque.' but(s) sans buteur pour ce match : à compléter avant de publier l’édition.') : $n->success();
                 $n->send();
             });
     }
@@ -419,9 +567,11 @@ class TournoisPasses extends Page
                 'jour' => $f->date_planifie?->toDateString(), 'heure' => $f->date_planifie && $f->date_planifie->format('H:i') !== '00:00' ? $f->date_planifie->format('H:i') : null];
         }
         $poulesMatchs = $matchs->whereNotNull('poule_id');
+        $aAttribuer = $this->service()->butsAAttribuer($t);
 
         return [
-            't' => $t, 'poules' => $poules, 'affiches' => $affiches, 'ko' => $ko, 'gagnants' => $gagnants, 'qualifiees' => $qualifiees,
+            't' => $t, 'aAttribuer' => $aAttribuer, 'poules' => $poules,
+            'butsInconnus' => \App\Models\But::whereIn('fixture_id', $matchs->pluck('id'))->whereHas('joueur', fn ($q) => $q->where('inconnu', true))->count(), 'affiches' => $affiches, 'ko' => $ko, 'gagnants' => $gagnants, 'qualifiees' => $qualifiees,
             // Classement de chaque poule (mis à jour à chaque score) : [poule_id => [['equipe', 'c' => Classement|null], …]]
             'classements' => $poules->mapWithKeys(fn ($p) => [$p->id => $p->equipes->map(fn ($e) => ['equipe' => $e, 'c' => $p->classements->firstWhere('equipe_id', $e->id)])
                 ->sortBy(fn ($l) => [$l['c']?->rang ?? 99, $l['equipe']->nom])->values()]),
@@ -431,12 +581,12 @@ class TournoisPasses extends Page
                 'poules' => $poules->count() ? $poules->count().' poule(s), '.$poules->sum(fn ($p) => $p->equipes->count()).' équipes' : 'à faire',
                 'matchs' => $affiches->flatten(1)->count() ? $poulesMatchs->where('statut.value', 'termine')->count().' / '.$affiches->flatten(1)->count().' scores' : 'à faire',
                 'finale' => $ko->flatten()->count() ? $ko->flatten()->count().' match(s)'.($t->champion ? ' · champion : '.$t->champion->nom : '') : 'à faire',
-                'publier' => $t->statut?->value === 'brouillon' ? 'non publiée' : 'publiée',
+                'publier' => ($aAttribuer->sum('manque') ? $aAttribuer->sum('manque').' but(s) sans buteur · ' : '').($t->statut?->value === 'brouillon' ? 'non publiée' : 'publiée'),
             ],
         ];
     }
 
-    public static function dateCourte(?Carbon $d): string
+    public static function dateCourte(?\Carbon\CarbonInterface $d): string
     {
         return $d ? $d->translatedFormat('D j M Y').($d->format('H:i') !== '00:00' ? ' · '.$d->format('H\hi') : '') : 'sans date';
     }

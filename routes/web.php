@@ -265,13 +265,37 @@ Route::middleware(['auth', 'verified', 'admin'])
     ->get('/justificatifs/{paiement}', [CaptureController::class, 'show'])
     ->name('admin.paiements.capture');
 
+// Fiche tournoi (modèle, prompt pour une IA, export d'une édition) : fichiers texte pour le back-office
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin-documents/fiche-tournoi')->group(function () {
+    $texte = fn (string $contenu, string $nom) => response($contenu, 200, ['Content-Type' => 'text/plain; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="'.$nom.'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    Route::get('/modele.txt', fn () => $texte(\App\Services\FicheTournoi::modele(), 'fiche-tournoi-modele.txt'))->name('admin.fiche.modele');
+    Route::get('/prompt-ia.txt', fn () => $texte(\App\Services\FicheTournoi::prompt(), 'fiche-tournoi-prompt-ia.txt'))->name('admin.fiche.prompt');
+    Route::get('/edition/{id}.txt', function (int $id) use ($texte) {
+        $t = Tournoi::withoutGlobalScopes()->findOrFail($id);
+
+        return $texte(app(\App\Services\FicheTournoi::class)->exporter($t), 'fiche-'.\Illuminate\Support\Str::slug($t->nom).'.txt');
+    })->whereNumber('id')->name('admin.fiche.export');
+});
+
 require __DIR__.'/settings.php';
 
 // Notifications de paiement SasPay (signées) : https://votre-site/webhooks/saspay à déclarer dans le tableau de bord SasPay
+// Vérification de l'adresse par SasPay (ou ouverture dans un navigateur) : simple réponse « en ligne ».
+Route::match(['get', 'head'], '/webhooks/saspay', fn () => response()->json(['ok' => true, 'service' => 'saspay']))
+    ->middleware('throttle:120,1')->name('webhooks.saspay.ping');
 Route::post('/webhooks/saspay', function (Request $request, SasPay $saspay) {
     $corps = $request->getContent();
     if (! SasPay::signatureValide($corps, $request->header('X-Webhook-Signature'), $request->header('X-Webhook-Timestamp'))) {
-        return response()->json(['ok' => false], 401);
+        // Réponse 200 sans aucun traitement : SasPay teste l'adresse au moment de l'ajout, avant que le secret
+        // de signature soit connu du serveur ; un 401 lui faisait croire que l'adresse « ne répond pas correctement ».
+        // Rien n'est délivré sans signature valide (et, même signée, une livraison exige SUCCESS à la revérification).
+        $evenement = json_decode($corps, true)['event'] ?? '?';
+        \Illuminate\Support\Facades\Log::info('SasPay : notification non signée ou signature invalide, ignorée', [
+            'evenement' => $evenement, 'secret_configure' => filled(config('mondialito.saspay.secret_webhook')),
+        ]);
+
+        return response()->json(['ok' => true, 'traite' => false]);
     }
     // Réponse immédiate à SasPay, vérification juste après (traitement idempotent : un événement peut arriver plusieurs fois)
     $evenement = json_decode($corps, true) ?: [];

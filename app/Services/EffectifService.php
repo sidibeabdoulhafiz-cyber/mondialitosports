@@ -132,13 +132,28 @@ class EffectifService
         if (! imageistruecolor($im)) {
             imagepalettetotruecolor($im);
         }
-        $carre = imagecreatetruecolor(600, 600);
+        // Carré de 480 px en JPEG 82 % (≈ 30 à 60 Ko) : assez net pour la licence imprimée, léger pour le disque
+        // (la photo arrive déjà recadrée par le navigateur ; sinon, recadrage automatique un peu vers le haut).
+        $carre = imagecreatetruecolor(480, 480);
         imagefill($carre, 0, 0, imagecolorallocate($carre, 255, 255, 255));
-        \App\Support\Gd::couvrir($carre, $im, 0, 0, 600, 600, 0.3);   // un peu vers le haut : le visage
+        \App\Support\Gd::couvrir($carre, $im, 0, 0, 480, 480, 0.3);
         $chemin = 'joueurs/'.\Illuminate\Support\Str::random(24).'.jpg';
-        \Illuminate\Support\Facades\Storage::disk('public')->put($chemin, \App\Support\Gd::jpeg($carre, 85));
+        \Illuminate\Support\Facades\Storage::disk('public')->put($chemin, \App\Support\Gd::jpeg($carre, 82));
 
         return $chemin;
+    }
+
+    /** Supprime une ancienne photo de joueur si plus rien ne l'utilise (autre fiche, carrière, licence). */
+    public function supprimerPhotoOrpheline(?string $chemin): void
+    {
+        if (! $chemin || ! str_starts_with($chemin, 'joueurs/') || str_contains($chemin, '..')) {
+            return;
+        }
+        $utilisee = Joueur::where('photo', $chemin)->exists() || \App\Models\Sportif::where('photo', $chemin)->exists()
+            || \App\Models\Licence::where('photo', $chemin)->exists();
+        if (! $utilisee) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($chemin);
+        }
     }
 
     /** Même joueur deux fois dans l'équipe, ou numéro de maillot déjà porté : refusé. */

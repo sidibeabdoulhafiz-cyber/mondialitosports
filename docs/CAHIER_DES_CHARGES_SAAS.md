@@ -227,6 +227,14 @@ Vingt modules : les quinze premiers reprennent ce que fait déjà Mondialito Spo
 - API en lecture (scores en direct, classements) pour les médias partenaires ; widgets intégrables sur un autre site.
 - Webhooks sortants (match terminé, inscription payée).
 
+### 5.21 Fiche tournoi : importer une édition entière en un fichier (MS lot 81, étendu)
+
+- Format texte à sections (TOURNOI, ÉQUIPES, JOUEURS, MATCHS, À VÉRIFIER) : tournoi, poules, effectifs, matchs, scores, tirs au but, forfaits, buteurs (penalty, contre son camp), cartons. Lisible et corrigeable dans un Bloc-notes ; modèle commenté téléchargeable (MS).
+- Prompt fourni pour n'importe quelle IA grand public : à partir des affiches et des résultats, l'IA pose d'abord ses questions sur ce qui manque, puis écrit la fiche ; ce qui reste inconnu est listé dans « À VÉRIFIER ». Aucune clé ni abonnement IA côté plateforme (MS).
+- Import en deux temps : analyse sans rien enregistrer (aperçu, erreurs numérotées par ligne, doublon d'édition signalé), puis import en une transaction ; réimporter met à jour sans doublon ; export de la fiche d'une édition existante pour la compléter et la réimporter (MS).
+- Buteurs obligatoires : jamais plus de buteurs que de buts ; une édition passée n'est publiée que lorsque chaque but a son buteur (classement des buteurs et carrières justes) (MS).
+- **SaaS (nouveau)** : chaque **promoteur** importe lui-même ses éditions et ses nouveaux tournois dans son espace (droits limités à ses tournois, journal de l'import, limite de taille et de fréquence selon l'offre) ; même format pour tous les promoteurs, pour alimenter le registre commun des joueurs et les classements nationaux (5.12).
+
 ### 5.20 Back-office plateforme
 
 - Détaillé en section 7 : promoteurs, offres, facturation, support, modération, registre commun.
@@ -381,6 +389,7 @@ Quatorze décisions du porteur de projet conditionnent le lancement ; les six pr
 | Carrières | Reprise des anciens joueurs, entraîneur de l'équipe | 73 | Repris |
 | Carrières | Fusion et détachement par l'administration | 73 | Repris + arbitrage plateforme |
 | Palmarès | Historique des éditions, palmarès validé ligne par ligne | 67 | Repris |
+| Palmarès | Fiche tournoi : import d'une édition entière (texte + prompt IA), export, buteurs obligatoires | 81 | Étendu : import en libre-service par chaque promoteur |
 | Communication | E-mails à l'identité du site, journal des e-mails | 28, 64 | Repris par promoteur |
 | Communication | Alertes Web Push, suivi d'un tournoi, durée de garde | 15, 25, 73 | Repris |
 | Communication | Centre d'alertes, cloche, nouvelles alertes au retour du réseau | 73 | Repris |

@@ -174,3 +174,66 @@ export async function lireImage(fichier, progression = () => {}, modes = ['min']
     }
     return textes.join('\n');
 }
+
+// ── Documents : images et PDF, lus dans le navigateur, sans aucun service d'IA ──────────
+
+const estPdf = (f) => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''));
+
+/** Texte d'une page PDF, ligne par ligne (les morceaux de même hauteur forment une ligne). */
+async function textePage(page) {
+    const { items } = await page.getTextContent();
+    const lignes = [];
+    for (const it of items) {
+        if (!('str' in it)) continue;
+        const y = Math.round(it.transform[5]);
+        let l = lignes.find((x) => Math.abs(x.y - y) <= 3);
+        if (!l) lignes.push(l = { y, morceaux: [] });
+        l.morceaux.push({ x: it.transform[4], s: it.str });
+    }
+    return lignes.sort((a, b) => b.y - a.y)
+        .map((l) => l.morceaux.sort((a, b) => a.x - b.x).map((m) => m.s).join(' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean).join('\n');
+}
+
+/** Image d'une page PDF (pour un PDF scanné, sans texte), en PNG. */
+async function imagePage(page) {
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(3, 1600 / base.width) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+    return new Promise((ok) => canvas.toBlob(ok, 'image/png'));
+}
+
+/**
+ * Lit le texte d'un document choisi par l'utilisateur : image (OCR) ou PDF.
+ * PDF : le texte est extrait directement ; si une page n'en contient pas (PDF scanné), elle est lue par OCR.
+ * Tout se passe dans le navigateur : aucun fichier n'est envoyé à un service extérieur.
+ */
+export async function lireDocument(fichier, progression = () => {}, modes = ['min'], maxPages = 10) {
+    if (!estPdf(fichier)) return lireImage(fichier, progression, modes);
+
+    const pdfjs = await import('pdfjs-dist');
+    const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+    pdfjs.GlobalWorkerOptions.workerSrc = worker;
+    const pdf = await pdfjs.getDocument({ data: await fichier.arrayBuffer() }).promise;
+    const n = Math.min(pdf.numPages, maxPages);
+    const textes = [];
+    for (let i = 1; i <= n; i++) {
+        const page = await pdf.getPage(i);
+        let texte = await textePage(page);
+        if (texte.replace(/\s/g, '').length < 20) {
+            // Page scannée : on la lit comme une image
+            const image = await imagePage(page);
+            texte = await lireImage(image, (p) => progression(Math.round(((i - 1) * 100 + p) / n)), modes);
+        }
+        textes.push(texte);
+        progression(Math.round((i * 100) / n));
+    }
+    await pdf.destroy();
+    return textes.join('\n');
+}

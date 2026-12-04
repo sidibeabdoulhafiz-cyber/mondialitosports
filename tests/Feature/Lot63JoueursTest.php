@@ -27,7 +27,7 @@ test('le président ajoute un joueur avec photo, sans date de naissance ; la pho
     expect($j->date_naissance)->toBeNull()->and($j->photo)->toStartWith('joueurs/')->toEndWith('.jpg');
     Storage::disk('public')->assertExists($j->photo);
     [$l, $h] = getimagesizefromstring(Storage::disk('public')->get($j->photo));
-    expect([$l, $h])->toBe([600, 600]);
+    expect([$l, $h])->toBe([480, 480]);
 
     // Changer la photo efface l'ancienne ; « retirer » la supprime
     $ancienne = $j->photo;

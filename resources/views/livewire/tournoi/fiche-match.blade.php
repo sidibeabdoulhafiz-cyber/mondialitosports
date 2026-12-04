@@ -32,13 +32,13 @@
                         <p class="truncate text-sm font-bold">{{ $eq?->nom ?? 'À définir' }}</p>
                         <ul class="mt-2 space-y-1.5 text-sm">
                             @foreach (\App\Services\FeuilleMatchService::butsPour($m, $idEquipe) as $b)
-                                <li class="flex gap-2"><svg class="mt-0.5 size-4 shrink-0 text-ms-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="But"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z" fill="currentColor"/></svg><span>{{ $b->joueur ? $b->joueur->prenom.' '.$b->joueur->nom : 'Buteur' }}@if ($b->minute !== null) <span class="text-ms-gris">{{ $b->minute }}’</span>@endif @if (($b->type?->value ?? $b->type) === 'penalty')<span class="text-ms-gris">(pén.)</span>@elseif (($b->type?->value ?? $b->type) === 'csc')<span class="text-ms-gris">(c.s.c.)</span>@endif</span></li>
+                                <li class="flex gap-2"><svg class="mt-0.5 size-4 shrink-0 text-ms-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="But"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z" fill="currentColor"/></svg><span>{{ $b->joueur ? $b->joueur->nomPublic() : 'Buteur' }}@if ($b->minute !== null) <span class="text-ms-gris">{{ $b->minute }}’</span>@endif @if (($b->type?->value ?? $b->type) === 'penalty')<span class="text-ms-gris">(pén.)</span>@elseif (($b->type?->value ?? $b->type) === 'csc')<span class="text-ms-gris">(c.s.c.)</span>@endif</span></li>
                             @endforeach
                             @foreach ($m->cartons->where('equipe_id', $idEquipe) as $c)
                                 @php $t = $c->type?->value ?? $c->type; @endphp
                                 <li class="flex items-center gap-2">
                                     <span class="inline-block h-3.5 w-2.5 rounded-sm {{ $t === 'jaune' ? 'bg-yellow-400' : 'bg-red-600' }}" aria-label="Carton {{ $t === 'jaune' ? 'jaune' : 'rouge' }}"></span>
-                                    <span>{{ $c->joueur ? $c->joueur->prenom.' '.$c->joueur->nom : 'Joueur' }}@if ($c->minute !== null) <span class="text-ms-gris">{{ $c->minute }}’</span>@endif</span>
+                                    <span>{{ $c->joueur ? $c->joueur->nomPublic('Joueur inconnu') : 'Joueur' }}@if ($c->minute !== null) <span class="text-ms-gris">{{ $c->minute }}’</span>@endif</span>
                                 </li>
                             @endforeach
                             @if (\App\Services\FeuilleMatchService::butsPour($m, $idEquipe)->isEmpty() && $m->cartons->where('equipe_id', $idEquipe)->isEmpty())
