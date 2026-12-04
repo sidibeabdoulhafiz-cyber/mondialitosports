@@ -1003,3 +1003,19 @@ Architecture (extension de l'existant, pas de second système) :
   à droite, NOM + premier prénom.
 - Back-office (Feuille de match) et console du gestionnaire : boutons « Fiche à cocher », « Vérifier par photo », « Résumé (PDF) ».
 - Tests : Lot83FicheMatchTest.
+
+## Lot 84 — Icône dans les résultats Google
+- Google affichait l'icône Laravel : il n'accepte pas l'icône intégrée à la page (data URI) et retombait sur /favicon.ico.
+- Déclarée en premier : <link rel="icon" href="/favicon.ico" sizes="48x48"> (adresse explorable, multiple de 48 px), puis 192 px.
+- /favicon.ico servi par l'application (route « favicon », resources/icones/onglet.ico) ; public/.htaccess envoie /favicon.ico à
+  index.php même si une ancienne copie traîne dans le dossier web. Google met à jour l'icône à son rythme (quelques jours) :
+  Search Console > Inspection de l'URL > Demander une indexation pour accélérer.
+
+## Lot 85 — SasPay : la vraie raison d'un refus
+- « Le paiement en ligne ne répond pas pour le moment » cachait la cause : les erreurs de validation de SasPay (400/422, forme
+  {"error": {"champ": ["message"]}}) n'étaient pas lues. SasPay::raison() lit toutes les formes ; le client voit
+  « SasPay refuse ce paiement : … » ; 404, 5xx, réponse sans page, serveur qui n'arrive pas à joindre SasPay : messages distincts.
+- Journal : statut, raison, réponse complète (2 000 caractères), montant, adresse de l'API.
+- Téléphone du client envoyé au format +225… (ou pas du tout s'il est mal formé) pour ne pas bloquer la création de la page.
+- Diagnostic sur le serveur : php artisan saspay:test 50 (affiche la réponse exacte de SasPay).
+

@@ -23,6 +23,9 @@ DirectoryIndex index.php
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteRule ^ https://mondialitosports.com%{REQUEST_URI} [L,R=301]
 
+    # /favicon.ico est servi par l'application, même si une ancienne copie (icône Laravel) traîne dans le dossier web
+    RewriteRule ^favicon\.ico$ index.php [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

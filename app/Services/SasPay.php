@@ -43,6 +43,47 @@ class SasPay
             ->retry(2, 500, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false);
     }
 
+    /**
+     * Raison lisible d'un refus de SasPay, quelle que soit la forme de l'erreur :
+     * {"error": {"message": …}}, {"message": …}, ou erreurs de validation {"error": {"champ": ["message"]}}.
+     */
+    public static function raison(\Illuminate\Http\Client\Response $r): ?string
+    {
+        $j = $r->json();
+        if (! is_array($j)) {
+            return null;
+        }
+        $e = $j['error'] ?? $j['errors'] ?? $j;
+        if (is_string($e)) {
+            return Str::limit($e, 200);
+        }
+        foreach (['message', 'detail'] as $cle) {
+            if (is_array($e) && is_string($e[$cle] ?? null)) {
+                return Str::limit($e[$cle], 200);
+            }
+        }
+        if (is_array($e)) {
+            $champs = collect($e)->except(['code', 'success'])->map(fn ($v, $champ) => $champ.' : '.(is_array($v) ? implode(' ', array_filter($v, 'is_string')) : (is_string($v) ? $v : '')))
+                ->filter(fn ($t) => ! str_ends_with($t, ' : '))->take(2);
+
+            return $champs->isNotEmpty() ? Str::limit($champs->implode(' · '), 200) : null;
+        }
+
+        return null;
+    }
+
+    /** Numéro au format international (+225…) ou rien : un numéro mal formé ne doit pas bloquer le paiement. */
+    public static function telephone(?string $tel): ?string
+    {
+        $chiffres = preg_replace('/\D/', '', (string) $tel);
+
+        return match (true) {
+            strlen($chiffres) === 10 => '+225'.$chiffres,
+            strlen($chiffres) === 13 && str_starts_with($chiffres, '225') => '+'.$chiffres,
+            default => null,
+        };
+    }
+
     /** Données utiles d'une réponse SasPay (elles sont parfois dans « data »). */
     private function donnees(\Illuminate\Http\Client\Response $r): array
     {
@@ -73,24 +114,34 @@ class SasPay
             'description' => Str::limit($p->libelle().' · '.$p->reference, 120, ''),
             'customer_email' => $u?->email ?: config('mondialito.email'),
             'customer_name' => $u?->name ?: 'Client Mondialito',
-            'customer_phone' => $u?->telephone ?? null,
+            'customer_phone' => self::telephone($u?->telephone),
             'return_url' => route('paiements.retour', $p),
             'metadata' => ['reference' => $p->reference, 'paiement_id' => $p->id],
             'fee_charge_mode' => \App\Support\PrixPaiement::MODE_FRAIS,   // frais jamais ajoutés au client
         ], fn ($v) => $v !== null && $v !== '');
 
-        $r = $this->http()->post('/checkout-sessions/', $corps);
+        try {
+            $r = $this->http()->post('/checkout-sessions/', $corps);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            // Le serveur n'arrive pas à joindre SasPay (réseau, pare-feu de l'hébergeur, certificat…)
+            Log::critical('SasPay injoignable depuis le serveur', ['url' => self::urlApi(), 'erreur' => $e->getMessage()]);
+            throw new RuntimeException('Le serveur n’arrive pas à joindre SasPay pour le moment. Réessayez dans quelques minutes.');
+        }
         $d = $this->donnees($r);
         if (! $r->successful() || blank($d['checkout_url'] ?? null) || blank($d['id'] ?? null)) {
             $code = $r->status();
-            // 401 / 403 : clé invalide, compte suspendu… problème de réglage, pas du client : on prévient l'équipe dans le journal
+            $raison = self::raison($r);
+            // Tout est gardé dans le journal (réponse complète de SasPay) pour comprendre sans deviner
             Log::{in_array($code, [401, 403], true) ? 'critical' : 'warning'}('SasPay : création de la page de paiement impossible',
-                ['statut' => $code, 'code' => $r->json('error.code'), 'message' => $r->json('error.message')]);
+                ['statut' => $code, 'raison' => $raison, 'reponse' => Str::limit($r->body(), 2000), 'montant' => $corps['amount'], 'url' => self::urlApi()]);
             throw new RuntimeException(match (true) {
-                in_array($code, [401, 403], true) => 'Le paiement en ligne est momentanément indisponible. L’équipe Mondialito est prévenue.',
+                in_array($code, [401, 403], true) => 'Le paiement en ligne est momentanément indisponible (clé SasPay refusée). L’équipe Mondialito est prévenue.',
                 $code === 429 => 'Beaucoup de paiements en même temps : réessayez dans une minute.',
-                $code === 422 && is_string($r->json('error.message')) => $r->json('error.message'),
-                default => 'Le paiement en ligne ne répond pas pour le moment. Réessayez dans un instant.',
+                in_array($code, [400, 422], true) && $raison !== null => 'SasPay refuse ce paiement : '.$raison,
+                $code === 404 => 'Le service de paiement SasPay est introuvable (adresse de test ou de production). L’équipe Mondialito est prévenue.',
+                $code >= 500 => 'SasPay rencontre un problème de son côté (erreur '.$code.'). Réessayez dans quelques minutes.',
+                $r->successful() => 'SasPay a répondu sans page de paiement. L’équipe Mondialito est prévenue.',
+                default => 'Le paiement en ligne ne répond pas pour le moment (erreur '.$code.'). Réessayez dans un instant.',
             });
         }
         $p->forceFill([

@@ -170,6 +170,8 @@ Route::redirect('/tournoi/equipes', '/tournoi-actif/equipes');
 // ══════════════════════════════════════════════════════
 // SEO & PARTAGE
 // ══════════════════════════════════════════════════════
+// /favicon.ico : toujours l'icône Mondialito (Google la lit pour les résultats de recherche)
+Route::get('/favicon.ico', fn () => app(IconeController::class)('onglet.ico'))->name('favicon');
 Route::get('/icones/{fichier}', IconeController::class)->where('fichier', '[a-z0-9\-]+\.(png|ico)')->name('icones');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');

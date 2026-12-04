@@ -16,3 +16,12 @@ test('les icônes sont servies par l’application', function () {
     $this->get('/icones/inconnue.png')->assertNotFound();
     $this->get('/icones/..%2F.env')->assertNotFound();
 });
+
+test('Google : /favicon.ico (Mondialito) est déclaré en premier, adresse explorable de 48 px', function () {
+    $this->seed();
+    $html = $this->get('/')->assertOk()->getContent();
+    expect(strpos($html, '<link rel="icon" href="/favicon.ico" sizes="48x48">'))->toBeLessThan(strpos($html, 'data:image/png;base64'));
+    $r = $this->get('/favicon.ico')->assertOk()->assertHeader('Content-Type', 'image/x-icon');
+    expect(md5((string) file_get_contents($r->baseResponse->getFile()->getPathname())))->toBe(md5_file(resource_path('icones/onglet.ico')));
+    expect(file_get_contents(public_path('.htaccess')))->toContain('RewriteRule ^favicon\.ico$ index.php [L]');
+});

@@ -134,3 +134,17 @@ test('paiement échoué : la page est oubliée et le client peut réessayer ; cl
     Livewire::test(Suivi::class, ['paiement' => $this->p->fresh()])->call('payerEnLigne')
         ->assertHasErrors(['enligne'])->assertSee('momentanément indisponible');
 });
+
+test('refus de SasPay : la vraie raison est affichée et journalisée ; numéro mis au format international', function () {
+    Http::fake(['sandbox-api.saspay.me/api/v1/checkout-sessions/' => Http::response(['success' => false, 'code' => 400, 'error' => ['amount' => ['Le montant minimum est de 100 XOF.']]], 400)]);
+    $this->actingAs($this->client);
+    Livewire::test(Suivi::class, ['paiement' => $this->p])->call('payerEnLigne')
+        ->assertHasErrors('enligne')->assertSee('SasPay refuse ce paiement : amount : Le montant minimum est de 100 XOF.');
+
+    Http::fake(['sandbox-api.saspay.me/*' => fn () => throw new \Illuminate\Http\Client\ConnectionException('timeout')]);
+    Livewire::test(Suivi::class, ['paiement' => $this->p])->call('payerEnLigne')->assertSee('Le serveur n’arrive pas à joindre SasPay');
+
+    expect(\App\Services\SasPay::telephone('07 07 08 09 10'))->toBe('+2250707080910')
+        ->and(\App\Services\SasPay::telephone('+225 0707080910'))->toBe('+2250707080910')
+        ->and(\App\Services\SasPay::telephone('123'))->toBeNull();
+});
