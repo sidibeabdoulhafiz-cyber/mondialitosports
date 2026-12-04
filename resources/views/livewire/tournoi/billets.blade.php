@@ -4,7 +4,7 @@
             <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-ms-jaune text-ms-navy" aria-hidden="true"><x-ms.icone-billet class="size-8" /></span>
             <div>
                 <h1 class="ms-titre text-4xl">Billetterie</h1>
-                <p class="mt-1 max-w-2xl text-ms-gris">Réservez votre place, payez avec Wave et présentez votre billet à l’entrée.</p>
+                <p class="mt-1 max-w-2xl text-ms-gris">Réservez votre place, payez en ligne et présentez votre billet à l’entrée.</p>
             </div>
         </div>
         @auth

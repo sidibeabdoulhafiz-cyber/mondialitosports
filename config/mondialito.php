@@ -20,6 +20,8 @@ return [
         'cle' => env('SASPAY_SECRET_KEY', env('SASPAY_API_KEY')),
         'secret_webhook' => env('SASPAY_WEBHOOK_SECRET'),
         'pays' => env('SASPAY_PAYS', 'CI'),
+        // Plus petit montant accepté par SasPay pour un paiement en ligne (constaté : 200 F CFA)
+        'minimum' => (int) env('SASPAY_MINIMUM', 200),
         // Frais : toujours déduits de ce que reçoit Mondialito (App\Support\PrixPaiement::MODE_FRAIS = DEDUCTED).
         // Le prix affiché est le total payé par le client ; SASPAY_FRAIS n'est plus utilisé.
     ],

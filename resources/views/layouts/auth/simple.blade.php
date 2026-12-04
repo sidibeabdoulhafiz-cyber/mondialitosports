@@ -54,7 +54,7 @@
                 <div class="mt-6 max-w-md lg:mt-0">
                     <p class="ms-titre text-[clamp(1.7rem,5vw,3.25rem)] leading-[1.02]">Un compte pour tout Mondialito.</p>
                     <ul class="mt-6 hidden space-y-4 text-white/85 lg:block">
-                        <li class="flex gap-3"><span class="mt-1 size-2.5 shrink-0 rounded-full bg-ms-jaune"></span><span><strong class="text-white">Vos billets</strong> avec QR code, payés avec Wave.</span></li>
+                        <li class="flex gap-3"><span class="mt-1 size-2.5 shrink-0 rounded-full bg-ms-jaune"></span><span><strong class="text-white">Vos billets</strong> avec QR code, payés en ligne.</span></li>
                         <li class="flex gap-3"><span class="mt-1 size-2.5 shrink-0 rounded-full bg-ms-jaune"></span><span><strong class="text-white">Votre équipe</strong> : inscription, licences, paiements.</span></li>
                         <li class="flex gap-3"><span class="mt-1 size-2.5 shrink-0 rounded-full bg-ms-jaune"></span><span><strong class="text-white">Vos votes</strong> pour les meilleurs joueurs du tournoi.</span></li>
                     </ul>

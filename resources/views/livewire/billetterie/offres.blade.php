@@ -3,7 +3,7 @@
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
             <h1 class="ms-titre text-4xl sm:text-5xl">Billetterie</h1>
             <p class="mt-3 max-w-2xl text-white/80">
-                Réservez votre place, payez avec Wave et recevez un billet nominatif avec QR code, à présenter à l’entrée.
+                Réservez votre place, payez en ligne (Wave, Orange Money, MTN, Moov ou carte) et recevez un billet nominatif avec QR code, à présenter à l’entrée.
             </p>
         </div>
     </header>

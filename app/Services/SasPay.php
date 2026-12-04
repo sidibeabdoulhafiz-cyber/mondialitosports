@@ -106,6 +106,10 @@ class SasPay
                 return $p->checkout_url;
             }
         }
+        $min = \App\Support\PrixPaiement::minimum();
+        if ($min > 0 && (int) $p->montant_attendu < $min) {
+            throw new RuntimeException('Le paiement en ligne commence à '.number_format($min, 0, ',', ' ').' F CFA. Ajoutez un article ou contactez Mondialito Sports.');
+        }
         $u = $p->user;
         $corps = array_filter([
             'amount' => \App\Support\PrixPaiement::montantClient((int) $p->montant_attendu),   // = prix affiché

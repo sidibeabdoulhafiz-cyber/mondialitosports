@@ -7,7 +7,7 @@
     <h1 class="ms-titre text-4xl">Licences</h1>
     <p class="mt-2 max-w-2xl text-ms-gris">
         Chaque équipe reçoit {{ $t->licences_gratuites === null ? 'ses licences' : $t->licences_gratuites.' licence'.($t->licences_gratuites > 1 ? 's' : '') }} offerte{{ $t->licences_gratuites === 1 ? '' : 's' }}.
-        @if ($prix > 0) Au-delà, chaque licence coûte <strong class="text-ms-navy">{{ $prixTexte }}</strong>, payable avec Wave.
+        @if ($prix > 0) Au-delà, chaque licence coûte <strong class="text-ms-navy">{{ $prixTexte }}</strong>, payable en ligne.
             @if ($t->licences_supplementaires_max !== null) Chaque équipe peut acheter au plus <strong class="text-ms-navy">{{ $t->licences_supplementaires_max }}</strong> licence{{ $t->licences_supplementaires_max > 1 ? 's' : '' }} supplémentaire{{ $t->licences_supplementaires_max > 1 ? 's' : '' }}. @endif
         @endif
     </p>

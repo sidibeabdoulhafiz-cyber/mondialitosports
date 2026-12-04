@@ -15,7 +15,7 @@
                     Vote terminé{{ $vote->fin_at ? ' le '.$vote->fin_at->translatedFormat('j F Y') : '' }}.
                 @else
                     <span class="font-semibold text-ms-jaune">Vote ouvert</span>{{ $vote->fin_at ? ' jusqu’au '.$vote->fin_at->translatedFormat('l j F à H\hi') : '' }}.
-                    {{ $vote->estGratuit() ? 'Gratuit : une voix par compte.' : $vote->prixFormate().' la voix, payable avec Wave.' }}
+                    {{ $vote->estGratuit() ? 'Gratuit : une voix par compte.' : $vote->prixFormate().' la voix, payable en ligne.' }}
                 @endif
             </p>
             <div class="mt-6">
@@ -85,7 +85,7 @@
                             <div class="flex gap-2">
                                 <button type="button" wire:click="$set('choix', null)" class="ms-focus rounded-full px-4 py-2.5 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-white">Annuler</button>
                                 <button type="submit" wire:loading.attr="disabled" class="ms-focus flex-1 rounded-full bg-ms-bleu px-4 py-2.5 text-sm font-bold text-white hover:bg-ms-navy">
-                                    @auth {{ $vote->estGratuit() ? 'Confirmer mon vote' : 'Payer avec Wave' }} @else Se connecter pour voter @endauth
+                                    @auth {{ $vote->estGratuit() ? 'Confirmer mon vote' : 'Payer' }} @else Se connecter pour voter @endauth
                                 </button>
                             </div>
                         </form>

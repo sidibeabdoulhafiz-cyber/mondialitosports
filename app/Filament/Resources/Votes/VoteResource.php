@@ -66,7 +66,7 @@ class VoteResource extends Resource
                 ChampImage::paysage('image', 'votes')->hiddenLabel(),
             ]),
             Section::make('Règles')->columns(2)->schema([
-                TextInput::make('prix_voix')->label('Prix d’une voix')->numeric()->required()->default(0)->minValue(0)->maxValue(100000)->suffix('F CFA')->live(debounce: 500)
+                TextInput::make('prix_voix')->rule(fn () => \App\Support\PrixPaiement::regle())->label('Prix d’une voix')->numeric()->required()->default(0)->minValue(0)->maxValue(100000)->suffix('F CFA')->live(debounce: 500)
                     ->helperText('0 = gratuit, une voix par compte.')
                     ->disabled(fn (?Vote $record) => $record?->participations()->exists())
                     ->dehydrated(fn (?Vote $record) => ! $record?->participations()->exists()),

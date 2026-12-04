@@ -76,7 +76,7 @@ class OffreBilletResource extends Resource
                 ChampImage::paysage('image', 'billetterie')->hiddenLabel(),
             ]),
             Section::make('Prix et places')->columns(3)->schema([
-                TextInput::make('prix')->label('Prix')->numeric()->required()->minValue(0)->maxValue(1000000)->suffix('F CFA')->live(debounce: 500)
+                TextInput::make('prix')->rule(fn () => \App\Support\PrixPaiement::regle())->label('Prix')->numeric()->required()->minValue(0)->maxValue(1000000)->suffix('F CFA')->live(debounce: 500)
                     ->helperText('0 = entrée gratuite sur réservation.'),
                 TextInput::make('quota')->label('Places disponibles')->numeric()->minValue(1)->maxValue(100000)->placeholder('Illimité')
                     ->rule(fn (?OffreBillet $record) => function ($attr, $value, $fail) use ($record) {

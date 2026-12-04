@@ -307,12 +307,12 @@ class TournoiResource extends Resource
 
                 Section::make('Inscriptions')->schema([
                     Grid::make(2)->schema([
-                        TextInput::make('montant_inscription')->label('Frais d’inscription')->numeric()->minValue(0)->suffix('F CFA')->default(0)->live(debounce: 500)
+                        TextInput::make('montant_inscription')->rule(fn () => \App\Support\PrixPaiement::regle())->label('Frais d’inscription')->numeric()->minValue(0)->suffix('F CFA')->default(0)->live(debounce: 500)
                             ->helperText('Payés au moment de l’inscription en ligne. 0 = gratuit.'),
                         AideFrais::sous('montant_inscription'),
                         TextInput::make('licences_gratuites')->label('Licences offertes par équipe')->numeric()->minValue(0)->default(10)
                             ->helperText('Données gratuitement à chaque équipe inscrite.'),
-                        TextInput::make('prix_licence')->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)->live(debounce: 500)
+                        TextInput::make('prix_licence')->rule(fn () => \App\Support\PrixPaiement::regle())->label('Prix d’une licence supplémentaire')->numeric()->minValue(0)->maxValue(100000)->suffix('F CFA')->default(0)->live(debounce: 500)
                             ->helperText('Au-delà des licences offertes, le président paie depuis l’onglet Licences du tournoi. 0 = pas de vente.'),
                         AideFrais::sous('prix_licence'),
                         TextInput::make('licences_supplementaires_max')->label('Licences payantes au maximum par équipe')->numeric()->minValue(0)->maxValue(500)->nullable()

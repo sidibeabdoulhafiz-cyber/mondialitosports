@@ -103,7 +103,7 @@ test('admin : état de SasPay et paiement de test de 100 F', function () {
     $this->actingAs(User::where('role', 'admin')->firstOrFail());
     Livewire::test(\App\Filament\Pages\Parametres::class)->assertSee('mode')->assertSee('webhooks/saspay')
         ->callAction(\Filament\Actions\Testing\TestAction::make('testerSasPay')->schemaComponent('saspay_actions', schema: 'form'))->assertNotified('Connexion SasPay réussie');
-    Http::assertSent(fn ($r) => $r['amount'] === '100.00');
+    Http::assertSent(fn ($r) => $r['amount'] === '200.00');
 });
 
 test('transaction pas encore SUCCESS à la vérification finale : rien n’est délivré', function () {

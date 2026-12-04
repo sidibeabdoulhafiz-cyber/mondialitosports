@@ -25,7 +25,7 @@
             </p>
             @if ($ouvert)
                 <p class="mt-4 max-w-xl text-white/85">
-                    Inscrivez votre équipe et payez en ligne avec Wave.
+                    Inscrivez votre équipe et payez en ligne.
                     @if ($t->max_equipe) {{ $places }} place{{ $places > 1 ? 's' : '' }} restante{{ $places > 1 ? 's' : '' }} sur {{ $t->max_equipe }}.@endif
                     @if ((int) $t->montant_inscription > 0) Inscription : {{ number_format((int) $t->montant_inscription, 0, ',', ' ') }} F CFA.@endif
                 </p>

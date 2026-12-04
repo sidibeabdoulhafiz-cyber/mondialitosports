@@ -1019,3 +1019,13 @@ Architecture (extension de l'existant, pas de second système) :
 - Téléphone du client envoyé au format +225… (ou pas du tout s'il est mal formé) pour ne pas bloquer la création de la page.
 - Diagnostic sur le serveur : php artisan saspay:test 50 (affiche la réponse exacte de SasPay).
 
+## Lot 86 — Textes du paiement, plusieurs commandes de billets, minimum 200 F, audit de sécurité
+- Bouton « Réserver et payer » (plus « avec Wave ») ; textes « payez en ligne » (Wave, Orange Money, MTN, Moov, carte) sur la
+  billetterie, les votes (« Payer »), les licences, l'inscription, l'annulation d'achat, la page de connexion.
+- Billetterie : plusieurs commandes par personne et par offre (au plus 3 en attente de paiement à la fois).
+- Paiement en ligne : minimum 200 F CFA (SASPAY_MINIMUM) — refus clair avant l'appel à SasPay ; prix 1-199 F refusés dans
+  l'administration (billets, inscription, licence, voix) ; paiement de test de l'administration à 200 F.
+- Audit de sécurité : docs/AUDIT_SECURITE_2026-12-05.md — pdfjs-dist 6.5.438 (faille élevée corrigée, isEvalSupported: false),
+  web-token/jwt-library 4.3.1, limite des formulaires sensibles (LimiteFormulairesSensibles), pages légales nettoyées.
+- Tests : Lot86PaiementTextesTest.
+

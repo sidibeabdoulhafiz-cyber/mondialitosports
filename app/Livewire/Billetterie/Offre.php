@@ -78,7 +78,7 @@ class Offre extends Component
     {
         $o = $this->offre;
         $titre = $o->libelle.' | '.($o->tournoi?->nom ?? 'Mondialito Sports');
-        Seo::page('Billets « '.$o->libelle.' » ('.$o->prixFormate().') : réservez en ligne et payez avec Wave. Billet nominatif avec QR code.', $o->image);
+        Seo::page('Billets « '.$o->libelle.' » ('.$o->prixFormate().') : réservez et payez en ligne. Billet nominatif avec QR code.', $o->image);
 
         $debut = $o->fixture?->date_planifie ?? $o->tournoi?->date_debut;
         if ($debut) {

@@ -15,6 +15,9 @@ use Illuminate\Validation\ValidationException;
  */
 class BilletterieService
 {
+    /** Commandes en attente de paiement au plus, par personne et par offre. */
+    public const MAX_EN_ATTENTE = 3;
+
     public function __construct(private PaiementService $paiements) {}
 
     /** @param  string|array<int, string>  $titulaires  un nom par billet (ou un seul nom pour tous) */
@@ -42,9 +45,10 @@ class BilletterieService
             if ($restantes !== null && $quantite > $restantes) {
                 throw ValidationException::withMessages(['quantite' => $restantes === 0 ? 'Il ne reste plus de place.' : 'Il ne reste que '.$restantes.' place'.($restantes > 1 ? 's' : '').'.']);
             }
-            // Pas plus d'une commande en attente de paiement par offre : évite de bloquer des places pour rien.
-            if (CommandeBillet::where('offre_billet_id', $o->id)->where('user_id', $user->id)->where('statut', 'en_attente')->reservantes()->exists()) {
-                throw ValidationException::withMessages(['quantite' => 'Vous avez déjà une commande en attente de paiement pour ces billets. Retrouvez-la dans « Mon espace ».']);
+            // Plusieurs commandes possibles (d'autres places, pour d'autres personnes), mais au plus 3 en attente de paiement
+            // à la fois par offre : on ne bloque pas les places de tout un stade pour rien.
+            if (CommandeBillet::where('offre_billet_id', $o->id)->where('user_id', $user->id)->where('statut', 'en_attente')->reservantes()->count() >= self::MAX_EN_ATTENTE) {
+                throw ValidationException::withMessages(['quantite' => 'Vous avez déjà '.self::MAX_EN_ATTENTE.' commandes en attente de paiement pour ces billets : payez-en une (ou annulez-la) dans « Mon espace », puis recommencez.']);
             }
 
             $c = new CommandeBillet;

@@ -220,7 +220,8 @@ export async function lireDocument(fichier, progression = () => {}, modes = ['mi
     const pdfjs = await import('pdfjs-dist');
     const { default: worker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
     pdfjs.GlobalWorkerOptions.workerSrc = worker;
-    const pdf = await pdfjs.getDocument({ data: await fichier.arrayBuffer() }).promise;
+    const tache = pdfjs.getDocument({ data: await fichier.arrayBuffer(), isEvalSupported: false });
+    const pdf = await tache.promise;
     const n = Math.min(pdf.numPages, maxPages);
     const textes = [];
     for (let i = 1; i <= n; i++) {
@@ -234,6 +235,6 @@ export async function lireDocument(fichier, progression = () => {}, modes = ['mi
         textes.push(texte);
         progression(Math.round((i * 100) / n));
     }
-    await pdf.destroy();
+    try { await (tache.destroy?.() ?? pdf.destroy?.()); } catch (e) { /* libération facultative */ }
     return textes.join('\n');
 }

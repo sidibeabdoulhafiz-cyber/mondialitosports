@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         // Hébergement mutualisé (LWS) : faire confiance au proxy pour détecter le HTTPS.
         $middleware->trustProxies(at: '*');
-        $middleware->web(append: [\App\Http\Middleware\EnTetesSecurite::class]);
+        $middleware->web(append: [\App\Http\Middleware\EnTetesSecurite::class, \App\Http\Middleware\LimiteFormulairesSensibles::class]);
         // Renouvellement d'abonnement envoyé par le service worker (pas de jeton CSRF possible) :
         // il faut connaître l'ancienne adresse secrète de l'abonnement, sinon rien ne se passe.
         $middleware->validateCsrfTokens(except: ['notifications/renouveler', 'webhooks/saspay']);

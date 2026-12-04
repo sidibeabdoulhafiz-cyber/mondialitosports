@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
  */
 class TesterSasPay extends Command
 {
-    protected $signature = 'saspay:test {montant=100} {--session= : vérifier le statut d’une page de paiement déjà créée}';
+    protected $signature = 'saspay:test {montant=200} {--session= : vérifier le statut d’une page de paiement déjà créée}';
 
     protected $description = 'Teste la connexion à SasPay (création d’une page de paiement de test)';
 

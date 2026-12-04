@@ -41,8 +41,15 @@
             @endif
             <ol class="space-y-2 text-sm text-ms-gris">
                 <li><strong class="text-ms-navy">Réservez</strong> : vos places sont bloquées 24 heures.</li>
-                @if ($offre->prix > 0)<li><strong class="text-ms-navy">Payez avec Wave</strong> le montant exact, puis envoyez le reçu.</li>@endif
-                <li><strong class="text-ms-navy">Recevez vos billets</strong> à QR code dans « Mon espace »{{ $offre->prix > 0 ? ', dès que le paiement est vérifié' : '' }}.</li>
+                @if ($offre->prix > 0)
+                    @if (\App\Services\SasPay::estConfigure())
+                        <li><strong class="text-ms-navy">Payez en ligne</strong> : Wave, Orange Money, MTN MoMo, Moov Money ou carte bancaire, sur la page de paiement sécurisée.</li>
+                    @else
+                        <li><strong class="text-ms-navy">Payez avec Wave</strong> le montant exact, puis envoyez le reçu.</li>
+                    @endif
+                @endif
+                <li><strong class="text-ms-navy">Recevez vos billets</strong> à QR code dans « Mon espace »{{ $offre->prix > 0 ? (\App\Services\SasPay::estConfigure() ? ', dès le paiement confirmé' : ', dès que le paiement est vérifié') : '' }}.</li>
+                <li><strong class="text-ms-navy">Besoin d’autres places ?</strong> Vous pouvez passer une nouvelle commande à tout moment.</li>
             </ol>
         </section>
 
@@ -78,7 +85,7 @@
                         <span class="ms-score text-2xl">{{ $offre->prix === 0 ? 'Gratuit' : number_format($offre->prix * $quantite, 0, ',', ' ').' F CFA' }}</span>
                     </div>
                     <button type="submit" class="ms-focus w-full rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy disabled:opacity-60" wire:loading.attr="disabled">
-                        @auth {{ $offre->prix === 0 ? 'Obtenir mes billets' : 'Réserver et payer avec Wave' }} @else Se connecter pour réserver @endauth
+                        @auth {{ $offre->prix === 0 ? 'Obtenir mes billets' : 'Réserver et payer' }} @else Se connecter pour réserver @endauth
                     </button>
                 </form>
             @endif

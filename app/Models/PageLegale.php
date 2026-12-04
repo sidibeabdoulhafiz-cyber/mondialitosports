@@ -24,7 +24,18 @@ class PageLegale extends Model
     {
         $c = config('mondialito');
 
-        return strtr((string) $this->contenu, [
+        // Même saisi par l'administration, le contenu est nettoyé : balises de mise en forme seulement, liens http(s),
+        // aucun script ni attribut « on… » (protège même si un compte administrateur était compromis).
+        $propre = strip_tags((string) $this->contenu, '<p><br><strong><b><em><i><u><ul><ol><li><h2><h3><h4><blockquote><a><table><thead><tbody><tr><th><td>');
+        $propre = preg_replace_callback('/<(\w+)([^>]*)>/u', function ($m) {
+            if (strtolower($m[1]) === 'a' && preg_match('/href\s*=\s*["\']?((?:https?:\/\/|mailto:|\/|\{contact\})[^"\'\s>]*)/i', $m[2], $h)) {
+                return '<a href="'.e($h[1]).'" rel="noopener">';
+            }
+
+            return '<'.$m[1].'>';
+        }, $propre);
+
+        return strtr((string) $propre, [
             '{email}' => e($c['email'] ?? 'notre adresse e-mail'),
             '{ville}' => e($c['ville'] ?? 'Côte d’Ivoire'),
             '{contact}' => route('contact'),
