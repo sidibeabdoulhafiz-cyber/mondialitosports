@@ -152,7 +152,7 @@
         @endif
 
         {{-- Barre d'action flottante : la sélection, sinon l'achat --}}
-        <div class="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 lg:bottom-6 lg:pl-72">
+        <div class="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6 lg:pl-72">
             @if ($coches)
                 <div class="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-2xl bg-ms-navy p-2 pl-4 text-white shadow-2xl shadow-ms-navy/30 ring-1 ring-white/10" role="region" aria-label="Joueurs choisis">
                     <div class="min-w-0 flex-1 text-sm">

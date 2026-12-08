@@ -1,4 +1,4 @@
-<div class="pb-24">
+<div class="pb-6">
     <x-espace.equipe :equipe="$equipe" actif="joueurs" />
 
     @if (session('succes'))
@@ -176,6 +176,14 @@
     <section aria-labelledby="t-joueurs" class="mt-6" x-data="{ q: '' }">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 id="t-joueurs" class="ms-titre text-2xl">Joueurs</h2>
+            {{-- Dans la page (pas flottant) : jamais caché par la barre d'onglets du téléphone --}}
+            @if ($peutAjouter && ! $formulaire)
+                <button type="button" wire:click="nouveau" wire:loading.attr="disabled" wire:target="nouveau" data-test="ajouter-joueur"
+                    class="ms-focus inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ms-bleu px-5 font-bold text-white shadow-lg shadow-ms-bleu/25 hover:bg-ms-navy active:scale-95 disabled:opacity-60 sm:w-auto">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Ajouter un joueur
+                </button>
+            @endif
             @if ($joueurs->count() > 6)
                 <label class="relative w-full sm:w-64">
                     <span class="sr-only">Chercher un joueur</span>
@@ -241,17 +249,6 @@
         </div>
     </section>
 
-    {{-- Bouton flottant : l'action principale toujours à portée de pouce --}}
-    @if ($peutAjouter && ! $formulaire)
-        <div class="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex justify-end px-4 lg:bottom-6 lg:pl-72 lg:pr-10">
-            <button type="button" wire:click="nouveau"
-                class="ms-focus pointer-events-auto inline-flex min-h-14 items-center gap-2 rounded-full bg-ms-bleu px-5 font-bold text-white shadow-xl shadow-ms-bleu/30 transition hover:-translate-y-0.5 hover:bg-ms-navy active:scale-95">
-                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                Ajouter un joueur
-            </button>
-        </div>
-    @endif
-
     {{-- Joueurs des saisons précédentes : les reprendre garde leur carrière (buts, cartons, tournois) --}}
     @if ($modifiable && $anciens->isNotEmpty())
         <section aria-labelledby="t-anciens" class="mt-8">
@@ -269,16 +266,4 @@
         </section>
     @endif
 
-    {{-- Entraîneur --}}
-    <section aria-labelledby="t-coach" class="mt-8">
-        <h2 id="t-coach" class="ms-titre text-2xl">Entraîneur de l’équipe</h2>
-        <form wire:submit="enregistrerEntraineur" class="mt-3 flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 ring-1 ring-ms-ligne">
-            <label class="min-w-40 flex-1"><span class="text-sm font-semibold">Prénom</span>
-                <input type="text" wire:model="coachPrenom" maxlength="60" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-2.5"></label>
-            <label class="min-w-40 flex-1"><span class="text-sm font-semibold">Nom</span>
-                <input type="text" wire:model="coachNom" maxlength="60" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-2.5"></label>
-            <button type="submit" class="ms-focus min-h-11 rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">Enregistrer</button>
-            <p class="w-full text-xs text-ms-gris">Seul son nom est publié, avec le bilan des équipes qu’il a entraînées. Laissez le nom vide pour le retirer.</p>
-        </form>
-    </section>
 </div>

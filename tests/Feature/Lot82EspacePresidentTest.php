@@ -179,3 +179,16 @@ test('publication : l’administrateur choisit quoi faire des buts sans buteur',
     Livewire::test(TournoisPasses::class)->call('ouvrir', $t3->id)->callAction('publier', ['buteurs' => 'exiger'])->assertNotified('Publication impossible');
     expect($t3->fresh()->statut->value)->toBe('brouillon');
 });
+
+test('mobile : « Ajouter un joueur » est dans la page (jamais sous la barre d’onglets) et la fiche s’ouvre ; pas de bloc entraîneur', function () {
+    $this->actingAs($this->president)->get(route('compte.effectif', $this->equipe))->assertOk()
+        ->assertSee('data-test="ajouter-joueur"', false)
+        ->assertDontSee('Entraîneur de l’équipe')->assertDontSee('wire:model="coachPrenom"', false);
+
+    $avant = Joueur::where('equipe_id', $this->equipe->id)->count();
+    Livewire::actingAs($this->president)->test(Effectif::class, ['equipe' => $this->equipe])
+        ->call('nouveau')->assertSet('formulaire', true)->assertSee('Nouveau joueur')
+        ->set('prenom', 'Awa')->set('nom', 'Koné')->call('enregistrer')->assertHasNoErrors()
+        ->assertSet('formulaire', false);
+    expect(Joueur::where('equipe_id', $this->equipe->id)->count())->toBe($avant + 1);
+});
