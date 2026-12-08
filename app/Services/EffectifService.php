@@ -24,6 +24,24 @@ use Illuminate\Validation\ValidationException;
  */
 class EffectifService
 {
+    /** Âge minimum d'un joueur (date de naissance facultative, mais jamais invraisemblable). */
+    public const AGE_MINIMUM = 7;
+
+    /** Date de naissance renseignée : au moins AGE_MINIMUM ans et au plus 70 ans. */
+    public static function verifierAge(?string $date): void
+    {
+        if (blank($date)) {
+            return;
+        }
+        $d = \Illuminate\Support\Carbon::parse($date)->startOfDay();
+        if ($d->gt(now()->subYears(self::AGE_MINIMUM)->startOfDay())) {
+            throw ValidationException::withMessages(['date_naissance' => 'Un joueur doit avoir au moins '.self::AGE_MINIMUM.' ans : vérifiez la date de naissance.']);
+        }
+        if ($d->lt(now()->subYears(70))) {
+            throw ValidationException::withMessages(['date_naissance' => 'Date de naissance invraisemblable : vérifiez l’année.']);
+        }
+    }
+
     /** Règles affichées au président, en clair, sur la page de son effectif. */
     public static function regles(Equipe $equipe): array
     {
@@ -187,6 +205,7 @@ class EffectifService
     {
         $this->verifierAutorisation($par, $equipe);
         $d = $this->nettoyer($d);
+        self::verifierAge($d['date_naissance'] ?? null);
 
         $restantes = $this->placesRestantes($equipe);
         if ($restantes !== null && $restantes <= 0) {
@@ -203,6 +222,7 @@ class EffectifService
         $equipe = $joueur->equipe;
         $this->verifierAutorisation($par, $equipe);
         $d = $this->nettoyer($d);
+        self::verifierAge($d['date_naissance'] ?? null);
         $this->verifierMercenaire($equipe, $d, $joueur->id);
         $joueur->update($d);
 

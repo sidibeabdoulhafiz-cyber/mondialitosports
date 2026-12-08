@@ -66,59 +66,78 @@
                 </div>
                 @error('nom')<p role="alert" class="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ $message }}</p>@enderror
 
-                {{-- Photo : choisie, recadrée sur le visage dans le navigateur, puis envoyée en petit format --}}
-                {{-- Sans le script du site (navigateur ancien, fichier non chargé) : pas de recadrage, la photo part telle quelle et le serveur la recadre. --}}
-                <div x-data="window.recadreurPhoto ? recadreurPhoto() : { ouvert: false, envoi: false, erreur: '', src: null, cadre: 0, min: 1, zoom: 1, rotation: false, style() { return '' }, tourner() {}, choisir(e) { const f = e.target.files && e.target.files[0]; if (f) this.$wire.upload('photo', f) } }" class="mt-4">
-                    <div class="flex items-center gap-4">
-                        <div class="relative shrink-0">
-                            @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
-                                <img src="{{ $photo->temporaryUrl() }}" alt="Nouvelle photo" class="size-20 rounded-full object-cover ring-4 ring-ms-ciel">
-                            @elseif ($photoActuelle && ! $sansPhoto)
-                                <img src="{{ asset('storage/'.$photoActuelle) }}" alt="Photo actuelle" class="size-20 rounded-full object-cover ring-4 ring-ms-ciel">
+                {{-- Photo : touchez-la (crayon) pour la recadrer et la tourner ; « Changer la photo » pour en choisir une autre.
+                     Mise en page en style direct : elle ne dépend pas de la feuille de styles servie par le site. --}}
+                @php
+                    $urlPhoto = ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable()) ? $photo->temporaryUrl()
+                        : (($photoActuelle && ! $sansPhoto) ? asset('storage/'.$photoActuelle) : null);
+                @endphp
+                <div x-data="window.recadreurPhoto ? recadreurPhoto() : { ouvert: false, envoi: false, erreur: '', src: null, cadre: 0, min: 1, zoom: 1, rotation: false, style() { return {} }, tourner() {}, ouvrirDepuis() {}, choisir(e) { const f = e.target.files && e.target.files[0]; if (f) this.$wire.upload('photo', f) } }" class="mt-4">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <button type="button" class="ms-focus" style="position: relative; flex-shrink: 0; width: 88px; height: 88px; border-radius: 9999px; padding: 0; border: 0; background: transparent; cursor: pointer;"
+                            @if ($urlPhoto) x-on:click="ouvrirDepuis(@js($urlPhoto))" aria-label="Recadrer ou tourner la photo" title="Recadrer ou tourner la photo"
+                            @else x-on:click="$refs.fichier.click()" aria-label="Ajouter une photo" title="Ajouter une photo" @endif>
+                            @if ($urlPhoto)
+                                <img src="{{ $urlPhoto }}" alt="Photo du joueur" style="width: 88px; height: 88px; border-radius: 9999px; object-fit: cover; box-shadow: 0 0 0 4px #E8EEFF; display: block;">
                             @else
-                                <span class="grid size-20 place-items-center rounded-full bg-ms-fond text-ms-gris ring-4 ring-ms-ciel" aria-hidden="true">
-                                    <svg class="size-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                <span aria-hidden="true" style="display: grid; place-items: center; width: 88px; height: 88px; border-radius: 9999px; background: #F3F5FC; color: #6B7280; box-shadow: 0 0 0 4px #E8EEFF;">
+                                    <svg style="width: 40px; height: 40px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
                                 </span>
                             @endif
-                            <span wire:loading wire:target="photo" class="absolute inset-0 grid place-items-center rounded-full bg-white/70"><span class="size-6 animate-spin rounded-full border-2 border-ms-bleu border-t-transparent"></span></span>
-                        </div>
-                        <div class="min-w-0 flex-1 space-y-1.5">
-                            <label class="ms-focus inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-ms-navy px-4 text-sm font-bold text-white hover:bg-ms-bleu">
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
-                                {{ $photoActuelle || $photo ? 'Changer la photo' : 'Ajouter une photo' }}
-                                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" x-on:change="choisir($event)">
+                            {{-- Crayon : la photo se modifie en la touchant --}}
+                            <span aria-hidden="true" style="position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9999px; background: #0C00FF; color: #fff; box-shadow: 0 0 0 3px #fff;">
+                                @if ($urlPhoto)
+                                    <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>
+                                @else
+                                    <svg style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                @endif
+                            </span>
+                            <span wire:loading wire:target="photo" style="position: absolute; inset: 0; border-radius: 9999px; background: rgba(255,255,255,.7);"></span>
+                        </button>
+                        <div style="min-width: 0; flex: 1;">
+                            <label class="ms-focus" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 9999px; background: #000A67; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;">
+                                <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+                                {{ $urlPhoto ? 'Changer la photo' : 'Ajouter une photo' }}
+                                <input type="file" x-ref="fichier" accept="image/jpeg,image/png,image/webp" class="sr-only" x-on:change="choisir($event)">
                             </label>
+                            <p class="text-xs text-ms-gris" style="margin-top: 6px;">
+                                @if ($urlPhoto) Touchez la photo (crayon) pour la recadrer sur le visage ou la tourner.
+                                @else JPG, PNG ou WebP. Vous recadrez ensuite sur le visage. @endif
+                            </p>
                             @if ($photoActuelle && ! $photo)
-                                <label class="flex items-center gap-2 text-xs text-ms-gris"><input type="checkbox" wire:model.live="sansPhoto" class="rounded"> Retirer la photo actuelle</label>
+                                <label class="text-xs text-ms-gris" style="display: flex; align-items: center; gap: 8px; margin-top: 6px;"><input type="checkbox" wire:model.live="sansPhoto" class="rounded"> Retirer la photo actuelle</label>
                             @endif
-                            <p class="text-xs text-ms-gris">JPG, PNG ou WebP. Vous tournez la photo si besoin et placez le visage dans le cercle ; seule une petite image est enregistrée.</p>
-                            <p x-show="erreur" x-text="erreur" x-cloak style="display: none" class="text-sm font-semibold text-ms-direct"></p>
-                            @error('photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                            <p x-show="erreur" x-text="erreur" x-cloak style="display: none; margin-top: 6px;" class="text-sm font-semibold text-ms-direct"></p>
+                            @error('photo')<p class="text-sm text-red-600" style="margin-top: 6px;">{{ $message }}</p>@enderror
                         </div>
                     </div>
 
-                    {{-- Recadreur --}}
-                    <div x-show="ouvert" x-cloak style="display: none; z-index: 60" class="fixed inset-0 z-[60] flex items-center justify-center bg-ms-navy p-4" role="dialog" aria-modal="true" aria-label="Recadrer la photo">
-                        <div class="w-full max-w-sm text-center text-white">
-                            <p class="ms-titre text-2xl">Placez le visage dans le cercle</p>
-                            <p class="mt-1 text-sm text-white/70">Glissez pour déplacer · pincez ou utilisez le curseur pour zoomer · ↺ ↻ pour tourner</p>
-                            <div class="relative mx-auto mt-5 touch-none select-none overflow-hidden rounded-2xl bg-black" :style="`width:${cadre}px;height:${cadre}px`"
+                    {{-- Recadreur : plein écran, au-dessus de la fiche --}}
+                    <div x-show="ouvert" x-cloak role="dialog" aria-modal="true" aria-label="Recadrer la photo"
+                        style="display: none; position: fixed; inset: 0; z-index: 60; background: #000A67; padding: 16px; overflow-y: auto;">
+                        <div style="width: 100%; max-width: 384px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; justify-content: center; text-align: center; color: #fff;">
+                            <p class="ms-titre" style="font-size: 24px; line-height: 1.2;">Cadrez le visage</p>
+                            <p style="margin-top: 4px; font-size: 14px; color: rgba(255,255,255,.75);">Glissez pour déplacer · zoomez avec deux doigts ou le curseur · ↺ ↻ pour tourner</p>
+                            <div class="touch-none select-none" :style="{ width: cadre + 'px', height: cadre + 'px' }"
+                                style="position: relative; margin: 20px auto 0; overflow: hidden; border-radius: 16px; background: #000; touch-action: none;"
                                 x-on:pointerdown="bas($event)" x-on:pointermove="bouge($event)" x-on:pointerup="haut($event)" x-on:pointercancel="haut($event)" x-on:wheel.prevent="molette($event)">
-                                <img :src="src" alt="" draggable="false" class="pointer-events-none absolute left-0 top-0 max-w-none origin-top-left" :style="style()">
-                                <span class="pointer-events-none absolute inset-[10%] rounded-full shadow-[0_0_0_999px_rgba(0,10,103,.55)] ring-2 ring-white/90" aria-hidden="true"></span>
+                                <img :src="src" alt="" draggable="false" :style="style()" style="position: absolute; left: 0; top: 0; max-width: none; transform-origin: top left; pointer-events: none;">
+                                <span aria-hidden="true" style="position: absolute; inset: 10%; border-radius: 9999px; box-shadow: 0 0 0 999px rgba(0,10,103,.6); outline: 2px solid rgba(255,255,255,.9); pointer-events: none;"></span>
                             </div>
-                            <div class="mt-5 flex items-center gap-3">
-                                <button type="button" x-on:click="tourner(-1)" :disabled="rotation" class="ms-focus grid size-12 shrink-0 place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-50" aria-label="Tourner vers la gauche" title="Tourner vers la gauche">
-                                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L3 10"/></svg>
+                            <div style="margin-top: 20px; display: flex; align-items: center; gap: 12px;">
+                                <button type="button" x-on:click="tourner(-1)" :disabled="rotation" class="ms-focus" aria-label="Tourner vers la gauche" title="Tourner vers la gauche"
+                                    style="display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff;">
+                                    <svg style="width: 24px; height: 24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L3 10"/></svg>
                                 </button>
-                                <input type="range" :min="min" :max="min * 4" step="0.001" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" class="min-w-0 flex-1 accent-[#FEF503]" aria-label="Zoom">
-                                <button type="button" x-on:click="tourner(1)" :disabled="rotation" class="ms-focus grid size-12 shrink-0 place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-50" aria-label="Tourner vers la droite" title="Tourner vers la droite">
-                                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L21 10"/></svg>
+                                <input type="range" :min="min" :max="min * 8" step="0.001" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" aria-label="Zoom" style="min-width: 0; flex: 1; accent-color: #FEF503;">
+                                <button type="button" x-on:click="tourner(1)" :disabled="rotation" class="ms-focus" aria-label="Tourner vers la droite" title="Tourner vers la droite"
+                                    style="display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff;">
+                                    <svg style="width: 24px; height: 24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L21 10"/></svg>
                                 </button>
                             </div>
-                            <div class="mt-5 grid grid-cols-2 gap-3">
-                                <button type="button" x-on:click="ouvert = false" class="ms-focus min-h-12 rounded-full font-bold ring-1 ring-white/40 hover:bg-white/10">Annuler</button>
-                                <button type="button" x-on:click="valider()" :disabled="envoi" class="ms-focus min-h-12 rounded-full bg-ms-jaune font-bold text-ms-navy hover:brightness-95 disabled:opacity-60">
+                            <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <button type="button" x-on:click="ouvert = false" class="ms-focus" style="min-height: 48px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; font-weight: 700;">Annuler</button>
+                                <button type="button" x-on:click="valider()" :disabled="envoi" class="ms-focus" style="min-height: 48px; border-radius: 9999px; border: 0; background: #FEF503; color: #000A67; font-weight: 700;">
                                     <span x-show="!envoi">Valider</span><span x-show="envoi" x-cloak style="display: none">Envoi…</span>
                                 </button>
                             </div>
@@ -150,8 +169,8 @@
                     </label>
                     <label class="col-span-2 block">
                         <span class="text-sm font-semibold">Date de naissance <span class="font-normal text-ms-gris">(conseillée)</span></span>
-                        <input type="date" wire:model="date_naissance" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
-                        <span class="mt-1 block text-xs text-ms-gris">Elle évite de confondre deux joueurs qui portent le même nom.</span>
+                        <input type="date" wire:model="date_naissance" min="{{ now()->subYears(70)->toDateString() }}" max="{{ now()->subYears(\App\Services\EffectifService::AGE_MINIMUM)->toDateString() }}" class="ms-focus mt-1 w-full rounded-xl border border-ms-ligne px-4 py-3">
+                        <span class="mt-1 block text-xs text-ms-gris">Un joueur doit avoir au moins {{ \App\Services\EffectifService::AGE_MINIMUM }} ans. Elle évite aussi de confondre deux homonymes.</span>
                         @error('date_naissance')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                     </label>
                 </div>
@@ -200,7 +219,7 @@
                 <label class="relative w-full sm:w-64">
                     <span class="sr-only">Chercher un joueur</span>
                     <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ms-gris" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-                    <input type="search" x-model="q" placeholder="Chercher un joueur…" class="ms-focus min-h-11 w-full rounded-full border border-ms-ligne bg-white pl-9 pr-4 text-sm">
+                    <input type="search" x-model="q" placeholder="Chercher un joueur…" class="ms-focus min-h-11 w-full rounded-full border border-ms-ligne bg-white pl-9 pr-4 text-sm" style="padding-left: 38px;">
                 </label>
             @endif
         </div>
@@ -223,7 +242,7 @@
                         <x-espace.joueur-avatar :joueur="$j" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-bold">{{ trim($j->prenom.' '.$j->nom) }}</p>
-                            <p class="truncate text-xs text-ms-gris">@if ($j->dorsard !== null)<span class="font-bold text-ms-navy">n° {{ $j->dorsard }}</span> · @endif{{ $j->poste?->nom ?? 'Poste non précisé' }}@if ($l) · <span class="font-mono">{{ $l->numero_licence }}</span>@endif</p>
+                            <p class="truncate text-xs text-ms-gris">{{ $j->poste?->nom ?? 'Poste non précisé' }}@if ($l) · <span class="font-mono">{{ $l->numero_licence }}</span>@endif</p>
                         </div>
                         <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $classe }}">{{ $etat }}</span>
                     </div>
@@ -250,7 +269,11 @@
                                 </button>
                             @endif
                             @if ($modifiable && ! $j->retrait_demande_at)
-                                <button type="button" wire:click="demanderRetrait({{ $j->id }})" class="ms-focus ms-auto inline-flex min-h-10 items-center rounded-full px-3 text-xs font-semibold text-ms-gris hover:bg-red-50 hover:text-ms-direct">Retirer…</button>
+                                <button type="button" wire:click="demanderRetrait({{ $j->id }})" class="ms-focus inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
+                                    style="margin-left: auto; background: #FEF2F2; color: #B91C1C; box-shadow: inset 0 0 0 1px #FECACA;">
+                                    <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                                    Retirer
+                                </button>
                             @endif
                         </div>
                     @endif
@@ -278,4 +301,10 @@
         </section>
     @endif
 
+
+    @script
+    <script>
+        @include('livewire.compte.partials.recadreur-js')
+    </script>
+    @endscript
 </div>

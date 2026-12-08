@@ -97,7 +97,7 @@ test('effectif : licence d’un clic, photo recadrée enregistrée petite, ancie
     expect(Licence::where('joueur_id', $j->id)->where('est_gratuit', true)->exists())->toBeTrue();
 
     $page = Livewire::actingAs($this->president)->test(Effectif::class, ['equipe' => $this->equipe])
-        ->call('modifier', $j->id)->assertSee('Placez le visage dans le cercle')
+        ->call('modifier', $j->id)->assertSee('Cadrez le visage')
         ->set('photo', UploadedFile::fake()->image('visage.jpg', 1200, 900))->call('enregistrer')->assertHasNoErrors();
     $premiere = $j->fresh()->photo;
     [$l, $h] = getimagesizefromstring(Storage::disk('public')->get($premiere));
@@ -191,4 +191,20 @@ test('mobile : « Ajouter un joueur » est dans la page (jamais sous la barre d�
         ->set('prenom', 'Awa')->set('nom', 'Koné')->call('enregistrer')->assertHasNoErrors()
         ->assertSet('formulaire', false);
     expect(Joueur::where('equipe_id', $this->equipe->id)->count())->toBe($avant + 1);
+});
+
+test('fiche joueur : crayon pour recadrer la photo, bouton Retirer, 7 ans minimum', function () {
+    $j = $this->joueurs->first();
+    $j->forceFill(['photo' => 'joueurs/essai.jpg'])->saveQuietly();
+    $page = Livewire::actingAs($this->president)->test(Effectif::class, ['equipe' => $this->equipe])
+        ->assertSee('Retirer')
+        ->call('modifier', $j->id)->assertSee('Recadrer ou tourner la photo')->assertSee('Cadrez le visage');
+
+    $page->set('date_naissance', now()->subYears(3)->toDateString())->call('enregistrer')->assertHasErrors(['date_naissance']);
+    $page->set('date_naissance', now()->subYears(8)->toDateString())->call('enregistrer')->assertHasNoErrors();
+    expect($j->fresh()->date_naissance->toDateString())->toBe(now()->subYears(8)->toDateString());
+
+    // La règle vaut aussi hors de cette page (service)
+    expect(fn () => app(\App\Services\EffectifService::class)->ajouter($this->president, $this->equipe, ['prenom' => 'Bébé', 'nom' => 'Test', 'date_naissance' => now()->subYear()->toDateString()]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
 });

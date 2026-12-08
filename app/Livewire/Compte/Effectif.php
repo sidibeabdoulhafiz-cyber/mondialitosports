@@ -175,7 +175,7 @@ class Effectif extends Component
             'nom' => ['required', 'string', 'min:2', 'max:80'],
             'poste_id' => ['nullable', 'exists:postes,id'],
             'dorsard' => ['nullable', 'integer', 'min:0', 'max:99'],
-            'date_naissance' => ['nullable', 'date', 'before:today'],
+            'date_naissance' => ['nullable', 'date', 'before_or_equal:'.now()->subYears(EffectifService::AGE_MINIMUM)->toDateString(), 'after:'.now()->subYears(70)->toDateString()],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=120,min_height=120'],
         ], [
             'photo.image' => 'Choisissez une photo (JPG, PNG ou WebP).',
@@ -185,7 +185,8 @@ class Effectif extends Component
             'prenom.required' => 'Indiquez le prénom du joueur.',
             'nom.required' => 'Indiquez le nom du joueur.',
             'dorsard.max' => 'Numéro de maillot entre 0 et 99.',
-            'date_naissance.before' => 'La date de naissance doit être passée.',
+            'date_naissance.before_or_equal' => 'Un joueur doit avoir au moins '.EffectifService::AGE_MINIMUM.' ans : vérifiez la date de naissance.',
+            'date_naissance.after' => 'Date de naissance invraisemblable : vérifiez l’année.',
         ]);
 
         unset($d['photo']);
