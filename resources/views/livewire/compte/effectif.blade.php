@@ -67,7 +67,8 @@
                 @error('nom')<p role="alert" class="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ $message }}</p>@enderror
 
                 {{-- Photo : choisie, recadrée sur le visage dans le navigateur, puis envoyée en petit format --}}
-                <div x-data="recadreurPhoto()" class="mt-4">
+                {{-- Sans le script du site (navigateur ancien, fichier non chargé) : pas de recadrage, la photo part telle quelle et le serveur la recadre. --}}
+                <div x-data="window.recadreurPhoto ? recadreurPhoto() : { ouvert: false, envoi: false, erreur: '', src: null, cadre: 0, min: 1, zoom: 1, style() { return '' }, choisir(e) { const f = e.target.files && e.target.files[0]; if (f) this.$wire.upload('photo', f) } }" class="mt-4">
                     <div class="flex items-center gap-4">
                         <div class="relative shrink-0">
                             @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
@@ -91,13 +92,13 @@
                                 <label class="flex items-center gap-2 text-xs text-ms-gris"><input type="checkbox" wire:model.live="sansPhoto" class="rounded"> Retirer la photo actuelle</label>
                             @endif
                             <p class="text-xs text-ms-gris">JPG, PNG ou WebP. Vous placez le visage dans le cercle ; seule une petite image est enregistrée.</p>
-                            <p x-show="erreur" x-text="erreur" x-cloak class="text-sm font-semibold text-ms-direct"></p>
+                            <p x-show="erreur" x-text="erreur" x-cloak style="display: none" class="text-sm font-semibold text-ms-direct"></p>
                             @error('photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
                     </div>
 
                     {{-- Recadreur --}}
-                    <div x-show="ouvert" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-ms-navy p-4" role="dialog" aria-modal="true" aria-label="Recadrer la photo">
+                    <div x-show="ouvert" x-cloak style="display: none; z-index: 60" class="fixed inset-0 z-[60] flex items-center justify-center bg-ms-navy p-4" role="dialog" aria-modal="true" aria-label="Recadrer la photo">
                         <div class="w-full max-w-sm text-center text-white">
                             <p class="ms-titre text-2xl">Placez le visage dans le cercle</p>
                             <p class="mt-1 text-sm text-white/70">Glissez pour déplacer · pincez ou utilisez le curseur pour zoomer</p>
@@ -110,7 +111,7 @@
                             <div class="mt-5 grid grid-cols-2 gap-3">
                                 <button type="button" x-on:click="ouvert = false" class="ms-focus min-h-12 rounded-full font-bold ring-1 ring-white/40 hover:bg-white/10">Annuler</button>
                                 <button type="button" x-on:click="valider()" :disabled="envoi" class="ms-focus min-h-12 rounded-full bg-ms-jaune font-bold text-ms-navy hover:brightness-95 disabled:opacity-60">
-                                    <span x-show="!envoi">Valider</span><span x-show="envoi" x-cloak>Envoi…</span>
+                                    <span x-show="!envoi">Valider</span><span x-show="envoi" x-cloak style="display: none">Envoi…</span>
                                 </button>
                             </div>
                         </div>
@@ -146,11 +147,14 @@
                         @error('date_naissance')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
                     </label>
                 </div>
-                <div class="sticky bottom-0 -mx-5 mt-5 flex gap-2 border-t border-ms-ligne bg-white px-5 pt-4 sm:-mx-6 sm:px-6">
-                    <button type="button" wire:click="fermer" class="ms-focus min-h-12 flex-1 rounded-full text-sm font-semibold ring-1 ring-ms-ligne hover:bg-ms-fond">Annuler</button>
-                    <button type="submit" wire:loading.attr="disabled" wire:target="enregistrer,photo" class="ms-focus min-h-12 flex-[2] rounded-full bg-ms-bleu text-sm font-bold text-white hover:bg-ms-navy disabled:opacity-60">
+                {{-- Barre d'actions : Enregistrer en grand (2/3), Annuler discret (1/3) ; classes standard seulement --}}
+                <div class="sticky bottom-0 -mx-5 mt-5 grid grid-cols-3 gap-2 border-t border-ms-ligne bg-white px-5 pt-4 sm:-mx-6 sm:px-6">
+                    <button type="button" wire:click="fermer" class="ms-focus col-span-1 min-h-12 rounded-2xl bg-ms-fond px-3 text-sm font-semibold text-ms-gris hover:bg-ms-ciel hover:text-ms-navy">Annuler</button>
+                    <button type="submit" wire:loading.attr="disabled" wire:target="enregistrer,photo"
+                        class="ms-focus col-span-2 inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-ms-bleu px-4 text-base font-bold text-white shadow-lg shadow-ms-bleu/30 transition hover:bg-ms-navy active:scale-95 disabled:opacity-60">
+                        <svg wire:loading.remove wire:target="enregistrer" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
                         <span wire:loading.remove wire:target="enregistrer">{{ $edition ? 'Enregistrer' : 'Ajouter le joueur' }}</span>
-                        <span wire:loading wire:target="enregistrer">Enregistrement…</span>
+                        <span wire:loading wire:target="enregistrer" class="inline-flex items-center gap-2"><span class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>Enregistrement…</span>
                     </button>
                 </div>
             </form>
