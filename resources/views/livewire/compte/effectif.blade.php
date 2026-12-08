@@ -68,7 +68,7 @@
 
                 {{-- Photo : choisie, recadrée sur le visage dans le navigateur, puis envoyée en petit format --}}
                 {{-- Sans le script du site (navigateur ancien, fichier non chargé) : pas de recadrage, la photo part telle quelle et le serveur la recadre. --}}
-                <div x-data="window.recadreurPhoto ? recadreurPhoto() : { ouvert: false, envoi: false, erreur: '', src: null, cadre: 0, min: 1, zoom: 1, style() { return '' }, choisir(e) { const f = e.target.files && e.target.files[0]; if (f) this.$wire.upload('photo', f) } }" class="mt-4">
+                <div x-data="window.recadreurPhoto ? recadreurPhoto() : { ouvert: false, envoi: false, erreur: '', src: null, cadre: 0, min: 1, zoom: 1, rotation: false, style() { return '' }, tourner() {}, choisir(e) { const f = e.target.files && e.target.files[0]; if (f) this.$wire.upload('photo', f) } }" class="mt-4">
                     <div class="flex items-center gap-4">
                         <div class="relative shrink-0">
                             @if ($photo && method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
@@ -91,7 +91,7 @@
                             @if ($photoActuelle && ! $photo)
                                 <label class="flex items-center gap-2 text-xs text-ms-gris"><input type="checkbox" wire:model.live="sansPhoto" class="rounded"> Retirer la photo actuelle</label>
                             @endif
-                            <p class="text-xs text-ms-gris">JPG, PNG ou WebP. Vous placez le visage dans le cercle ; seule une petite image est enregistrée.</p>
+                            <p class="text-xs text-ms-gris">JPG, PNG ou WebP. Vous tournez la photo si besoin et placez le visage dans le cercle ; seule une petite image est enregistrée.</p>
                             <p x-show="erreur" x-text="erreur" x-cloak style="display: none" class="text-sm font-semibold text-ms-direct"></p>
                             @error('photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
@@ -101,13 +101,21 @@
                     <div x-show="ouvert" x-cloak style="display: none; z-index: 60" class="fixed inset-0 z-[60] flex items-center justify-center bg-ms-navy p-4" role="dialog" aria-modal="true" aria-label="Recadrer la photo">
                         <div class="w-full max-w-sm text-center text-white">
                             <p class="ms-titre text-2xl">Placez le visage dans le cercle</p>
-                            <p class="mt-1 text-sm text-white/70">Glissez pour déplacer · pincez ou utilisez le curseur pour zoomer</p>
+                            <p class="mt-1 text-sm text-white/70">Glissez pour déplacer · pincez ou utilisez le curseur pour zoomer · ↺ ↻ pour tourner</p>
                             <div class="relative mx-auto mt-5 touch-none select-none overflow-hidden rounded-2xl bg-black" :style="`width:${cadre}px;height:${cadre}px`"
                                 x-on:pointerdown="bas($event)" x-on:pointermove="bouge($event)" x-on:pointerup="haut($event)" x-on:pointercancel="haut($event)" x-on:wheel.prevent="molette($event)">
                                 <img :src="src" alt="" draggable="false" class="pointer-events-none absolute left-0 top-0 max-w-none origin-top-left" :style="style()">
                                 <span class="pointer-events-none absolute inset-[10%] rounded-full shadow-[0_0_0_999px_rgba(0,10,103,.55)] ring-2 ring-white/90" aria-hidden="true"></span>
                             </div>
-                            <input type="range" :min="min" :max="min * 4" step="0.001" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" class="mt-5 w-full accent-[#FEF503]" aria-label="Zoom">
+                            <div class="mt-5 flex items-center gap-3">
+                                <button type="button" x-on:click="tourner(-1)" :disabled="rotation" class="ms-focus grid size-12 shrink-0 place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-50" aria-label="Tourner vers la gauche" title="Tourner vers la gauche">
+                                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L3 10"/></svg>
+                                </button>
+                                <input type="range" :min="min" :max="min * 4" step="0.001" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" class="min-w-0 flex-1 accent-[#FEF503]" aria-label="Zoom">
+                                <button type="button" x-on:click="tourner(1)" :disabled="rotation" class="ms-focus grid size-12 shrink-0 place-items-center rounded-full ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-50" aria-label="Tourner vers la droite" title="Tourner vers la droite">
+                                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L21 10"/></svg>
+                                </button>
+                            </div>
                             <div class="mt-5 grid grid-cols-2 gap-3">
                                 <button type="button" x-on:click="ouvert = false" class="ms-focus min-h-12 rounded-full font-bold ring-1 ring-white/40 hover:bg-white/10">Annuler</button>
                                 <button type="button" x-on:click="valider()" :disabled="envoi" class="ms-focus min-h-12 rounded-full bg-ms-jaune font-bold text-ms-navy hover:brightness-95 disabled:opacity-60">
@@ -215,7 +223,7 @@
                         <x-espace.joueur-avatar :joueur="$j" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-bold">{{ trim($j->prenom.' '.$j->nom) }}</p>
-                            <p class="truncate text-xs text-ms-gris">{{ $j->poste?->nom ?? 'Poste non précisé' }}@if ($l) · <span class="font-mono">{{ $l->numero_licence }}</span>@endif</p>
+                            <p class="truncate text-xs text-ms-gris">@if ($j->dorsard !== null)<span class="font-bold text-ms-navy">n° {{ $j->dorsard }}</span> · @endif{{ $j->poste?->nom ?? 'Poste non précisé' }}@if ($l) · <span class="font-mono">{{ $l->numero_licence }}</span>@endif</p>
                         </div>
                         <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $classe }}">{{ $etat }}</span>
                     </div>

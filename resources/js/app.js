@@ -567,7 +567,7 @@ window.Alpine ? enregistrerOnglets() : document.addEventListener('alpine:init', 
  * la base et le disque ne gardent jamais la photo d'origine.
  */
 const recadreurPhoto = () => ({
-    ouvert: false, src: null, img: null, zoom: 1, min: 1, x: 0, y: 0, cadre: 288, pts: new Map(), envoi: false, erreur: '',
+    ouvert: false, src: null, img: null, zoom: 1, min: 1, x: 0, y: 0, cadre: 288, pts: new Map(), envoi: false, erreur: '', rotation: false,
     choisir(e) {
         const f = e.target.files?.[0];
         e.target.value = '';
@@ -578,17 +578,41 @@ const recadreurPhoto = () => ({
         const img = new Image();
         img.onload = () => {
             if (img.naturalWidth < 200 || img.naturalHeight < 200) { this.erreur = 'Photo trop petite : 200 × 200 pixels au minimum.'; URL.revokeObjectURL(url); return; }
-            if (this.src) URL.revokeObjectURL(this.src);
-            this.img = img; this.src = url; this.erreur = '';
-            this.min = Math.max(this.cadre / img.naturalWidth, this.cadre / img.naturalHeight);
-            this.zoom = this.min;
-            this.x = (this.cadre - img.naturalWidth * this.zoom) / 2;
-            this.y = (this.cadre - img.naturalHeight * this.zoom) * 0.3;   // un peu vers le haut : souvent le visage
-            this.borner();
+            this.charger(img, url);
             this.ouvert = true;
         };
         img.onerror = () => { this.erreur = 'Cette image est illisible. Essayez une autre photo.'; URL.revokeObjectURL(url); };
         img.src = url;
+    },
+    /** Nouvelle image dans le cadre : zoom minimal (le cercle est couvert), centrée un peu vers le haut (souvent le visage). */
+    charger(img, url) {
+        if (this.src && this.src !== url) URL.revokeObjectURL(this.src);
+        this.img = img; this.src = url; this.erreur = '';
+        this.min = Math.max(this.cadre / img.naturalWidth, this.cadre / img.naturalHeight);
+        this.zoom = this.min;
+        this.x = (this.cadre - img.naturalWidth * this.zoom) / 2;
+        this.y = (this.cadre - img.naturalHeight * this.zoom) * 0.3;
+        this.borner();
+    },
+    /** Quart de tour (sens = 1 : horaire, -1 : antihoraire) : l'image est redessinée tournée, puis recadrée. */
+    tourner(sens) {
+        if (!this.img || this.rotation) return;
+        this.rotation = true;
+        const w = this.img.naturalWidth, h = this.img.naturalHeight;
+        const c = document.createElement('canvas');
+        c.width = h; c.height = w;
+        const ctx = c.getContext('2d');
+        ctx.translate(h / 2, w / 2);
+        ctx.rotate(sens * Math.PI / 2);
+        ctx.drawImage(this.img, -w / 2, -h / 2);
+        c.toBlob((blob) => {
+            if (!blob) { this.rotation = false; this.erreur = 'Rotation impossible sur cet appareil.'; return; }
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => { this.charger(img, url); this.rotation = false; };
+            img.onerror = () => { this.rotation = false; URL.revokeObjectURL(url); };
+            img.src = url;
+        }, 'image/jpeg', 0.92);
     },
     style() {
         return this.img ? `width:${this.img.naturalWidth * this.zoom}px;height:${this.img.naturalHeight * this.zoom}px;transform:translate(${this.x}px,${this.y}px)` : '';

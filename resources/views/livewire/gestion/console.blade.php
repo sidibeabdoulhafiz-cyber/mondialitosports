@@ -178,7 +178,7 @@
                                 <option value="">Choisir…</option>
                                 @foreach ($cotes as $c)
                                     <optgroup label="{{ $c['equipe']->nom }}">
-                                        @foreach ($c['joueurs'] as $j)<option value="{{ $j->id }}">{{ $j->dorsard ? $j->dorsard.' · ' : '' }}{{ $j->prenom }} {{ $j->nom }}</option>@endforeach
+                                        @foreach ($c['joueurs'] as $j)<option value="{{ $j->id }}">{{ $j->dorsard !== null ? $j->dorsard.' · ' : '' }}{{ $j->prenom }} {{ $j->nom }}</option>@endforeach
                                     </optgroup>
                                 @endforeach
                             </select>

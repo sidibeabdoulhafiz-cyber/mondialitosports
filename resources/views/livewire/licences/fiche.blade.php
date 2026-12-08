@@ -18,7 +18,7 @@
                 <div class="min-w-0">
                     <p class="text-2xl font-bold leading-tight">{{ $j?->prenom }} {{ $j?->nom }}</p>
                     <p class="text-ms-gris">{{ $licence->equipe?->nom }}</p>
-                    @if ($j?->poste)<p class="text-sm text-ms-gris">{{ $j->poste->nom }}@if ($j->dorsard) · n° {{ $j->dorsard }}@endif</p>@endif
+                    @if ($j?->poste || $j?->dorsard !== null)<p class="text-sm text-ms-gris">{{ collect([$j->poste?->nom, $j->dorsard !== null ? 'n° '.$j->dorsard : null])->filter()->implode(' · ') }}</p>@endif
                 </div>
             </div>
 

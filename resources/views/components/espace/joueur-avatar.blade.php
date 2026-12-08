@@ -11,6 +11,6 @@
         <span class="{{ $dim }} ms-titre grid place-items-center rounded-full bg-ms-ciel text-ms-bleu ring-2 ring-white" aria-hidden="true">{{ $initiales ?: '?' }}</span>
     @endif
     @if ($joueur->dorsard !== null)
-        <span class="absolute -bottom-1 -right-1 grid min-w-5 place-items-center rounded-full bg-ms-navy px-1 text-[10px] font-bold leading-5 text-white ring-2 ring-white">{{ $joueur->dorsard }}</span>
+        <span class="absolute -bottom-1 -right-2 grid h-6 min-w-6 place-items-center rounded-full bg-ms-navy px-1.5 text-xs font-bold leading-none tabular-nums text-white ring-2 ring-white" style="min-width: 1.5rem; height: 1.5rem; font-size: .75rem" aria-label="Maillot n° {{ $joueur->dorsard }}">{{ $joueur->dorsard }}</span>
     @endif
 </span>

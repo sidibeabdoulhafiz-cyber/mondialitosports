@@ -30,7 +30,7 @@
                         <p class="mt-0.5 text-sm text-ms-gris">
                             @if ($l['tournoi']->date_debut){{ $l['tournoi']->date_debut->translatedFormat('F Y') }} · @endif
                             @if ($l['equipe']->club)<a href="{{ route('carrieres.club', $l['equipe']->club) }}" wire:navigate class="ms-lien">{{ $l['equipe']->nom }}</a>@else{{ $l['equipe']->nom }}@endif
-                            @if ($l['fiche']->dorsard) · n° {{ $l['fiche']->dorsard }}@endif
+                            @if ($l['fiche']->dorsard !== null) · n° {{ $l['fiche']->dorsard }}@endif
                         </p>
                         <dl class="mt-3 grid grid-cols-5 gap-1.5 text-center">
                             @foreach ([['Buts', $l['buts']], ['Csc', $l['csc']], ['Jaunes', $l['jaunes']], ['Rouges', $l['rouges']], ['Matchs', $l['matchs_equipe']]] as [$lib, $val])
@@ -62,7 +62,7 @@
                                 <td class="py-2.5 pr-3"><a href="{{ route('tournois.show', $l['tournoi']) }}" wire:navigate class="ms-lien font-semibold">{{ $l['tournoi']->nom }}</a>
                                     @if ($l['tournoi']->date_debut)<span class="block text-xs text-ms-gris">{{ $l['tournoi']->date_debut->translatedFormat('F Y') }}</span>@endif</td>
                                 <td class="pr-3">@if ($l['equipe']->club)<a href="{{ route('carrieres.club', $l['equipe']->club) }}" wire:navigate class="ms-lien">{{ $l['equipe']->nom }}</a>@else{{ $l['equipe']->nom }}@endif
-                                    @if ($l['fiche']->dorsard)<span class="text-xs text-ms-gris"> · n° {{ $l['fiche']->dorsard }}</span>@endif</td>
+                                    @if ($l['fiche']->dorsard !== null)<span class="text-xs text-ms-gris"> · n° {{ $l['fiche']->dorsard }}</span>@endif</td>
                                 <td class="pr-2 text-right font-bold tabular-nums">{{ $l['buts'] }}</td>
                                 <td class="pr-2 text-right tabular-nums">{{ $l['csc'] }}</td>
                                 <td class="pr-2 text-right tabular-nums">{{ $l['jaunes'] }}</td>
