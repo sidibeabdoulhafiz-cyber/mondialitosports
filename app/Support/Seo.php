@@ -15,7 +15,10 @@ class Seo
 {
     public const SITE = 'Mondialito Sports';
 
-    public const DESCRIPTION = 'Mondialito Sports, le média qui fait vivre le sport : actualité sportive en Côte d’Ivoire, en Afrique et dans le monde, couverture des compétitions, portraits et valorisation des sportifs.';
+    public const DESCRIPTION = 'Mondialito Sports, média ivoirien qui fait vivre le sport : actualités, résultats, portraits. Organisateur du Mondialito de Toumodi, tournoi phare du Bélier.';
+
+    /** Qui nous sommes, en une phrase (données structurées, page À propos). */
+    public const IDENTITE = 'Mondialito Sports est une structure ivoirienne qui fait la promotion du sport : média sportif (actualités, résultats, portraits), couverture des compétitions et organisation de tournois, dont le Mondialito de Toumodi, tournoi principal de la région du Bélier.';
 
     protected static ?string $description = null;
 
@@ -82,19 +85,81 @@ class Seo
     }
 
     /** @return array<int, array<string, mixed>> */
+    /**
+     * Qui est Mondialito Sports, dit aux moteurs de recherche et aux assistants (Google, Gemini…) : un média qui
+     * promeut le sport ivoirien, basé à Toumodi, organisateur du Mondialito de Toumodi, tournoi phare de la région.
+     * Les identifiants @id relient ces blocs entre eux et aux tournois (SeoTournoi).
+     */
     public static function blocsJsonLd(): array
     {
+        $racine = rtrim(url('/'), '/');
+
         return [[
             '@context' => 'https://schema.org',
-            '@type' => 'NewsMediaOrganization',
-            'name' => static::SITE,
-            'url' => url('/'),
-            'logo' => asset('images/logo-noir.png'),
-            'description' => 'Média sportif ivoirien omnisports : actualité, couverture des compétitions, valorisation des sportifs et organisation de compétitions (Mondialito, KO Mondialito, Veteran Ligue).',
-            'slogan' => 'Le média qui fait vivre le sport.',
-            'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressCountry' => 'CI'],
-            'sameAs' => array_values(array_filter(config('mondialito.reseaux', []))),
+            '@graph' => [
+                array_filter([
+                    '@type' => ['NewsMediaOrganization', 'SportsOrganization'],
+                    '@id' => $racine.'/#organisation',
+                    'name' => static::SITE,
+                    'alternateName' => ['Mondialito', 'Mondialito Sports Côte d’Ivoire'],
+                    'url' => $racine,
+                    'logo' => ['@type' => 'ImageObject', 'url' => asset('images/logo-noir.png')],
+                    'image' => asset('images/partage-defaut.jpg'),
+                    'description' => static::IDENTITE,
+                    'slogan' => 'Le média qui fait vivre le sport.',
+                    'sport' => ['Football', 'Maracana', 'Football petits poteaux'],
+                    'knowsAbout' => ['Sport en Côte d’Ivoire', 'Football amateur', 'Tournois de football', 'Maracana', 'Mondialito de Toumodi'],
+                    'foundingLocation' => ['@type' => 'Place', 'name' => 'Toumodi, Côte d’Ivoire'],
+                    'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressRegion' => 'Bélier', 'addressCountry' => 'CI'],
+                    'areaServed' => ['@type' => 'Country', 'name' => 'Côte d’Ivoire'],
+                    'email' => static::reglage('email'),
+                    'telephone' => static::reglage('telephone'),
+                    'event' => ['@id' => $racine.'/#mondialito-de-toumodi'],
+                    'sameAs' => static::reseaux(),
+                ], fn ($v) => $v !== null && $v !== []),
+                [
+                    '@type' => 'EventSeries',
+                    '@id' => $racine.'/#mondialito-de-toumodi',
+                    'name' => 'Mondialito de Toumodi',
+                    'alternateName' => ['Tournoi Mondialito', 'Mondialito'],
+                    'description' => 'Tournoi de football organisé chaque année par Mondialito Sports à Toumodi : le tournoi principal de la région du Bélier, en Côte d’Ivoire.',
+                    'sport' => 'Football',
+                    'location' => ['@type' => 'Place', 'name' => 'Toumodi', 'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressRegion' => 'Bélier', 'addressCountry' => 'CI']],
+                    'organizer' => ['@id' => $racine.'/#organisation'],
+                    'url' => $racine.'/tournois',
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => $racine.'/#site',
+                    'name' => static::SITE,
+                    'alternateName' => 'Mondialito',
+                    'url' => $racine,
+                    'inLanguage' => 'fr',
+                    'publisher' => ['@id' => $racine.'/#organisation'],
+                ],
+            ],
         ], ...static::$jsonLd];
+    }
+
+    /** Liens des réseaux sociaux réglés dans l'administration (sinon ceux de la configuration). */
+    public static function reseaux(): array
+    {
+        $liens = [];
+        foreach (['facebook', 'instagram', 'tiktok', 'youtube', 'x'] as $reseau) {
+            $liens[] = static::reglage('reseau_'.$reseau);
+        }
+        $liens = array_values(array_unique(array_filter($liens)));
+
+        return $liens ?: array_values(array_filter(config('mondialito.reseaux', [])));
+    }
+
+    private static function reglage(string $cle): ?string
+    {
+        try {
+            return Parametres::valeur($cle) ?: null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** Transforme un chemin du disque « public » (storage) ou une URL en URL absolue. */

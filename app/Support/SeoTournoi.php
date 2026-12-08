@@ -23,7 +23,9 @@ class SeoTournoi
             'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
             'location' => ['@type' => 'Place', 'name' => $lieu, 'address' => ['@type' => 'PostalAddress', 'addressLocality' => $lieu, 'addressCountry' => 'CI']],
             'image' => [Seo::url($tournoi->photo_couverture ?: $tournoi->logo) ?? asset('images/partage-defaut.jpg')],
-            'organizer' => ['@type' => 'SportsOrganization', 'name' => 'Mondialito Sports', 'url' => url('/')],
+            'organizer' => ['@type' => 'SportsOrganization', '@id' => rtrim(url('/'), '/').'/#organisation', 'name' => 'Mondialito Sports', 'url' => url('/')],
+            // Une édition du Mondialito se rattache à la série « Mondialito de Toumodi » (Seo::blocsJsonLd)
+            'superEvent' => str_contains(mb_strtolower((string) $tournoi->nom), 'mondialito') ? ['@id' => rtrim(url('/'), '/').'/#mondialito-de-toumodi'] : null,
             'url' => route('tournois.show', $tournoi),
             'isAccessibleForFree' => true,
         ], fn ($v) => $v !== null && $v !== '');

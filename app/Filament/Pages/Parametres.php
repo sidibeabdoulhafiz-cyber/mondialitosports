@@ -2,20 +2,28 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\SasPay;
+use App\Support\IconeSite;
 use App\Support\Parametres as Reglages;
 use App\Support\Wave;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
@@ -55,23 +63,44 @@ class Parametres extends Page
         $url = fn (string $cle, string $label, string $exemple) => TextInput::make($cle)->label($label)->url()->maxLength(255)->placeholder($exemple);
 
         return $schema->statePath('data')->components([
+            Section::make('Icône du site')->icon(Heroicon::OutlinedPhoto)
+                ->description('L’icône de l’onglet du navigateur, des résultats Google et de l’écran d’accueil du téléphone. Image carrée conseillée, 512 × 512 pixels au moins ; une image rectangulaire est recadrée au centre.')
+                ->schema([
+                    Text::make(fn () => new HtmlString('<span style="display:flex;align-items:center;gap:14px;">'
+                        .'<img src="'.e(IconeSite::url('application-192.png')).'" alt="Icône actuelle" width="56" height="56" style="width:56px;height:56px;border-radius:12px;border:1px solid #DDE2F3;">'
+                        .'<img src="'.e(IconeSite::url('onglet-32.png')).'" alt="" width="16" height="16" style="width:16px;height:16px;">'
+                        .'<span>'.(IconeSite::personnalisee() ? 'Icône envoyée depuis l’administration.' : 'Icône Mondialito d’origine.').'</span></span>')),
+                    FileUpload::make('icone_source')->label('Nouvelle icône')
+                        ->disk('local')->directory('icones-envoyees')->visibility('private')
+                        ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(4096)
+                        ->helperText('PNG, JPEG ou WebP, 4 Mo au plus. Elle remplace l’icône partout après « Enregistrer ». Google met quelques jours à afficher la nouvelle.'),
+                    Actions::make([
+                        Action::make('iconeOrigine')->label('Remettre l’icône Mondialito d’origine')->icon(Heroicon::OutlinedArrowUturnLeft)->color('gray')
+                            ->visible(fn () => IconeSite::personnalisee())
+                            ->requiresConfirmation()->modalHeading('Remettre l’icône d’origine ?')
+                            ->action(function () {
+                                IconeSite::reinitialiser();
+                                Notification::make()->success()->title('Icône d’origine remise.')->send();
+                            }),
+                    ])->key('icone_actions'),
+                ]),
             Section::make('Paiement en ligne SasPay')->icon(Heroicon::OutlinedCreditCard)
                 ->description('Wave, Orange Money, MTN, Moov et carte bancaire sur la page de paiement SasPay. Les achats sont confirmés automatiquement, sans reçu à vérifier.')
                 ->schema([
-                    Text::make(fn () => new HtmlString(\App\Services\SasPay::estConfigure()
-                        ? '<strong>Activé</strong> · mode '.(\App\Services\SasPay::estTest() ? '<strong>test</strong> (aucun argent réel)' : '<strong>production</strong> (argent réel)')
+                    Text::make(fn () => new HtmlString(SasPay::estConfigure()
+                        ? '<strong>Activé</strong> · mode '.(SasPay::estTest() ? '<strong>test</strong> (aucun argent réel)' : '<strong>production</strong> (argent réel)')
                             .(filled(config('mondialito.saspay.secret_webhook')) ? ' · notifications signées activées' : ' · <span class="text-warning-600">secret des notifications manquant (SASPAY_WEBHOOK_SECRET)</span>')
                             .'<br>Adresse des notifications à déclarer dans SasPay : <code>'.e(route('webhooks.saspay')).'</code>'
                         : 'Pas encore activé : ajoutez <code>SASPAY_SECRET_KEY=sk_test_…</code> (test) ou <code>sk_live_…</code> (production) dans le fichier .env du serveur. En attendant, le paiement Wave avec justificatif ci-dessous reste utilisé.')),
-                    \Filament\Schemas\Components\Actions::make([
+                    Actions::make([
                         Action::make('testerSasPay')->label('Faire un paiement de test (200 F)')->icon(Heroicon::OutlinedPlay)->color('gray')
-                            ->visible(fn () => \App\Services\SasPay::estConfigure())
+                            ->visible(fn () => SasPay::estConfigure())
                             ->requiresConfirmation()->modalHeading('Paiement de test SasPay')
-                            ->modalDescription(fn () => \App\Services\SasPay::estTest()
+                            ->modalDescription(fn () => SasPay::estTest()
                                 ? 'Une page de paiement de 200 F s’ouvre en mode test : aucun argent réel n’est débité.'
                                 : 'Attention : mode production, ce paiement de 200 F sera réel.')
                             ->action(function () {
-                                $r = \Illuminate\Support\Facades\Http::baseUrl(\App\Services\SasPay::urlApi())->withToken((string) config('mondialito.saspay.cle'))->acceptJson()->asJson()->timeout(30)
+                                $r = Http::baseUrl(SasPay::urlApi())->withToken((string) config('mondialito.saspay.cle'))->acceptJson()->asJson()->timeout(30)
                                     ->post('/checkout-sessions/', ['amount' => '200.00', 'currency' => 'XOF', 'country' => config('mondialito.saspay.pays'), 'description' => 'Test Mondialito Sports',
                                         'customer_email' => auth()->user()->email, 'customer_name' => auth()->user()->name, 'return_url' => url('/admin'), 'metadata' => ['test' => true]]);
                                 $url = $r->json('data.checkout_url') ?? $r->json('checkout_url');
@@ -139,7 +168,28 @@ class Parametres extends Page
 
     public function enregistrer(): void
     {
-        Reglages::enregistrer($this->form->getState());
+        $etat = $this->form->getState();
+        $icone = $etat['icone_source'] ?? null;
+        unset($etat['icone_source']);
+        Reglages::enregistrer($etat);
+
+        if (filled($icone)) {
+            $disque = Storage::disk('local');
+            try {
+                IconeSite::enregistrer($disque->path(is_array($icone) ? (string) reset($icone) : (string) $icone));
+            } catch (\RuntimeException $e) {
+                Notification::make()->danger()->title('Icône refusée')->body($e->getMessage())->persistent()->send();
+
+                return;
+            } finally {
+                $disque->delete(is_array($icone) ? array_values($icone) : [$icone]);
+            }
+            $this->mount();
+            Notification::make()->success()->title('Paramètres et nouvelle icône enregistrés.')->send();
+
+            return;
+        }
+
         Notification::make()->success()->title('Paramètres enregistrés.')->send();
     }
 
@@ -162,7 +212,7 @@ class Parametres extends Page
                 ->modalSubmitActionLabel('Envoyer')
                 ->action(function () {
                     try {
-                        \Illuminate\Support\Facades\Mail::raw(
+                        Mail::raw(
                             "Bonjour,\n\nCet e-mail d’essai confirme que Mondialito Sports peut envoyer des messages (".static::modeEmails().").\n\nL’équipe Mondialito Sports",
                             fn ($m) => $m->to(auth()->user()->email)->subject('E-mail d’essai | Mondialito Sports'),
                         );
@@ -170,7 +220,7 @@ class Parametres extends Page
                             ->body('Vérifiez aussi le dossier « Indésirables ».')->send();
                     } catch (\Throwable $e) {
                         report($e);
-                        Notification::make()->danger()->title('L’envoi a échoué.')->body(\Illuminate\Support\Str::limit($e->getMessage(), 200))->persistent()->send();
+                        Notification::make()->danger()->title('L’envoi a échoué.')->body(Str::limit($e->getMessage(), 200))->persistent()->send();
                     }
                 }),
         ];

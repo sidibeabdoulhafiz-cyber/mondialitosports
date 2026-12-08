@@ -1038,3 +1038,17 @@ Architecture (extension de l'existant, pas de second système) :
 - CSP appliquée (object-src, base-uri, frame-ancestors) + politique complète en observation.
 - `.htaccess` : fichiers cachés et `.env/.sql/.log/.bak/.sh/.ini/.lock` → 404.
 - Test anti « code dans le texte » : aucune directive Blade collée à un mot (ex. « Wave@if »).
+
+## Lot 88 — Icône du site réglable dans l'administration, identité pour Google et Gemini
+- Google montrait encore l'icône Laravel : le dossier web de LWS (htdocs, copie de public/) servait un vieux favicon.ico
+  sans passer par l'application, et sa vieille .htaccess ne le renvoyait pas à index.php.
+- Administration > Paramètres > « Icône du site » : envoi d'une image (PNG, JPEG, WebP), recadrée au centre et déclinée en
+  16/32/48 (.ico), 32, 48, 180, 192, 512 px dans storage/app/icones (App\Support\IconeSite). Bouton « Remettre l'icône
+  Mondialito d'origine ». Le favicon.ico du dossier web en mode copie est remplacé au passage (le dépôt git n'est jamais touché).
+- Les pages déclarent /icones/onglet-48.png?v=… en premier (adresse servie par l'application, versionnée à chaque changement) ;
+  /favicon.ico et le manifeste suivent l'icône envoyée.
+- Données structurées en @graph : Mondialito Sports (NewsMediaOrganization + SportsOrganization, Toumodi, région du Bélier,
+  réseaux réglés dans l'administration), série « Mondialito de Toumodi » (EventSeries) reliée à l'organisation, WebSite.
+  Les tournois dont le nom contient « Mondialito » s'y rattachent (superEvent). Page À propos et description d'accueil
+  disent clairement : structure qui promeut le sport, organisatrice du Mondialito de Toumodi, tournoi principal du Bélier.
+- Tests : Lot88IconeReferencementTest, Lot59FaviconTest mis à jour.

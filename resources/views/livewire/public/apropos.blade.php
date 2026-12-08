@@ -5,8 +5,8 @@
         <header>
             <h1 class="ms-titre text-4xl sm:text-5xl">À propos de Mondialito Sports</h1>
             <p class="mt-5 text-xl leading-relaxed text-ms-navy/80">
-                Mondialito Sports est un média sportif ivoirien. Nous informons, couvrons les compétitions
-                et mettons en valeur celles et ceux qui font vivre le sport, en Côte d’Ivoire, en Afrique et ailleurs.
+                Mondialito Sports est une structure ivoirienne qui fait la promotion du sport. Nous informons, couvrons les compétitions,
+                facilitons la pratique et mettons en valeur celles et ceux qui font vivre le sport, en Côte d’Ivoire, en Afrique et ailleurs.
             </p>
         </header>
 
@@ -57,6 +57,11 @@
             <h2 id="t-competitions" class="ms-titre text-2xl">Nos compétitions</h2>
             <p class="mt-4 text-lg leading-relaxed text-ms-navy/85">
                 Nous organisons aussi nos propres tournois : Mondialito, KO Mondialito et Veteran Ligue Mondialito.
+            </p>
+            <p class="mt-4 text-lg leading-relaxed text-ms-navy/85">
+                Le plus connu est le <strong>Mondialito de Toumodi</strong> : organisé chaque année par Mondialito Sports à Toumodi,
+                c’est le tournoi principal de la région du Bélier. Calendrier, résultats, classements, joueurs et palmarès de toutes les
+                éditions sont sur ce site.
             </p>
             <a href="{{ route('tournois') }}" wire:navigate class="ms-focus mt-3 inline-block font-semibold text-ms-bleu underline-offset-4 hover:underline">Voir les tournois</a>
         </section>
