@@ -40,3 +40,9 @@ test('Google et Gemini : Mondialito Sports et le Mondialito de Toumodi sont déc
         ->toContain('"organizer":{"@id"');
     $this->get('/a-propos')->assertOk()->assertSee('Mondialito de Toumodi')->assertSee('fait la promotion du sport');
 });
+
+test('Google Search Console : le fichier de validation est servi tel que Google l’attend', function () {
+    $this->get('/googlec457b45e8d52bae7.html')->assertOk()
+        ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+        ->assertContent('google-site-verification: googlec457b45e8d52bae7.html');
+});

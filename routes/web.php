@@ -172,6 +172,8 @@ Route::redirect('/tournoi/equipes', '/tournoi-actif/equipes');
 // ══════════════════════════════════════════════════════
 // /favicon.ico : toujours l'icône Mondialito (Google la lit pour les résultats de recherche)
 Route::get('/favicon.ico', fn () => app(IconeController::class)('onglet.ico'))->name('favicon');
+// Google Search Console : fichier de validation de la propriété (servi par l'application, même avec une vieille copie du dossier web)
+Route::get('/googlec457b45e8d52bae7.html', fn () => response('google-site-verification: googlec457b45e8d52bae7.html', 200, ['Content-Type' => 'text/html; charset=UTF-8']))->name('google.validation');
 Route::get('/icones/{fichier}', IconeController::class)->where('fichier', '[a-z0-9\-]+\.(png|ico)')->name('icones');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
