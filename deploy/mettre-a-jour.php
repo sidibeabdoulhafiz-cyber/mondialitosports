@@ -72,7 +72,8 @@ $mode = is_file(fichier_mode()) ? trim(file_get_contents(fichier_mode())) : '';
 // Copie faite autrefois sans que le mode soit noté : le dossier web est un vrai dossier qui affiche le site
 // (son index.php charge le projet). Sans recopie, il garderait d'anciens styles et scripts (build/).
 if ($mode === '' && $web && ! is_link($web) && realpath($web) !== realpath(racine().'/public')
-    && is_file($web.'/index.php') && strpos((string) file_get_contents($web.'/index.php'), 'usePublicPath') !== false) {
+    && (is_file($web.'/build/manifest.json')
+        || (is_file($web.'/index.php') && strpos((string) file_get_contents($web.'/index.php'), 'usePublicPath') !== false))) {
     $mode = 'copie:'.$web;
     file_put_contents(fichier_mode(), $mode);
     ok("$web est une copie du dossier public : elle sera désormais tenue à jour.");
