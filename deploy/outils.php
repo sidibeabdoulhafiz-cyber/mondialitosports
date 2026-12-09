@@ -154,16 +154,41 @@ function droits() {
     }
 }
 
-/** Dossier web du domaine (htdocs chez LWS, public_html chez cPanel). */
+/**
+ * Dossiers web possibles du domaine (htdocs chez LWS, public_html chez cPanel), dans le dossier personnel, au-dessus,
+ * ou à la racine. Chez LWS, le dossier personnel est /home et le site est servi depuis /htdocs : /home/htdocs n'y est
+ * qu'un lien vers lui-même (vu au diagnostic du 09/12/2026).
+ */
+function dossiers_web_possibles() {
+    $bases = array_unique(array(maison(), dirname(maison()), dirname(racine()), ''));
+    $liste = array();
+    foreach ($bases as $base) {
+        foreach (array('htdocs', 'public_html', 'www') as $nom) {
+            $d = rtrim($base, '/').'/'.$nom;
+            if ((is_dir($d) || is_link($d)) && ! in_array($d, $liste, true)) {
+                $liste[] = $d;
+            }
+        }
+    }
+
+    return $liste;
+}
+
+/** Le dossier contient-il un site (le nôtre ou une copie) ? */
+function affiche_un_site($d) {
+    return is_file($d.'/index.php') || is_file($d.'/build/manifest.json') || is_file($d.'/favicon.ico');
+}
+
+/** Dossier web du domaine : celui qui affiche réellement un site, sinon le premier trouvé. */
 function dossier_web() {
-    foreach (array('htdocs', 'public_html', 'www') as $nom) {
-        $d = maison().'/'.$nom;
-        if (is_dir($d) || is_link($d)) {
+    $liste = dossiers_web_possibles();
+    foreach ($liste as $d) {
+        if (affiche_un_site($d)) {
             return $d;
         }
     }
 
-    return null;
+    return $liste ? $liste[0] : null;
 }
 
 function fichier_mode() { return racine().'/storage/app/.mode-public'; }
@@ -197,6 +222,10 @@ function ecrire_index_copie($web) {
 }
 
 function copier_public($web) {
+    // Première recopie dans ce dossier : l'index.php qui affiche le site aujourd'hui est gardé (retour arrière possible)
+    if (is_file($web.'/index.php') && ! is_file($web.'/index.php.avant-copie')) {
+        @copy($web.'/index.php', $web.'/index.php.avant-copie');
+    }
     copier_dossier(racine().'/public', $web, array('index.php', 'storage', 'hot'));
     ecrire_index_copie($web);
     if (! lier_relatif(racine().'/storage/app/public', $web.'/storage')) {

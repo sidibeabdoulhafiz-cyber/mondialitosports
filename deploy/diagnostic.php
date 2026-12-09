@@ -20,20 +20,18 @@ $ligne('Version du site', $version !== '' ? mb_substr($version, 0, 110) : 'incon
 // Icône de l'onglet (favicon) : celle du projet et celle réellement servie dans le dossier web
 $favProjet = racine().'/public/favicon.ico';
 $ligne('Favicon du projet', is_file($favProjet) ? filesize($favProjet).' octets, '.substr(md5_file($favProjet), 0, 8) : 'ABSENT');
-foreach (['htdocs', 'public_html', 'www'] as $nom) {
-    $f = maison().'/'.$nom.'/favicon.ico';
+foreach (dossiers_web_possibles() as $d) {
+    $f = $d.'/favicon.ico';
     if (is_file($f)) {
         $meme = is_file($favProjet) && md5_file($f) === md5_file($favProjet);
-        $ligne("  servi par $nom", filesize($f).' octets, '.substr(md5_file($f), 0, 8).($meme ? ' (identique : OK)' : '  (DIFFÉRENT : ancienne icône)'));
+        $ligne("  servi par $d", filesize($f).' octets, '.substr(md5_file($f), 0, 8).($meme ? ' (identique : OK)' : '  (DIFFÉRENT : ancienne icône)'));
     }
 }
 
 // Dossiers web possibles et ce qu'ils contiennent
-foreach (['htdocs', 'public_html', 'www'] as $nom) {
-    $d = maison().'/'.$nom;
-    if (! is_dir($d) && ! is_link($d)) {
-        continue;
-    }
+$ligne('Dossier web retenu', dossier_web() ?: 'aucun');
+foreach (dossiers_web_possibles() as $d) {
+    $nom = $d;
     $cible = is_link($d) ? ' -> '.readlink($d).(strpos(readlink($d), '/') === 0 ? '  (LIEN ABSOLU : à corriger)' : '  (lien relatif)') : '';
     $ligne("Dossier web $nom", $d.$cible);
     $fichiers = @scandir($d) ?: [];
