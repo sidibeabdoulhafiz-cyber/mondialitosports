@@ -16,14 +16,29 @@ register_shutdown_function(function () {
     artisan('up', false);   // le site revient toujours en ligne
 });
 
-etape('Sauvegarde de la base');
-sauvegarder_base();
+// « --suite » : 2e passage lancé par ce script lui-même, avec ses propres fichiers déjà à jour
+$suite = in_array('--suite', array_slice($_SERVER['argv'], 1), true);
+if (! $suite) {
+    etape('Sauvegarde de la base');
+    sauvegarder_base();
 
-etape('Récupération du code');
-artisan('down --retry=60 --refresh=30', false);
-// Hébergement mutualisé : un seul fil de calcul pour Git (sinon « unable to create thread » chez LWS)
-lancer('git -C '.escapeshellarg(racine()).' config pack.threads 1', false);
-lancer('git -C '.escapeshellarg(racine()).' -c pack.threads=1 -c index.threads=1 pull --ff-only');
+    etape('Récupération du code');
+    artisan('down --retry=60 --refresh=30', false);
+    // Empreinte des scripts de mise en ligne : PHP les a déjà chargés, une nouvelle version ne servirait qu'au prochain passage
+    $empreinte = function () {
+        return md5(implode('', array_map('md5_file', glob(racine().'/deploy/*.php') ?: array())));
+    };
+    $avant = $empreinte();
+    // Hébergement mutualisé : un seul fil de calcul pour Git (sinon « unable to create thread » chez LWS)
+    lancer('git -C '.escapeshellarg(racine()).' config pack.threads 1', false);
+    lancer('git -C '.escapeshellarg(racine()).' -c pack.threads=1 -c index.threads=1 pull --ff-only');
+    if ($empreinte() !== $avant) {
+        ok('Les scripts de mise en ligne ont changé : la suite tourne avec leur nouvelle version.');
+        $arguments = array_map('escapeshellarg', array_slice($_SERVER['argv'], 1));
+        passthru(escapeshellarg(php_bin()).' '.escapeshellarg(__FILE__).' --suite '.implode(' ', $arguments), $code);
+        exit($code);
+    }
+}
 
 etape('Bibliothèques');
 composer('install --no-dev --optimize-autoloader --no-interaction --no-progress');

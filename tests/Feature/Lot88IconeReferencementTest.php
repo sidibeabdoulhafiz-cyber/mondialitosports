@@ -1,8 +1,12 @@
 <?php
 
 use App\Filament\Pages\Parametres;
+use App\Models\Equipe;
+use App\Models\OffreBillet;
+use App\Models\Tournoi;
 use App\Models\User;
 use App\Support\IconeSite;
+use App\Support\SeoTournoi;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -45,4 +49,23 @@ test('Google Search Console : le fichier de validation est servi tel que Google 
     $this->get('/googlec457b45e8d52bae7.html')->assertOk()
         ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
         ->assertContent('google-site-verification: googlec457b45e8d52bae7.html');
+});
+
+test('Événements (Search Console) : performer et offers présents, d’après les vraies équipes et billets', function () {
+    $this->seed();
+    // Page d'accueil : la série « Mondialito de Toumodi » a toujours un performer et une offre
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('"performer"')->toContain('"offers"');
+
+    $t = Tournoi::create(['nom' => 'Mondialito Toumodi 2027', 'description' => 'x', 'date_debut' => now()->addDays(20),
+        'date_fin' => now()->addDays(30), 'max_equipe' => 8, 'max_equipe_poule' => 4, 'nbr_equipe_qualifie_poule' => 2, 'statut' => 'ouvert']);
+    Equipe::create(['tournoi_id' => $t->id, 'nom' => 'Lions de Kokumbo', 'statut' => 'approuve']);
+    Equipe::create(['tournoi_id' => $t->id, 'nom' => 'Équipe refusée', 'statut' => 'rejete']);
+    $e = SeoTournoi::evenement($t);
+    expect(collect($e['performer'])->pluck('name')->all())->toBe(['Lions de Kokumbo'])
+        ->and($e['offers'][0]['price'])->toBe(0);
+
+    OffreBillet::create(['tournoi_id' => $t->id, 'libelle' => 'Tribune', 'prix' => 1000, 'quota' => 100]);
+    $e = SeoTournoi::evenement($t);
+    expect($e['offers'][0])->toMatchArray(['name' => 'Tribune', 'price' => 1000, 'priceCurrency' => 'XOF']);
 });

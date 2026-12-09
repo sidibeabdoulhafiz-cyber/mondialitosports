@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Tournoi;
 use Illuminate\Support\Str;
 
 /**
@@ -127,6 +128,9 @@ class Seo
                     'location' => ['@type' => 'Place', 'name' => 'Toumodi', 'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Toumodi', 'addressRegion' => 'Bélier', 'addressCountry' => 'CI']],
                     'organizer' => ['@id' => $racine.'/#organisation'],
                     'url' => $racine.'/tournois',
+                    // Demandés par Google (Search Console, données structurées Événements) : équipes et entrée de
+                    // la dernière édition publique du Mondialito, sinon l'organisateur et l'entrée libre.
+                    ...static::seriePerformerEtOffres($racine),
                 ],
                 [
                     '@type' => 'WebSite',
@@ -151,6 +155,25 @@ class Seo
         $liens = array_values(array_unique(array_filter($liens)));
 
         return $liens ?: array_values(array_filter(config('mondialito.reseaux', [])));
+    }
+
+    /** « performer » et « offers » de la série « Mondialito de Toumodi » : d'après la dernière édition publique. */
+    private static function seriePerformerEtOffres(string $racine): array
+    {
+        try {
+            $edition = Tournoi::publics()->where('nom', 'like', '%mondialito%')->latest('date_debut')->first();
+        } catch (\Throwable) {
+            $edition = null;   // base indisponible : la page s'affiche quand même
+        }
+        if ($edition) {
+            return ['performer' => SeoTournoi::participants($edition), 'offers' => SeoTournoi::offres($edition)];
+        }
+
+        return [
+            'performer' => [['@type' => 'SportsOrganization', '@id' => $racine.'/#organisation', 'name' => static::SITE]],
+            'offers' => [['@type' => 'Offer', 'name' => 'Entrée libre', 'price' => 0, 'priceCurrency' => 'XOF',
+                'url' => $racine.'/tournois', 'availability' => 'https://schema.org/InStock']],
+        ];
     }
 
     private static function reglage(string $cle): ?string

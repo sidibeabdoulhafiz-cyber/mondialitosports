@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\OffreBillet;
 use App\Models\Tournoi;
 
 /** Données structurées schema.org « SportsEvent » d'un tournoi (affichage enrichi dans Google). */
@@ -28,6 +29,41 @@ class SeoTournoi
             'superEvent' => str_contains(mb_strtolower((string) $tournoi->nom), 'mondialito') ? ['@id' => rtrim(url('/'), '/').'/#mondialito-de-toumodi'] : null,
             'url' => route('tournois.show', $tournoi),
             'isAccessibleForFree' => true,
-        ], fn ($v) => $v !== null && $v !== '');
+            'performer' => self::participants($tournoi),
+            'offers' => self::offres($tournoi),
+        ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+    }
+
+    /**
+     * « performer » (demandé par Google) : les équipes inscrites (approuvées) ; à défaut, l'organisateur, qui
+     * présente le tournoi. Jamais d'équipe inventée.
+     */
+    public static function participants(Tournoi $tournoi): array
+    {
+        $equipes = $tournoi->equipes()->where('statut', 'approuve')->orderBy('nom')->limit(64)->pluck('nom');
+        if ($equipes->isNotEmpty()) {
+            return $equipes->map(fn ($nom) => ['@type' => 'SportsTeam', 'name' => $nom, 'sport' => 'Football'])->all();
+        }
+
+        return [['@type' => 'SportsOrganization', '@id' => rtrim(url('/'), '/').'/#organisation', 'name' => 'Mondialito Sports']];
+    }
+
+    /**
+     * « offers » (demandé par Google) : les billets du tournoi en vente ; sinon l'entrée libre, déjà annoncée par
+     * « isAccessibleForFree ».
+     */
+    public static function offres(Tournoi $tournoi): array
+    {
+        $billets = OffreBillet::where('tournoi_id', $tournoi->id)->enVente()->orderBy('prix')->get();
+        if ($billets->isNotEmpty()) {
+            return $billets->map(fn (OffreBillet $o) => [
+                '@type' => 'Offer', 'name' => $o->libelle, 'price' => (int) $o->prix, 'priceCurrency' => 'XOF',
+                'url' => route('billetterie.offre', $o),
+                'availability' => $o->estEnVente() ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+            ])->values()->all();
+        }
+
+        return [['@type' => 'Offer', 'name' => 'Entrée libre', 'price' => 0, 'priceCurrency' => 'XOF',
+            'url' => route('tournois.show', $tournoi), 'availability' => 'https://schema.org/InStock']];
     }
 }
