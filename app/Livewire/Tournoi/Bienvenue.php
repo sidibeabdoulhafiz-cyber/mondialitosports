@@ -2,9 +2,13 @@
 
 namespace App\Livewire\Tournoi;
 
+use App\Concerns\EspaceTournoi;
 use App\Models\But;
+use App\Models\DiapoTournoi;
 use App\Models\Fixture;
+use App\Models\OffreBillet;
 use App\Models\Tournoi;
+use App\Models\Vote;
 use App\Support\Seo;
 use App\Support\SeoTournoi;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +18,7 @@ use Livewire\Component;
 #[Layout('layouts.tournoi')]
 class Bienvenue extends Component
 {
-    use \App\Concerns\EspaceTournoi;
+    use EspaceTournoi;
 
     public function mount(Tournoi $tournoi): void
     {
@@ -33,6 +37,9 @@ class Bienvenue extends Component
             ->orderByRaw('date_planifie is null')->orderBy('date_planifie')->limit(4)->get();
         $derniersResultats = $base()->where('statut', 'termine')
             ->orderByDesc('date_planifie')->orderByDesc('id')->limit(4)->get();
+
+        // Carrousel : diapositives réglées dans l'administration, sinon direct, résultats et matchs à venir
+        $diapos = DiapoTournoi::pourAccueil($tournoi);
 
         // Le « match du moment » : en direct, sinon le prochain, sinon le dernier joué
         $vedette = $enDirect ?? $prochainsMatchs->first() ?? $derniersResultats->first();
@@ -58,10 +65,10 @@ class Bienvenue extends Component
             Seo::jsonLd(SeoTournoi::evenement($tournoi));
         }
 
-        $offres = \App\Models\OffreBillet::enVente()->where('tournoi_id', $tournoi->id)->get()->filter->estEnVente()->take(3);
-        $votes = \App\Models\Vote::publies()->where('tournoi_id', $tournoi->id)->get()->filter(fn ($v) => $v->etat() !== 'clos');
+        $offres = OffreBillet::enVente()->where('tournoi_id', $tournoi->id)->get()->filter->estEnVente()->take(3);
+        $votes = Vote::publies()->where('tournoi_id', $tournoi->id)->get()->filter(fn ($v) => $v->etat() !== 'clos');
 
-        return view('livewire.tournoi.bienvenue', compact('tournoi', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs', 'offres', 'votes'))
+        return view('livewire.tournoi.bienvenue', compact('tournoi', 'diapos', 'vedette', 'enDirect', 'prochainsMatchs', 'derniersResultats', 'buteurs', 'offres', 'votes'))
             ->title($tournoi->nom.' | Mondialito Sports')->layoutData(['tournoi' => $tournoi]);
     }
 }

@@ -22,26 +22,35 @@
     }
 @endphp
 {{--
-    Barre de l'espace du tournoi, pensée d'abord pour le téléphone : une seule ligne,
-    « Site » à gauche, les rubriques au centre (défilement au doigt), « Suivre » à droite.
-    Le nom du tournoi n'y figure plus : il est dans l'en-tête sur l'image de couverture.
+    Barre de l'espace du tournoi, pensée d'abord pour le téléphone : on doit s'y sentir dans l'application du
+    tournoi. Logo et nom du tournoi à gauche, les rubriques (ordinateur), « Suivre » et le compte à
+    droite. Le retour au site principal reste discret : petit logo (ordinateur), dans « Plus » (téléphone).
 --}}
 <div class="contents">
 <header class="sticky top-0 z-30 bg-ms-navy text-white shadow-[0_1px_0_rgba(255,255,255,.08)]">
     <div class="mx-auto flex max-w-7xl items-center gap-2 px-2 pb-2 xl:max-w-[1320px] xl:gap-4 xl:pb-3 2xl:max-w-[1800px] pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4">
-        <a href="{{ route('accueil') }}" wire:navigate
-            class="ms-focus group inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-1 text-sm font-bold text-ms-navy shadow-sm transition hover:bg-ms-jaune xl:pr-4"
-            aria-label="Retour au site officiel Mondialito Sports">
-            <span class="grid size-8 place-items-center rounded-full bg-ms-navy text-ms-jaune transition group-hover:-translate-x-0.5" aria-hidden="true">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m14 6-6 6 6 6"/></svg>
-            </span>
-            <span class="hidden xl:inline">Site officiel</span>
-        </a>
-
         @if ($t)
-            {{-- Téléphone : la rubrique ouverte en titre (le nom du tournoi est juste en dessous), les rubriques en bas --}}
-            @php $rubriqueOuverte = collect($onglets)->first(fn ($o) => request()->routeIs($o[2]))[0] ?? (request()->routeIs('tournois.match') ? 'Match' : null); @endphp
-            <p class="min-w-0 flex-1 truncate px-1 text-lg font-bold leading-tight md:hidden">{{ $rubriqueOuverte ?? $t->nom }}</p>
+            {{-- Marque de l'espace : le logo et le nom du tournoi, comme une application à part --}}
+            <a href="{{ route('tournois.show', $t) }}" wire:navigate
+                class="ms-focus flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-1 md:flex-none md:pr-2"
+                aria-label="{{ $t->nom }} : accueil du tournoi">
+                @if ($t->logo)
+                    <img src="{{ asset('storage/'.$t->logo) }}" alt="" class="size-9 shrink-0 rounded-xl bg-white object-cover ring-1 ring-white/20 xl:size-10">
+                @else
+                    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-ms-jaune text-ms-navy xl:size-10" aria-hidden="true">
+                        <x-ms.icone-onglet nom="Tournois" epais class="size-5" />
+                    </span>
+                @endif
+                <span class="ms-titre min-w-0 truncate text-lg leading-tight text-white md:max-w-[14rem] lg:max-w-[18rem] xl:text-xl">{{ $t->nom }}</span>
+            </a>
+        @else
+            <a href="{{ route('accueil') }}" wire:navigate
+                class="ms-focus inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 text-sm font-bold text-ms-navy shadow-sm hover:bg-ms-jaune">
+                <span class="grid size-8 place-items-center rounded-full bg-ms-navy text-ms-jaune" aria-hidden="true">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m14 6-6 6 6 6"/></svg>
+                </span>
+                Site officiel
+            </a>
         @endif
         @if ($onglets)
             @php
@@ -92,6 +101,11 @@
         @endif
 
         @if ($t)
+            {{-- Retour au site principal : discret (ordinateur) ; sur téléphone, il est dans « Plus » --}}
+            <a href="{{ route('accueil') }}" wire:navigate title="Site Mondialito Sports" aria-label="Retour au site Mondialito Sports"
+                class="ms-focus hidden size-10 shrink-0 place-items-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-white md:grid">
+                <img src="{{ asset('images/logo-blanc.png') }}" alt="" class="h-4 w-auto opacity-80">
+            </a>
             {{-- Suivre le tournoi (alertes) --}}
             <div x-data="suiviTournoi({{ $t->id }})" class="relative shrink-0">
                 <button type="button" x-on:click="basculer()" x-bind:disabled="occupe || etat === 'chargement'" x-bind:aria-pressed="etat === 'oui'"
@@ -181,7 +195,7 @@
         <div x-show="plus" x-cloak x-transition.opacity class="fixed inset-0 -z-10 bg-ms-navy/40" x-on:click="plus = false" aria-hidden="true"></div>
         <div x-show="plus" x-cloak x-transition:enter="transition duration-200" x-transition:enter-start="translate-y-4 opacity-0"
             class="absolute inset-x-2 bottom-[calc(100%+0.5rem)] rounded-3xl bg-white p-2 text-ms-navy shadow-2xl ring-1 ring-ms-ligne" role="menu">
-            <p class="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ms-gris">Autres rubriques</p>
+            @if ($plus->isNotEmpty())<p class="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ms-gris">Autres rubriques</p>@endif
             @foreach ($plus as [$libelle, $url, $nomRoute])
                 @php $actif = request()->routeIs($nomRoute); @endphp
                 <a href="{{ $url }}" wire:navigate role="menuitem" @if ($actif) aria-current="page" @endif
@@ -192,9 +206,14 @@
                 </a>
             @endforeach
             <div class="mt-1 border-t border-ms-ligne pt-1"><x-ms.installer-app /></div>
+            <a href="{{ route('accueil') }}" wire:navigate role="menuitem"
+                class="ms-focus flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold text-ms-gris hover:bg-ms-fond">
+                <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                Site Mondialito Sports
+            </a>
         </div>
 
-        <ul class="mx-auto grid max-w-lg {{ $plus->isNotEmpty() ? 'grid-cols-5' : 'grid-cols-4' }}">
+        <ul class="mx-auto grid max-w-lg grid-cols-5">
             @foreach ($bas as [$libelle, $url, $nomRoute])
                 @php $actif = request()->routeIs($nomRoute); @endphp
                 <li>
@@ -208,7 +227,6 @@
                     </a>
                 </li>
             @endforeach
-            @if ($plus->isNotEmpty())
                 <li>
                     <button type="button" x-on:click="plus = ! plus" x-bind:aria-expanded="plus" aria-haspopup="menu"
                         class="ms-focus relative flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold {{ $plusActif ? 'text-ms-jaune' : 'text-white/75' }}"
@@ -220,7 +238,6 @@
                         <span>Plus</span>
                     </button>
                 </li>
-            @endif
         </ul>
     </nav>
 @endif

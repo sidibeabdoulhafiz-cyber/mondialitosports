@@ -203,7 +203,7 @@ test('contrôle : le texte lu par la caméra ouvre le billet ou la licence', fun
 });
 
 test('billet : retour, navigation entre les billets d’une même commande, une seule barre dans l’espace tournoi', function () {
-    $r = $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Site officiel')->assertSee('suiviTournoi', false);
+    $r = $this->get(route('tournois.show', $this->tournoi))->assertOk()->assertSee('Site Mondialito Sports')->assertSee('suiviTournoi', false);
     expect(substr_count($r->getContent(), '<header'))->toBe(1);
 });
 

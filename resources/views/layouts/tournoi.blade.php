@@ -14,9 +14,8 @@
             'tournois.equipes' => 'Équipes', 'tournois.statistiques' => 'Statistiques', 'tournois.billets' => 'Billetterie', 'tournois.votes' => 'Votes', 'tournois.licences' => 'Licences', 'tournois.inscription' => 'Inscription'];
         $rubrique = collect($rubriques)->first(fn ($l, $route) => request()->routeIs($route));
     @endphp
-    {{-- Accueil du tournoi : grand en-tête dans la page. Autres rubriques : bandeau court avec le nom du tournoi. --}}
+    {{-- Le logo et le nom du tournoi sont dans la barre du haut ; chaque rubrique a son propre titre. --}}
     @if ($rubrique)
-        <x-ms.hero-tournoi :tournoi="$tournoiHero" :rubrique="$rubrique" />
         <x-ms.rappel-tirage :tournoi="$tournoiHero" format="bande" />
     @endif
 

@@ -5,12 +5,12 @@ use App\Models\User;
 
 beforeEach(fn () => $this->seed());
 
-test('« Partager le tournoi » est dans le bandeau principal du tournoi, une seule fois', function () {
+test('« Partager le tournoi » est sous le carrousel de l’accueil du tournoi', function () {
     $t = Tournoi::where('slug', 'mondialito-toumodi-2026')->firstOrFail();
     $html = $this->get(route('tournois.show', $t))->assertOk()->getContent();
     expect(substr_count($html, 'Partager le tournoi'))->toBeGreaterThanOrEqual(1);
-    $hero = substr($html, strpos($html, 'aria-label="'.e($t->nom).'"'), 6000);
-    expect($hero)->toContain('Partager le tournoi');
+    $apres = substr($html, strpos($html, 'aria-label="À la une du tournoi"'));
+    expect($apres)->toContain('Partager le tournoi');
 });
 
 test('navigation par rôle : le gestionnaire voit « Matchs », le spectateur non', function () {

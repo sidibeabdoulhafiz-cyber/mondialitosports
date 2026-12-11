@@ -40,7 +40,9 @@ test('croisements des quarts : QF1 1er A–2e B… puis DF1 = vainqueur QF1 cont
     // Brouillon : invisible sur le site, puis supprimable
     $phase = Phase::where('tournoi_id', $t->id)->where('type', 'quart_finale')->first();
     expect($phase->regles['brouillon'])->toBeTrue()->and(Fixture::publics()->where('phase_id', $phase->id)->count())->toBe(0);
-    $this->get(route('tournois.phase-finale', $t))->assertOk()->assertDontSee('1e A');
+    // (les équipes figurent dans les données pour Google ; on regarde la page visible)
+    $visible = preg_replace('#<script\b[^>]*>.*?</script>#s', '', $this->get(route('tournois.phase-finale', $t))->assertOk()->getContent());
+    expect($visible)->not->toContain('1e A');
     $page->callAction('supprimerBrouillonTableau');
     expect(Phase::find($phase->id))->toBeNull()->and(Croisement::where('tournoi_id', $t->id)->count())->toBe(0);
 

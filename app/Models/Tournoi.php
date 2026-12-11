@@ -25,6 +25,7 @@ class Tournoi extends Model
     protected $fillable = [
         'type_tournoi_id',
         'ville_id',
+        'theme_tournoi_id',
         'champion_id',
         'nom',
         'slug',
@@ -189,6 +190,12 @@ class Tournoi extends Model
     public function poules(): HasMany
     {
         return $this->hasMany(Poule::class);
+    }
+
+    /** Thème graphique de l'édition (cadre des écussons, symbole « VS »…), facultatif. */
+    public function theme(): BelongsTo
+    {
+        return $this->belongsTo(ThemeTournoi::class, 'theme_tournoi_id');
     }
 
     public function equipes(): HasMany
