@@ -68,10 +68,52 @@ class EffectifService
         return $u && $equipe && ($u->estAdmin() || ($u->estPresident() && (int) $equipe->president_id === (int) $u->id));
     }
 
-    public function peutModifierEffectif(Equipe $equipe): bool
+    /**
+     * L'effectif peut-il être modifié ? L'équipe doit être inscrite ou en attente, et le tournoi ouvert ou en cours.
+     * Tournoi fermé : seule l'administration modifie, ou le président pendant une autorisation exceptionnelle.
+     */
+    public function peutModifierEffectif(Equipe $equipe, ?User $par = null): bool
     {
-        return in_array($equipe->statut, [StatutEquipe::Approuve, StatutEquipe::EnAttente], true)
-            && $equipe->tournoi?->statut?->value !== 'termine';
+        $par ??= auth()->user();
+        if (! in_array($equipe->statut, [StatutEquipe::Approuve, StatutEquipe::EnAttente], true)) {
+            return false;
+        }
+
+        return ! $equipe->estVerrouillee() || (bool) $par?->estAdmin();
+    }
+
+    /** Message montré au président quand le tournoi est fermé. */
+    public static function messageVerrou(Equipe $equipe): string
+    {
+        return 'Le tournoi « '.($equipe->tournoi?->nom ?? '').' » est fermé : les joueurs et les licences ne peuvent plus être modifiés. '
+            .'Pour un changement indispensable, faites une demande exceptionnelle : l’équipe de modération l’étudiera.';
+    }
+
+    /** Le président demande une modification exceptionnelle (tournoi fermé). */
+    public function demanderDeverrouillage(User $par, Equipe $equipe, string $motif): void
+    {
+        abort_unless($this->peutGerer($par, $equipe), 403);
+        $motif = trim($motif);
+        if (mb_strlen($motif) < 10) {
+            throw ValidationException::withMessages(['motifDeverrouillage' => 'Expliquez en une phrase ce que vous devez modifier et pourquoi.']);
+        }
+        if ($equipe->deverrouillage_demande_at) {
+            throw ValidationException::withMessages(['motifDeverrouillage' => 'Une demande est déjà en cours d’étude.']);
+        }
+        $equipe->forceFill(['deverrouillage_demande_at' => now(), 'deverrouillage_motif' => $motif, 'deverrouillage_reponse' => null])->save();
+    }
+
+    /** L'administration accorde la modification pour quelques jours. */
+    public function accorderDeverrouillage(Equipe $equipe, int $jours): void
+    {
+        $equipe->forceFill(['deverrouillage_demande_at' => null, 'deverrouille_jusqu_au' => now()->addDays(max(1, $jours))->endOfDay(),
+            'deverrouillage_reponse' => 'Accordée'])->save();
+    }
+
+    public function refuserDeverrouillage(Equipe $equipe, ?string $reponse): void
+    {
+        $equipe->forceFill(['deverrouillage_demande_at' => null, 'deverrouille_jusqu_au' => null,
+            'deverrouillage_reponse' => trim((string) $reponse) ?: 'Refusée'])->save();
     }
 
     /** Nombre maximum de joueurs (null = sans limite). */
@@ -132,8 +174,9 @@ class EffectifService
     private function verifierAutorisation(User $par, Equipe $equipe): void
     {
         abort_unless($this->peutGerer($par, $equipe), 403);
-        if (! $this->peutModifierEffectif($equipe)) {
-            throw ValidationException::withMessages(['nom' => 'L’effectif de cette équipe ne peut plus être modifié (équipe refusée ou disqualifiée, ou tournoi terminé).']);
+        if (! $this->peutModifierEffectif($equipe, $par)) {
+            throw ValidationException::withMessages(['nom' => $equipe->estVerrouillee() ? self::messageVerrou($equipe)
+                : 'L’effectif de cette équipe ne peut plus être modifié (équipe refusée ou disqualifiée).']);
         }
     }
 

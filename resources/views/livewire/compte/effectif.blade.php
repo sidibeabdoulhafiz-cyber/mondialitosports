@@ -45,7 +45,7 @@
         </ul>
     </details>
 
-    @if (! $modifiable)
+    @if (! $modifiable && ! $equipe->estVerrouillee())
         <p class="mt-4 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-ms-gris ring-1 ring-ms-ligne">L’effectif ne peut plus être modifié.</p>
     @elseif (! $peutAjouter)
         <p class="mt-4 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-ms-gris ring-1 ring-ms-ligne">Le maximum de {{ $plafond }} joueurs est atteint.</p>

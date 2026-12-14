@@ -18,7 +18,7 @@ class ReglesEquipe extends Component
     public function mount(Equipe $equipe, EffectifService $service): void
     {
         $this->equipe = $equipe;
-        $this->garde();
+        $this->garde(lecture: true);
     }
 
     public function render()

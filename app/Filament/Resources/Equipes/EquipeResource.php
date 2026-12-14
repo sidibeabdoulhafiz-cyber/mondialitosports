@@ -127,6 +127,9 @@ class EquipeResource extends Resource
             TextColumn::make('paiement')->label('Paiement')->badge()
                 ->state(fn (Equipe $e) => $e->paiements->sortByDesc('id')->first()?->statut)->placeholder('-'),
             TextColumn::make('statut')->badge()->sortable(),
+            TextColumn::make('deverrouillage_demande_at')->label('Demande exceptionnelle')->badge()->color('warning')
+                ->formatStateUsing(fn ($state) => 'Le '.$state?->format('d/m'))->description(fn (Equipe $e) => $e->deverrouillage_motif)
+                ->placeholder('-')->wrap()->toggleable(),
             ...ColonnesDates::make('Inscrite le'),
         ]));
     }
@@ -145,7 +148,38 @@ class EquipeResource extends Resource
                     $e->update(['statut' => StatutEquipe::Approuve]);
                     Notification::make()->success()->title($e->nom.' est inscrite.')->send();
                 }),
+            Action::make('accorderModif')->label('Accorder la modification')->icon(Heroicon::OutlinedLockOpen)->color('warning')->button()
+                ->visible(fn (Equipe $e) => $e->deverrouillage_demande_at !== null)
+                ->modalHeading(fn (Equipe $e) => 'Demande de '.$e->nom)
+                ->modalDescription(fn (Equipe $e) => 'Tournoi fermé. Le président demande : « '.$e->deverrouillage_motif.' »')
+                ->schema([
+                    Select::make('jours')->label('Durée de l’autorisation')->options([1 => '24 heures', 3 => '3 jours', 7 => '7 jours'])->default(3)->required()->native(false),
+                ])
+                ->extraModalFooterActions(fn (Action $action) => [
+                    $action->makeModalSubmitAction('refuserModif', ['refus' => true])->label('Refuser')->color('danger'),
+                ])
+                ->action(function (Equipe $e, array $data, array $arguments) {
+                    $s = app(\App\Services\EffectifService::class);
+                    if ($arguments['refus'] ?? false) {
+                        $s->refuserDeverrouillage($e, 'Demande refusée par l’équipe de modération.');
+                        Notification::make()->warning()->title('Demande de '.$e->nom.' refusée.')->send();
+
+                        return;
+                    }
+                    $s->accorderDeverrouillage($e, (int) $data['jours']);
+                    Notification::make()->success()->title($e->nom.' peut modifier ses joueurs jusqu’au '.$e->deverrouille_jusqu_au->translatedFormat('j F').'.')->send();
+                }),
             ActionGroup::make([
+                Action::make('ouvrirModif')->label('Autoriser des modifications')->icon(Heroicon::OutlinedLockOpen)
+                    ->visible(fn (Equipe $e) => $e->tournoiFerme() && ! $e->deverrouillage_demande_at && ! $e->estDeverrouillee())
+                    ->modalDescription('Le tournoi est fermé : le président ne peut plus modifier ses joueurs ni ses licences. Autorisez-le pour une durée limitée.')
+                    ->schema([
+                        Select::make('jours')->label('Durée')->options([1 => '24 heures', 3 => '3 jours', 7 => '7 jours'])->default(1)->required()->native(false),
+                    ])
+                    ->action(fn (Equipe $e, array $data) => app(\App\Services\EffectifService::class)->accorderDeverrouillage($e, (int) $data['jours'])),
+                Action::make('fermerModif')->label('Retirer l’autorisation')->icon(Heroicon::OutlinedLockClosed)
+                    ->visible(fn (Equipe $e) => $e->estDeverrouillee())->requiresConfirmation()
+                    ->action(fn (Equipe $e) => $e->forceFill(['deverrouille_jusqu_au' => null])->save()),
                 Action::make('refuser')->label('Refuser l’inscription')->icon(Heroicon::OutlinedXCircle)->color('danger')
                     ->visible(fn (Equipe $e) => $e->statut !== StatutEquipe::Rejete)->requiresConfirmation()
                     ->action(function (Equipe $e) {
@@ -183,6 +217,7 @@ class EquipeResource extends Resource
             ->filters([
                 FiltreTournoi::make(),
                 SelectFilter::make('statut')->options(StatutEquipe::class),
+                \Filament\Tables\Filters\Filter::make('demandes')->label('Demandes exceptionnelles')->query(fn (Builder $q) => $q->whereNotNull('deverrouillage_demande_at')),
                 FiltrePeriode::make('created_at', 'Inscription'),
             ])
             ->recordUrl(fn (Equipe $e) => static::getUrl('view', ['record' => $e]))
@@ -253,7 +288,7 @@ class EquipeResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Equipe::where('statut', 'en_attente')->count();
+        $n = Equipe::where('statut', 'en_attente')->count() + Equipe::whereNotNull('deverrouillage_demande_at')->count();
 
         return $n ? (string) $n : null;
     }
@@ -265,6 +300,6 @@ class EquipeResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Inscriptions à valider';
+        return 'Inscriptions à valider et demandes exceptionnelles des présidents';
     }
 }

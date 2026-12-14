@@ -26,6 +26,22 @@
 
     @if (! $approuvee)
         <x-espace.vide titre="Licences bientôt disponibles">Elles s’ouvrent dès que l’inscription de votre équipe est validée. En attendant, ajoutez vos joueurs.</x-espace.vide>
+    @elseif ($equipe->estVerrouillee() && ! auth()->user()?->estAdmin())
+        {{-- Tournoi fermé : lecture seule --}}
+        <ul class="divide-y divide-ms-ligne overflow-hidden rounded-3xl bg-white ring-1 ring-ms-ligne">
+            @forelse ($joueurs as $j)
+                <li class="flex items-center justify-between gap-3 px-4 py-3">
+                    <span class="min-w-0 truncate font-semibold">{{ trim($j->prenom.' '.$j->nom) }}</span>
+                    @if ($j->licence)
+                        <span class="shrink-0 font-mono text-sm text-green-700">{{ $j->licence->numero_licence }}</span>
+                    @else
+                        <span class="shrink-0 text-sm text-ms-gris">Sans licence</span>
+                    @endif
+                </li>
+            @empty
+                <li class="px-4 py-6 text-center text-ms-gris">Aucun joueur.</li>
+            @endforelse
+        </ul>
     @else
         {{-- Les trois chiffres utiles --}}
         <dl class="grid grid-cols-3 gap-2 sm:gap-3">

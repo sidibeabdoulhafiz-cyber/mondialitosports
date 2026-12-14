@@ -61,7 +61,7 @@ class Effectif extends Component
     public function mount(Equipe $equipe, EffectifService $service): void
     {
         $this->equipe = $equipe;
-        $this->garde();
+        $this->garde(lecture: true);
         $this->coachPrenom = (string) $equipe->entraineur?->prenom;
         $this->coachNom = (string) $equipe->entraineur?->nom;
     }

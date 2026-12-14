@@ -47,6 +47,46 @@
         @endforeach
     </nav>
 
+    @if ($equipe->estVerrouillee() && ! auth()->user()?->estAdmin())
+        {{-- Tournoi fermé : lecture seule, avec la demande de modification exceptionnelle --}}
+        <section class="mt-4 rounded-3xl bg-white p-5 ring-1 ring-ms-direct/30 sm:p-6" aria-labelledby="t-verrou">
+            <div class="flex items-start gap-4">
+                <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-red-50 text-ms-direct" aria-hidden="true">
+                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="t-verrou" class="text-lg font-bold">Tournoi fermé : modifications impossibles</h2>
+                    <p class="mt-1 text-sm leading-relaxed text-ms-gris">« {{ $t?->nom }} » n’est plus actif. Vous pouvez consulter vos joueurs et vos licences, mais plus rien ajouter, corriger ou acheter.</p>
+                </div>
+            </div>
+            @if ($equipe->deverrouillage_demande_at)
+                <p class="mt-4 rounded-2xl bg-ms-fond px-4 py-3 text-sm"><span class="font-bold">Demande envoyée le {{ $equipe->deverrouillage_demande_at->translatedFormat('j F à H\hi') }}.</span> L’équipe de modération l’étudie.</p>
+            @else
+                @if ($equipe->deverrouillage_reponse && $equipe->deverrouillage_reponse !== 'Accordée')
+                    <p class="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900">Dernière demande refusée : {{ $equipe->deverrouillage_reponse }}</p>
+                @endif
+                <form wire:submit="demanderDeverrouillage" x-data="{ ouvert: false, n: 0 }" class="mt-4">
+                    <button type="button" x-show="! ouvert" x-on:click="ouvert = true; $nextTick(() => $refs.motif.focus())"
+                        class="ms-focus inline-flex min-h-11 items-center rounded-full bg-ms-navy px-5 text-sm font-bold text-white hover:bg-ms-bleu">Faire une demande exceptionnelle</button>
+                    <div x-show="ouvert" x-cloak>
+                        <label for="motif-verrou" class="text-sm font-bold">Que devez-vous modifier, et pourquoi ?</label>
+                        <textarea id="motif-verrou" x-ref="motif" wire:model="motifDeverrouillage" x-on:input="n = $event.target.value.trim().length" rows="3" maxlength="1000"
+                            placeholder="Ex. : corriger la date de naissance de Koffi Yao, mal saisie."
+                            class="mt-2 block w-full rounded-2xl border-0 bg-ms-fond px-4 py-3 text-sm ring-1 ring-ms-ligne focus:ring-2 focus:ring-ms-bleu"></textarea>
+                        @error('motifDeverrouillage')<p class="mt-1 text-sm font-semibold text-ms-direct">{{ $message }}</p>@enderror
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <button type="submit" x-bind:disabled="n < 10" class="ms-focus inline-flex min-h-11 items-center rounded-full bg-ms-bleu px-5 text-sm font-bold text-white transition hover:bg-ms-navy disabled:cursor-not-allowed disabled:opacity-40">Envoyer la demande</button>
+                            <button type="button" x-on:click="ouvert = false" class="ms-focus min-h-11 rounded-full px-4 text-sm font-semibold text-ms-gris hover:bg-ms-fond">Annuler</button>
+                            <span class="text-xs text-ms-gris" x-text="n < 10 ? 'Encore ' + (10 - n) + ' caractère' + (10 - n > 1 ? 's' : '') + ' au moins' : 'Prête à être envoyée'"></span>
+                        </div>
+                    </div>
+                </form>
+            @endif
+        </section>
+    @elseif ($equipe->tournoiFerme() && $equipe->estDeverrouillee())
+        <p class="mt-4 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-900 ring-1 ring-green-200"><span class="font-bold">Modification exceptionnelle accordée</span> jusqu’au {{ $equipe->deverrouille_jusqu_au->translatedFormat('j F à H\hi') }}.</p>
+    @endif
+
     @if ($statut === 'en_attente')
         <p class="mt-4 rounded-2xl bg-ms-jaune/40 px-4 py-3 text-sm">Inscription en attente de validation : vous pouvez déjà ajouter vos joueurs. Les licences s’activent une fois l’équipe inscrite.</p>
     @endif

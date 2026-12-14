@@ -30,7 +30,7 @@ class LicencesEquipe extends Component
     public function mount(Equipe $equipe, EffectifService $service): void
     {
         $this->equipe = $equipe;
-        $this->garde();
+        $this->garde(lecture: true);
     }
 
     /** Joueurs actifs avec l'état de leur licence : licencie, en_attente (paiement), aucune. */
