@@ -24,7 +24,7 @@
             <div class="absolute -right-10 -top-10 size-40 rounded-full bg-ms-bleu/60 blur-2xl" aria-hidden="true"></div>
             <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center">
                 <div class="grid size-16 shrink-0 place-items-center rounded-2xl bg-ms-jaune text-center text-ms-navy">
-                    <span class="block text-[11px] font-bold uppercase leading-none">{{ $t->tirage_at->translatedFormat('M') }}</span>
+                    <span class="block text-[11px] font-bold leading-none">{{ $t->tirage_at->translatedFormat('M') }}</span>
                     <span class="ms-score block text-3xl leading-none">{{ $t->tirage_at->format('j') }}</span>
                 </div>
                 <div class="min-w-0 flex-1">

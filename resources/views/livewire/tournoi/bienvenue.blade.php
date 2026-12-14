@@ -77,10 +77,10 @@
 
 {{-- ═══ Raccourcis en tuiles ═══ --}}
 <nav aria-label="Rubriques du tournoi" class="mt-6">
-    <ul class="mx-auto flex max-w-6xl gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-6 lg:grid lg:grid-cols-8 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+    <ul class="mx-auto grid max-w-6xl grid-cols-4 gap-2 px-4 sm:gap-3 sm:px-6 lg:grid-cols-8">
         @foreach ($tuiles as [$libelle, $url])
-            <li class="shrink-0">
-                <a href="{{ $url }}" wire:navigate class="ms-focus flex h-[5.5rem] w-[5.75rem] flex-col items-center justify-center gap-2 rounded-2xl border border-ms-ligne bg-white px-2 text-center text-[13px] font-semibold leading-tight text-ms-navy transition hover:border-ms-navy hover:shadow-sm lg:w-full">
+            <li class="min-w-0">
+                <a href="{{ $url }}" wire:navigate class="ms-focus flex h-20 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-ms-ligne bg-white px-0.5 text-center text-[12px] sm:px-2 sm:text-[13px] font-semibold leading-tight text-ms-navy transition hover:border-ms-navy hover:shadow-sm lg:w-full">
                     <x-ms.icone-onglet :nom="$libelle" class="size-7 {{ in_array($libelle, ['Billetterie', 'Votes'], true) ? 'text-ms-bleu' : '' }}" />
                     <span class="line-clamp-2">{{ $libelle === 'Comment se joue' ? 'Règles' : $libelle }}</span>
                 </a>

@@ -8,10 +8,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @if ($libelleSujet)
                 <nav class="mb-2 text-sm text-white/70" aria-label="Fil d’Ariane"><a href="{{ route('actualites') }}" wire:navigate class="hover:text-white">Actualités</a> / Sujet</nav>
-                <h1 class="font-display text-3xl sm:text-4xl tracking-wide text-white">{{ $libelleSujet }}</h1>
+                <h1 class="font-display text-4xl uppercase text-white sm:text-6xl">{{ $libelleSujet }}</h1>
                 <p class="mt-2 text-white/75">{{ $actualites->total() }} article{{ $actualites->total() > 1 ? 's' : '' }} sur ce sujet</p>
             @else
-                <h1 class="font-display text-3xl sm:text-4xl tracking-wide text-white">Actualités</h1>
+                <h1 class="font-display text-4xl uppercase text-white sm:text-6xl">Actualités</h1>
                 <p class="mt-2 text-white/75">Résultats, annonces et temps forts du football à Toumodi.</p>
             @endif
         </div>
@@ -44,7 +44,7 @@
             <div class="flex flex-wrap gap-2 items-center">
                 <button
                     wire:click="$set('categorie', '')"
-                    class="px-3 py-2 rounded-lg text-xs font-semibold tracking-wide uppercase transition-all
+                    class="px-3 py-2 rounded-lg text-xs font-semibold transition-all
                            {{ $categorie === '' ? 'text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}"
                     @if($categorie === '') style="background: var(--navy);" @endif
                 >
@@ -53,7 +53,7 @@
                 @foreach($categories as $cat)
                 <button
                     wire:click="$set('categorie', {{ \Illuminate\Support\Js::from($cat) }})"
-                    class="px-3 py-2 rounded-lg text-xs font-semibold tracking-wide uppercase transition-all
+                    class="px-3 py-2 rounded-lg text-xs font-semibold transition-all
                            {{ $categorie === $cat ? 'text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}"
                     @if($categorie === $cat) style="background: var(--navy);" @endif
                 >
@@ -79,13 +79,13 @@
                     {{-- Image --}}
                     <div class="relative overflow-hidden h-52">
                         @if ($actu->image)
-                        <img src="{{ asset('storage/' . $actu->image) }}" alt="" loading="lazy"
+                        <img src="{{ asset('storage/' . $actu->image) }}" style="object-position: {{ $actu->position_image }}" alt="" loading="lazy"
                              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                         @else
                         <div class="grid size-full place-items-center bg-ms-ciel"><img src="{{ asset('images/logo-noir.png') }}" alt="" class="w-1/3 opacity-20"></div>
                         @endif
                         @if($actu->categorie)
-                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase"
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold"
                               style="background: var(--jaune); color: var(--navy);">
                             {{ $actu->categorie }}
                         </span>

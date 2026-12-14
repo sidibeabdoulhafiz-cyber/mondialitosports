@@ -1,7 +1,7 @@
 <div class="ms-page">
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-            <h1 class="ms-titre text-4xl sm:text-5xl">Historique</h1>
+            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">Historique</h1>
             <p class="mt-3 max-w-xl text-white/80 sm:text-lg">Les éditions passées : leurs champions, leurs chiffres et ce qu’il faut en retenir.</p>
             <a href="{{ route('palmares') }}" wire:navigate class="ms-focus mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-ms-jaune px-5 font-bold text-ms-navy">Voir le palmarès</a>
         </div>

@@ -44,7 +44,7 @@
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($s['poulesReelles'] as $p)
                         <div class="overflow-hidden rounded-3xl bg-white shadow-[0_12px_30px_-22px_rgba(0,10,103,.5)] ring-1 ring-ms-ligne">
-                            <p class="flex items-center justify-between bg-ms-navy px-4 py-3 text-white"><span class="ms-titre text-lg">{{ $p['nom'] }}</span><span class="text-[11px] font-semibold uppercase tracking-wide text-white/60">Pts</span></p>
+                            <p class="flex items-center justify-between bg-ms-navy px-4 py-3 text-white"><span class="ms-titre text-lg">{{ $p['nom'] }}</span><span class="text-[11px] font-semibold text-white/60">Pts</span></p>
                             <ol class="divide-y divide-ms-ligne/70">
                                 @foreach ($p['lignes'] as $l)
                                     <li @class(['flex items-center gap-3 px-4 py-2.5 text-sm', 'bg-green-50' => $l['qualifie']])>
@@ -116,7 +116,7 @@
                 @foreach ($s['tours'] as $tour)
                     @php $premier = $loop->first; $dernier = $loop->last; @endphp
                     <div class="flex w-48 flex-col sm:w-52">
-                        <p class="mb-3 text-center text-xs font-bold uppercase tracking-wide text-ms-gris">{{ $tour['nom'] }}</p>
+                        <p class="mb-3 text-center text-xs font-bold text-ms-gris">{{ $tour['nom'] }}</p>
                         <div class="flex flex-1 flex-col justify-around gap-3">
                             @foreach (collect($tour['matchs'])->chunk($dernier ? 1 : 2) as $paire)
                                 <div @class(['relative flex flex-1 flex-col justify-around gap-3',
@@ -148,12 +148,12 @@
                     </div>
                 @endforeach
                 <div class="flex w-36 flex-col sm:w-40">
-                    <p class="mb-3 text-center text-xs font-bold uppercase tracking-wide text-ms-gris">Champion</p>
+                    <p class="mb-3 text-center text-xs font-bold text-ms-gris">Champion</p>
                     <div class="flex flex-1 flex-col justify-center">
                         <div class="relative before:absolute before:-left-4 before:top-1/2 before:w-4 before:border-t-2 before:border-ms-jaune {{ $s['champion'] ? 'ms-or shadow-[0_18px_40px_-18px_rgba(201,151,31,.9)]' : 'bg-ms-navy text-white' }} rounded-2xl p-4 text-center">
                             <svg class="mx-auto size-8 {{ $s['champion'] ? 'text-ms-navy' : 'text-ms-jaune' }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 3V2H7v1H3v4a4 4 0 0 0 4 4h.4A5 5 0 0 0 11 13.9V17H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2.9h.4a4 4 0 0 0 4-4V3h-4ZM5 7V5h2v4a2 2 0 0 1-2-2Zm14 0a2 2 0 0 1-2 2V5h2v2Z"/></svg>
                             @if ($s['champion'])
-                                <p class="mt-1 text-[11px] font-bold uppercase tracking-wide">Champion</p>
+                                <p class="mt-1 text-[11px] font-bold">Champion</p>
                                 <p class="ms-titre text-xl leading-tight">{{ $s['champion'] }}</p>
                             @else
                                 <p class="mt-2 text-sm">Vainqueur de la finale</p>

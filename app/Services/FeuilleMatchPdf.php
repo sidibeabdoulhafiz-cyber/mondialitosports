@@ -104,9 +104,9 @@ class FeuilleMatchPdf
 
     private function colonneEquipe(GdImage $im, Fixture $f, ?Equipe $e, string $cote, int $x, int $y, int $largeur): void
     {
-        Gd::texte($im, $cote, 18, 800, self::GRIS, $x, $y + 22);
+        // Domicile à gauche, extérieur à droite : le nom de l'équipe suffit, sans étiquette au-dessus
         $nom = $e?->nom ?? 'À déterminer';
-        Gd::texte($im, $nom, Gd::ajuster($nom, $largeur, 34, 20, 800), 800, self::NAVY, $x, $y + 66);
+        Gd::texte($im, $nom, Gd::ajuster($nom, $largeur, 36, 20, 800), 800, self::NAVY, $x, $y + 60);
         $y += 86;
         imagefilledrectangle($im, $x, $y, $x + $largeur, $y + 4, Gd::c($im, self::NAVY));
         $y += 4;
@@ -122,7 +122,8 @@ class FeuilleMatchPdf
         $y += 48;
 
         $joueurs = $this->joueurs($f, $e);
-        $h = 78;
+        $plusLong = max($this->joueurs($f, $f->equipeDomicile)->count(), $this->joueurs($f, $f->equipeExterieur)->count(), 1);
+        $h = (int) max(66, min(120, floor((self::H - 340 - $y) / min(self::MAX_JOUEURS, $plusLong))));
         foreach ($joueurs->take(self::MAX_JOUEURS) as $i => ['joueur' => $j, 'licence' => $l]) {
             if ($i % 2 === 0) {
                 imagefilledrectangle($im, $x, $y, $x + $largeur, $y + $h, Gd::c($im, [245, 247, 252]));
@@ -137,7 +138,7 @@ class FeuilleMatchPdf
                 Gd::texte($im, (string) $l->numero_licence, Gd::ajuster((string) $l->numero_licence, 230, 19, 13, 600), 600, [20, 24, 40], $cLic, $cy + 2);
                 $statut = $l->statut?->label() ?? '';
                 Gd::texte($im, $statut, 14, 600, ($l->statut?->value ?? '') === 'active' ? [21, 128, 61] : [185, 28, 28], $cLic, $cy + 26);
-                $this->qr($im, (string) $l->numero_licence, $cQr - 4, $y + 2);
+                $this->qr($im, (string) $l->numero_licence, $cQr - 4, $y + (int) (($h - 75) / 2));
             } else {
                 Gd::texte($im, 'Sans licence', 17, 500, self::GRIS, $cLic, $cy + 8);
             }

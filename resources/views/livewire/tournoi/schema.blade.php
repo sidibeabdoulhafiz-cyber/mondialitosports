@@ -20,7 +20,7 @@
             $phasesReelles = \App\Models\Phase::where('tournoi_id', $tournoi->id)->orderBy('ordre')->withCount(['fixtures', 'fixtures as joues_count' => fn ($q) => $q->where('statut', 'termine')])->get();
         @endphp
         <div class="mb-6 rounded-3xl bg-white p-4 ring-1 ring-ms-ligne sm:p-5">
-            <p class="text-xs font-bold uppercase tracking-wide text-ms-gris">{{ $tournoi->nom }} · phases du tournoi</p>
+            <p class="text-xs font-bold text-ms-gris">{{ $tournoi->nom }} · phases du tournoi</p>
             @if ($phasesReelles->isEmpty())
                 <p class="mt-2 text-sm"><span class="font-bold text-ms-navy">Aucune phase pour le moment.</span> <span class="text-ms-gris">Ci-dessous, le squelette prévu par les règles du tournoi : ce que verront les participants.</span></p>
             @else

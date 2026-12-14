@@ -84,21 +84,21 @@
     {{-- Les règles, avant le premier match --}}
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="ms-carte p-4">
-            <p class="text-xs font-bold uppercase tracking-wide text-ms-gris">Tirage au sort</p>
+            <p class="text-xs font-bold text-ms-gris">Tirage au sort</p>
             <p class="mt-1 text-sm font-semibold">{{ $etapes ? 'Tirage au sort par le serveur à chaque étape, sauf les étapes en tableau fixe ; chaque tirage est publié.' : ($tpt ? 'À chaque tour, les confrontations sont tirées au sort par le serveur, puis publiées.' : 'Têtes de série fixées par l’organisation, les autres équipes tirées au sort, une seule fois.') }}</p>
         </div>
         <div class="ms-carte p-4">
             @if ($etapes)
                 @php $directe = collect($tours)->first(fn ($x) => ($x['directes'] ?? 0) > 0); @endphp
-                <p class="text-xs font-bold uppercase tracking-wide text-ms-gris">Qualification directe</p>
+                <p class="text-xs font-bold text-ms-gris">Qualification directe</p>
                 <p class="mt-1 text-sm font-semibold">{{ $directe ? 'Les '.$directe['directes'].' meilleurs vainqueurs de « '.$directe['nom'].' » passent l’étape suivante et sont protégés : ils ne se rencontrent pas.' : 'Aucune : toutes les équipes jouent chaque étape.' }}</p>
             @else
-                <p class="text-xs font-bold uppercase tracking-wide text-ms-gris">Nombre impair d’équipes</p>
+                <p class="text-xs font-bold text-ms-gris">Nombre impair d’équipes</p>
                 <p class="mt-1 text-sm font-semibold">{{ $tpt ? (Regles::IMPAIRS[$t->regle_impair ?: 'exemption_tirage'] ?? '') : 'Les meilleures têtes de série sont exemptées du premier tour.' }}</p>
             @endif
         </div>
         <div class="ms-carte p-4">
-            <p class="text-xs font-bold uppercase tracking-wide text-ms-gris">Match nul</p>
+            <p class="text-xs font-bold text-ms-gris">Match nul</p>
             <p class="mt-1 text-sm font-semibold">{{ $regleNul }}</p>
         </div>
         <div class="ms-carte p-4">
@@ -106,7 +106,7 @@
                 $etapeDirecte = $etapes ? collect((array) $t->etapes)->map(fn ($e) => \App\Services\Competition\Etapes::normaliser($e))->first(fn ($e) => $e['qualification_directe']) : null;
                 $listeCriteres = $etapeDirecte ? \App\Services\Competition\Etapes::criteresDirectes($etapeDirecte) : $criteres;
             @endphp
-            <p class="text-xs font-bold uppercase tracking-wide text-ms-gris">{{ $etapeDirecte ? 'Sélection des meilleurs, dans l’ordre' : 'Départage'.($tpt ? ' (exemption, repêchage, classement)' : '') }}</p>
+            <p class="text-xs font-bold text-ms-gris">{{ $etapeDirecte ? 'Sélection des meilleurs, dans l’ordre' : 'Départage'.($tpt ? ' (exemption, repêchage, classement)' : '') }}</p>
             <ol class="mt-1 space-y-0.5 text-sm font-semibold">
                 @foreach ($listeCriteres as $i => $c)<li>{{ $i + 1 }}. {{ Criteres::libelle($c) }}</li>@endforeach
             </ol>

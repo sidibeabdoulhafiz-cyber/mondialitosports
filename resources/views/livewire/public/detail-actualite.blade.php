@@ -1,59 +1,40 @@
 
 <div>
 
-    {{-- ══════════════════════
-         Hero article
-    ══════════════════════ --}}
-    <div class="relative overflow-hidden" style="height: clamp(280px, 45vh, 480px);">
-        @if ($actualite->image)
-        <img src="{{ asset('storage/' . $actualite->image) }}"
-             alt="{{ $actualite->titre }}"
-             class="w-full h-full object-cover">
-        @else
-        <div class="w-full h-full" style="background: linear-gradient(135deg, var(--bleu), var(--navy));"></div>
-        @endif
-        <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(0,10,103,0.3) 0%, rgba(0,10,103,0.88) 100%);"></div>
+    {{-- En-tête de l'article : titre, puis la photo entière (paysage ou portrait), sans texte par-dessus --}}
+    <header class="bg-ms-navy text-white">
+        <div class="mx-auto max-w-4xl px-4 pb-8 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+            <nav class="flex flex-wrap items-center gap-2 text-sm text-white/70" aria-label="Fil d’Ariane">
+                <a wire:navigate href="{{ route('accueil') }}" class="hover:text-white">Accueil</a>
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                <a wire:navigate href="{{ route('actualites') }}" class="hover:text-white">Actualités</a>
+                @if($actualite->categorie)
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                    <span class="font-semibold text-ms-jaune">{{ $actualite->categorie }}</span>
+                @endif
+            </nav>
 
-        <div class="absolute bottom-0 left-0 right-0 pb-8 pt-16">
-            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                {{-- Fil d'Ariane --}}
-                <nav class="flex items-center gap-2 text-xs text-slate-300 mb-4">
-                    <a wire:navigate href="{{ route('accueil') }}" class="hover:text-white transition-colors">Accueil</a>
-                    <span>/</span>
-                    <a wire:navigate href="{{ route('actualites') }}" class="hover:text-white transition-colors">Actualités</a>
-                    @if($actualite->categorie)
-                    <span>/</span>
-                    <span style="color: var(--jaune);">{{ $actualite->categorie }}</span>
-                    @endif
-                </nav>
+            <h1 class="font-display mt-4 text-3xl leading-[1.05] sm:text-5xl">{{ $actualite->titre }}</h1>
 
-                <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl tracking-wide text-white leading-tight">
-                    {{ $actualite->titre }}
-                </h1>
-
-                <div class="flex flex-wrap items-center gap-4 mt-4 text-sm text-slate-300">
-                    <span class="flex items-center gap-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        {{ $actualite->published_at?->translatedFormat('d F Y') }}
-                    </span>
-                    @if($actualite->auteur)
-                    <span class="flex items-center gap-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                        </svg>
-                        {{ $actualite->auteur }}
-                    </span>
-                    @endif
-                </div>
-
-                <div class="mt-6">
-                    <x-partage theme="sombre" :titre="$actualite->titre" texte="À lire sur Mondialito Sports" />
-                </div>
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+                <p class="text-white/75">
+                    <time datetime="{{ $actualite->published_at?->toDateString() }}">{{ $actualite->published_at?->translatedFormat('j F Y') }}</time>
+                    @if($actualite->auteur) · {{ $actualite->auteur }}@endif
+                </p>
+                <x-partage theme="sombre" :titre="$actualite->titre" texte="À lire sur Mondialito Sports" />
             </div>
         </div>
-    </div>
+        @if ($actualite->image)
+            <div class="mx-auto max-w-5xl px-0 sm:px-6 lg:px-8">
+                <figure class="relative overflow-hidden bg-ms-navy sm:rounded-t-3xl">
+                    <img src="{{ asset('storage/' . $actualite->image) }}" alt="" aria-hidden="true"
+                        class="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl">
+                    <img src="{{ asset('storage/' . $actualite->image) }}" alt="{{ $actualite->titre }}" fetchpriority="high"
+                        class="relative mx-auto max-h-[72vh] w-auto max-w-full object-contain">
+                </figure>
+            </div>
+        @endif
+    </header>
 
 
     {{-- ══════════════════════
@@ -64,20 +45,8 @@
 
             {{-- Article --}}
             <article class="lg:col-span-2">
-                {{-- Badge catégorie --}}
-                @if($actualite->categorie)
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase mb-6"
-                      style="background: var(--jaune); color: var(--navy);">
-                    {{ $actualite->categorie }}
-                </span>
-                @endif
-
-                {{-- Extrait --}}
                 @if($actualite->extrait)
-                <p class="text-lg font-medium text-gray-700 leading-relaxed border-l-4 pl-5 mb-8 italic"
-                   style="border-color: var(--bleu);">
-                    {{ $actualite->extrait }}
-                </p>
+                    <p class="mb-8 text-xl font-medium leading-relaxed text-ms-navy">{{ $actualite->extrait }}</p>
                 @endif
 
                 {{-- Contenu (HTML/Markdown) --}}
@@ -132,7 +101,7 @@
                            class="group flex gap-3 p-3 rounded-xl border border-gray-100 hover:border-blue-100 hover:bg-blue-50/30 transition-all">
                             <div class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
                                 @if ($autre->image)
-                                <img src="{{ asset('storage/' . $autre->image) }}" alt="" loading="lazy"
+                                <img src="{{ asset('storage/' . $autre->image) }}" style="object-position: {{ $autre->position_image }}" alt="" loading="lazy"
                                      class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
                                 @else
                                 <div class="size-full bg-ms-ciel"></div>
@@ -140,7 +109,7 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 @if($autre->categorie)
-                                <span class="text-[10px] font-bold tracking-widest uppercase" style="color: var(--bleu);">
+                                <span class="text-[10px] font-bold" style="color: var(--bleu);">
                                     {{ $autre->categorie }}
                                 </span>
                                 @endif

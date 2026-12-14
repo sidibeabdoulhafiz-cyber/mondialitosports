@@ -1,9 +1,11 @@
 @php $u = auth()->user(); @endphp
 <div class="space-y-8">
-    <div>
-        <p class="text-ms-gris">Bonjour {{ \Illuminate\Support\Str::of($u->name)->before(' ') }},</p>
-        <h1 class="ms-titre text-[clamp(1.9rem,7vw,2.75rem)] leading-tight">Votre espace Mondialito</h1>
-        <p class="mt-1 text-sm font-semibold text-ms-bleu">{{ $u->libelleRole() }}</p>
+    <div class="flex items-center gap-4">
+        <x-ms.avatar :user="$u" taille="md" class="!size-14 !text-lg" />
+        <div class="min-w-0">
+            <h1 class="ms-titre truncate text-[clamp(1.75rem,7vw,2.5rem)] leading-tight">Bonjour {{ \Illuminate\Support\Str::of($u->name)->before(' ') }}</h1>
+            <p class="text-ms-gris">{{ $u->libelleRole() }}</p>
+        </div>
     </div>
 
     @if (session('succes'))
@@ -30,7 +32,7 @@
     @if ($u->estAdmin())
         <section class="rounded-3xl bg-ms-navy p-5 text-white" aria-labelledby="t-admin">
             <h2 id="t-admin" class="ms-titre text-xl">À traiter dans l’administration</h2>
-            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($aTraiter as [$libelle, $n, $lien])
                     <a href="{{ $lien }}" class="ms-focus flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 hover:bg-white/15">
                         <span class="text-sm">{{ $libelle }}</span>
@@ -74,8 +76,6 @@
     @if ($prochain)
         @php $f = $prochain->offre?->fixture; @endphp
         <a href="{{ route('billets.show', $prochain) }}" wire:navigate class="ms-focus relative block overflow-hidden rounded-3xl bg-ms-navy p-5 text-white sm:p-6">
-            <div class="absolute -right-8 top-0 h-full w-24 -skew-x-12 bg-ms-bleu" aria-hidden="true"></div>
-            <div class="absolute right-12 top-0 h-full w-2 -skew-x-12 bg-ms-jaune" aria-hidden="true"></div>
             <p class="relative text-sm text-white/70">Votre billet</p>
             <p class="ms-titre relative mt-1 pr-16 text-2xl leading-tight">{{ $prochain->offre?->libelle }}</p>
             <p class="relative mt-1 pr-16 text-sm text-white/80">{{ $prochain->titulaire }}@if ($f?->date_planifie) · {{ $f->date_planifie->translatedFormat('l j F, H\hi') }}@endif</p>
@@ -83,11 +83,69 @@
         </a>
     @endif
 
+
+    {{-- Le sport : tournoi actif (matchs à venir, derniers scores), sinon les derniers champions --}}
+    @if ($actif)
+        <section aria-labelledby="t-actif" class="space-y-4">
+            <a href="{{ route('tournois.show', $actif) }}" wire:navigate class="ms-focus group relative flex min-h-36 flex-col justify-end overflow-hidden rounded-3xl bg-ms-navy p-5 text-white sm:p-6">
+                @if ($actif->photo_couverture)
+                    <img src="{{ asset('storage/'.$actif->photo_couverture) }}" alt="" class="absolute inset-0 size-full object-cover opacity-45 transition duration-500 group-hover:scale-[1.03]">
+                    <div class="absolute inset-0 bg-gradient-to-t from-ms-navy to-ms-navy/10" aria-hidden="true"></div>
+                @endif
+                <span class="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-ms-jaune px-3 py-1 text-xs font-bold text-ms-navy">
+                    @if ($actif->statut?->value === 'en_cours')<span class="ms-direct-point size-1.5 rounded-full bg-ms-direct" aria-hidden="true"></span>@endif
+                    {{ $actif->statut?->label() }}
+                </span>
+                <h2 id="t-actif" class="ms-titre relative mt-2 text-2xl sm:text-3xl">{{ $actif->nom }}</h2>
+                <span class="relative mt-1 inline-flex items-center gap-1 text-sm font-semibold text-white/85">Voir le tournoi
+                    <svg class="size-4 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+
+            @if ($aVenir->isEmpty() && $resultats->isEmpty())
+                <p class="rounded-3xl bg-white px-5 py-4 text-sm text-ms-gris ring-1 ring-ms-ligne">Le calendrier des matchs sera publié ici dès le tirage au sort. Activez les <a href="{{ route('alertes') }}" wire:navigate class="ms-lien">alertes</a> pour être prévenu.</p>
+            @endif
+            @foreach ([['À venir', $aVenir, 'av'], ['Derniers résultats', $resultats, 're']] as [$titre, $liste, $cle])
+                @if ($liste->isNotEmpty())
+                    <div>
+                        <div class="mb-2 flex items-baseline justify-between">
+                            <h3 class="text-lg font-bold">{{ $titre }}</h3>
+                            <a href="{{ route('tournois.matchs', $actif) }}" wire:navigate class="ms-lien text-sm">Tous les matchs</a>
+                        </div>
+                        <div class="ms-defile -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+                            @foreach ($liste as $m)
+                                <x-ms.carte-match :match="$m" wire:key="{{ $cle }}-{{ $m->id }}" class="w-[85%] shrink-0 snap-start sm:w-auto" />
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            @endforeach
+        </section>
+    @elseif ($champions->isNotEmpty())
+        <section aria-labelledby="t-palmares">
+            <div class="mb-3 flex items-baseline justify-between">
+                <h2 id="t-palmares" class="ms-titre text-2xl">Palmarès</h2>
+                <a href="{{ route('palmares') }}" wire:navigate class="ms-lien text-sm">Tout le palmarès</a>
+            </div>
+            <p class="mb-3 text-sm text-ms-gris">Aucun tournoi en cours : revivez les derniers champions en attendant la prochaine édition.</p>
+            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                @foreach ($champions as $t)
+                    <li class="flex items-center gap-4 rounded-3xl bg-white p-4 ring-1 ring-ms-ligne">
+                        <x-ms.equipe-logo :equipe="$t->champion" taille="md" />
+                        <div class="min-w-0">
+                            <p class="truncate font-bold">{{ $t->champion->nom }}</p>
+                            <p class="truncate text-sm text-ms-gris">Champion · {{ $t->nom }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- Espace président : l'essentiel du règlement --}}
     @foreach ($mesTournois as $e)
         <section wire:key="regle-{{ $e->id }}" class="rounded-3xl bg-white p-5 ring-1 ring-ms-ligne" aria-labelledby="t-regle-{{ $e->id }}">
-            <p class="text-xs font-bold uppercase tracking-wide text-ms-bleu">{{ $e->nom }}</p>
-            <h2 id="t-regle-{{ $e->id }}" class="ms-titre mt-0.5 text-xl">L’essentiel du règlement · {{ $e->tournoi->nom }}</h2>
+            <h2 id="t-regle-{{ $e->id }}" class="ms-titre text-xl">{{ $e->nom }} · l’essentiel du règlement</h2>
+            <p class="text-sm text-ms-gris">{{ $e->tournoi->nom }}</p>
             <ul class="mt-3 space-y-1.5 text-sm">
                 @foreach (\App\Support\SchemaTournoi::essentiel($e->tournoi) as $point)
                     <li class="flex gap-2"><span aria-hidden="true" class="mt-1.5 size-1.5 shrink-0 rounded-full bg-ms-bleu"></span><span>{{ $point }}</span></li>
@@ -106,14 +164,14 @@
     {{-- Raccourcis --}}
     <nav class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Rubriques">
         @foreach ([
-            [route('compte.billets'), 'Billets valides', $nbBillets],
-            [route('compte.paiements'), 'Paiements', $nbPaiements],
-            ...($u->peutGererEquipe() ? [[route('compte.equipes'), 'Mon équipe', $nbEquipes]] : [[route('compte.billets'), 'Tous mes billets', null]]),
-            [route('profile.edit'), 'Mon profil', null],
+            [route('compte.billets'), 'Mes billets', $nbBillets],
+            ...($u->peutGererEquipe() ? [[route('compte.equipes'), 'Mon équipe', $nbEquipes], [route('compte.paiements'), 'Paiements', $nbPaiements]]
+                : [[route('tournois'), 'Tournois', null], [route('palmares'), 'Palmarès', null]]),
+            [route('alertes'), 'Alertes', null],
         ] as [$lien, $libelle, $n])
             <a href="{{ $lien }}" wire:navigate class="ms-focus flex min-h-24 flex-col justify-between rounded-3xl bg-white p-4 ring-1 ring-ms-ligne transition hover:ring-ms-bleu/40">
                 <span class="text-sm font-semibold text-ms-gris">{{ $libelle }}</span>
-                @if ($n !== null)<span class="ms-score text-3xl">{{ $n }}</span>@else<span class="text-sm font-bold text-ms-bleu">{{ $lien === route('profile.edit') ? 'Modifier' : 'Voir' }}</span>@endif
+                @if ($n !== null)<span class="ms-score text-3xl">{{ $n }}</span>@else<span class="text-sm font-bold text-ms-bleu">Voir</span>@endif
             </a>
         @endforeach
     </nav>

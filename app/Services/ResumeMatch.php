@@ -9,7 +9,7 @@ use GdImage;
 use Illuminate\Support\Collection;
 
 /**
- * Résumé d'un match, épuré : papier blanc à petits carreaux très légers, informations lisibles d'un coup d'œil.
+ * Résumé d'un match, épuré : fond blanc, informations lisibles d'un coup d'œil.
  * - affiche 1080 × 1350 (réseaux sociaux, statut WhatsApp) : avant le match l'heure, après le score et les buteurs ;
  * - PDF A4 à imprimer : même mise en page, avec cartons, arbitre et lieu.
  */
@@ -38,7 +38,6 @@ class ResumeMatch
             Gd::couvrir($im, $fond, 0, 0, $L, $H, 0.3);
             Gd::voile($im, 0, 0, $L, $H, Gd::NAVY, 0.78, 0.96);
         }
-        Gd::bandes($im);
         $s = $f->statut?->value ?? $f->statut;
         $joue = in_array($s, ['termine', 'encours'], true) && $f->score_domicile !== null;
 
@@ -46,7 +45,7 @@ class ResumeMatch
         $tournoi = trim(($f->tournoi?->nom ?? '').($f->tournoi?->numero_edition ? ' · '.$f->tournoi->numero_edition.'e édition' : ''));
         Gd::texte($im, $tournoi, Gd::ajuster($tournoi, $L - 140, 30, 20, 700), 700, Gd::BLANC, $cx, 190, 'c', 0.92);
         [$phase, $precision] = $f->libellesPhase();
-        Gd::pastille($im, mb_strtoupper(trim($phase.($precision ? ' · '.$precision : ''))), 22, 800, Gd::JAUNE, Gd::NAVY, $cx, 214, 'c');
+        Gd::pastille($im, trim($phase.($precision ? ' · '.$precision : '')), 22, 800, Gd::JAUNE, Gd::NAVY, $cx, 214, 'c');
 
         $buteurs = $joue ? $this->buteurs($f) : [];
         $nb = $joue ? min(6, max(0, ...array_map('count', $buteurs ?: [[]]))) : 0;
@@ -64,10 +63,10 @@ class ResumeMatch
         }
         if ($joue) {
             Gd::texte($im, $f->score_domicile.' – '.$f->score_exterieur, 118, 800, Gd::JAUNE, $cx, $cy + 42, 'c');
-            $sous = $s === 'encours' ? 'EN DIRECT' : ($f->forfait ? $f->texteForfait() : ($f->texteTirsAuBut() ?: 'FIN DU MATCH'));
+            $sous = $s === 'encours' ? 'En direct' : ($f->forfait ? $f->texteForfait() : ($f->texteTirsAuBut() ?: 'Fin du match'));
             $s === 'encours'
                 ? Gd::pastille($im, (string) $sous, 22, 800, [220, 38, 38], Gd::BLANC, $cx, $cy + 80, 'c')
-                : Gd::texte($im, mb_strtoupper((string) $sous), 22, 800, Gd::BLANC, $cx, $cy + 100, 'c', 0.85);
+                : Gd::texte($im, (string) $sous, 26, 700, Gd::BLANC, $cx, $cy + 100, 'c', 0.85);
         } else {
             Gd::texte($im, $f->date_planifie ? $f->date_planifie->format('H\hi') : 'VS', 96, 800, Gd::JAUNE, $cx, $cy + 34, 'c');
         }
@@ -77,7 +76,7 @@ class ResumeMatch
             $y0 = $cy + 260;
             $h = 70 + $nb * 48;
             Gd::carteTranslucide($im, 60, $y0, $L - 120, $h, 28, Gd::BLANC, 10);
-            Gd::pastille($im, 'BUTEURS', 18, 800, Gd::JAUNE, Gd::NAVY, $cx, $y0 - 2, 'c');
+            Gd::pastille($im, 'Buteurs', 20, 700, Gd::JAUNE, Gd::NAVY, $cx, $y0 - 2, 'c');
             foreach ([[$f->equipe_domicile_id, 100, 'g'], [$f->equipe_exterieur_id, $L - 100, 'd']] as [$id, $x, $ancre]) {
                 foreach (array_slice($buteurs[$id] ?? [], 0, 6) as $i => $b) {
                     $yy = $y0 + 70 + $i * 48;
@@ -150,7 +149,6 @@ class ResumeMatch
         $k = $L / 1080;   // échelle : tout est pensé pour 1080 de large
         $u = fn (float $v) => (int) round($v * $k);
         $im = Gd::toile($L, $H);
-        Gd::papier($im, $u(18), 5);
         $cx = (int) ($L / 2);
         $s = $f->statut?->value ?? $f->statut;
         $joue = in_array($s, ['termine', 'encours'], true) && $f->score_domicile !== null;
@@ -160,7 +158,7 @@ class ResumeMatch
         $tournoi = trim(($f->tournoi?->nom ?? '').($f->tournoi?->numero_edition ? ' · '.$f->tournoi->numero_edition.'e édition' : ''));
         Gd::texte($im, $tournoi, Gd::ajuster($tournoi, $L - $u(140), $u(26), $u(18), 700), 700, self::GRIS, $cx, $u(170), 'c');
         [$phase, $precision] = $f->libellesPhase();
-        $ligne = mb_strtoupper(trim($phase.($precision ? ' · '.$precision : '')));
+        $ligne = trim($phase.($precision ? ' · '.$precision : ''));
         Gd::pastille($im, $ligne, $u(17), 800, [232, 235, 255], self::NAVY, $cx, $u(196), 'c');
 
         // Bloc central (équipes, score, buteurs, cartons) centré verticalement entre l'en-tête et le pied
@@ -194,7 +192,7 @@ class ResumeMatch
         $y = $yLogo + $u(300);
         if ($joue) {
             imageline($im, $u(90), $y, $L - $u(90), $y, Gd::c($im, self::CLAIR));
-            Gd::pastille($im, 'BUTEURS', $u(15), 800, [255, 255, 255], self::GRIS, $cx, $y + $u(8), 'c');
+            Gd::pastille($im, 'Buteurs', $u(20), 700, [255, 255, 255], self::GRIS, $cx, $y + $u(8), 'c');
             $y += $u(60);
             $buteurs = $buteursParEquipe;
             foreach ([[$f->equipe_domicile_id, $u(90), 'g'], [$f->equipe_exterieur_id, $L - $u(90), 'd']] as [$id, $x, $ancre]) {
@@ -213,7 +211,7 @@ class ResumeMatch
 
             if ($imprime && $f->cartons->isNotEmpty()) {
                 imageline($im, $u(90), $y, $L - $u(90), $y, Gd::c($im, self::CLAIR));
-                Gd::pastille($im, 'CARTONS', $u(15), 800, [255, 255, 255], self::GRIS, $cx, $y + $u(8), 'c');
+                Gd::pastille($im, 'Cartons', $u(20), 700, [255, 255, 255], self::GRIS, $cx, $y + $u(8), 'c');
                 $y += $u(60);
                 foreach ([[$f->equipe_domicile_id, $u(90), 'g'], [$f->equipe_exterieur_id, $L - $u(90), 'd']] as [$id, $x, $ancre]) {
                     $yy = $y;

@@ -39,7 +39,17 @@ class MonEspace extends Component
         $id = auth()->id();
         $billets = Ticket::whereHas('commande', fn ($q) => $q->where('user_id', $id));
 
+        // Le sport, pour tout le monde : tournoi actif (matchs à venir, derniers scores), sinon le palmarès
+        $actif = Tournoi::actif();
+        $matchs = fn () => \App\Models\Fixture::publics()->where('tournoi_id', $actif->id)
+            ->with(['tournoi', 'phase', 'poule', 'equipeDomicile', 'equipeExterieur']);
+
         return view('livewire.compte.mon-espace', [
+            'actif' => $actif,
+            'aVenir' => $actif ? $matchs()->whereIn('statut', ['encours', 'planifie', 'a_venir'])->whereNotNull('date_planifie')
+                ->orderByRaw("case statut when 'encours' then 0 else 1 end")->orderBy('date_planifie')->take(3)->get() : collect(),
+            'resultats' => $actif ? $matchs()->where('statut', 'termine')->latest('date_planifie')->take(3)->get() : collect(),
+            'champions' => $actif ? collect() : Tournoi::dansHistorique()->whereNotNull('champion_id')->with('champion')->latest('date_debut')->take(4)->get(),
             'aRegler' => Paiement::with('payable')->where('user_id', $id)
                 ->whereIn('statut', [StatutPaiement::EnAttente, StatutPaiement::Refuse])->latest()->get(),
             'enVerification' => Paiement::where('user_id', $id)->where('statut', StatutPaiement::EnVerification)->count(),
@@ -51,7 +61,7 @@ class MonEspace extends Component
             // Espace président : l'essentiel du règlement de chaque tournoi où il a une équipe en lice
             'mesTournois' => auth()->user()->peutGererEquipe()
                 ? Equipe::with('tournoi')->where('president_id', $id)->whereIn('statut', ['approuve', 'en_attente'])->get()
-                    ->filter(fn ($e) => $e->tournoi && $e->tournoi->statut?->value !== 'termine')
+                    ->filter(fn ($e) => $e->tournoi && ! $e->tournoiFerme())
                 : collect(),
             // Espace administrateur : ce qui attend une décision
             // Ancien président : son rôle a été retiré, ses équipes restent mais il ne peut plus les gérer
@@ -59,6 +69,7 @@ class MonEspace extends Component
             'aTraiter' => auth()->user()->estAdmin() ? [
                 ['Demandes de présidence', \App\Models\User::where('demande_president', true)->whereNotIn('role', ['admin', 'president'])->count(), \App\Filament\Resources\Utilisateurs\UtilisateurResource::getUrl('index')],
                 ['Retraits de joueurs', \App\Models\Joueur::whereNotNull('retrait_demande_at')->count(), \App\Filament\Resources\Joueurs\JoueurResource::getUrl('index')],
+                ['Demandes exceptionnelles', Equipe::whereNotNull('deverrouillage_demande_at')->count(), \App\Filament\Resources\Equipes\EquipeResource::getUrl('index', ['tableFilters' => ['demandes' => ['isActive' => true]]])],
                 ['Paiements à vérifier', Paiement::where('statut', StatutPaiement::EnVerification)->count(), \App\Filament\Resources\Paiements\PaiementResource::getUrl('index')],
             ] : [],
             'ouverts' => Tournoi::where('statut', 'ouvert')->latest('date_debut')->get(['id', 'nom', 'slug', 'date_debut']),

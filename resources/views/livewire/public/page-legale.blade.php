@@ -10,7 +10,7 @@
         </nav>
 
         <header>
-            <h1 class="ms-titre text-4xl sm:text-5xl">{{ $titre }}</h1>
+            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">{{ $titre }}</h1>
             <p class="mt-3 text-sm text-ms-gris">Dernière mise à jour : {{ $majLe }}</p>
         </header>
 

@@ -13,7 +13,7 @@
     {{-- ── BANDEAU PHASE/POULE ── --}}
     <div class="px-4 py-2 flex items-center justify-between"
          style="background: #000A67;">
-        <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">
+        <span class="text-[10px] font-bold text-white/60">
             {{ $match->phase?->nom ?? '-' }}
             @if($match->poule) · {{ $match->poule->nom }} @endif
         </span>
@@ -21,16 +21,16 @@
         {{-- Badge statut --}}
         @if($estLive)
             <span class="flex items-center gap-1.5 text-[10px] font-bold
-                         tracking-widest uppercase text-green-400">
+                         text-green-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
                 Live
             </span>
         @elseif($estTermine)
-            <span class="text-[10px] font-bold tracking-widest uppercase text-white/30">
+            <span class="text-[10px] font-bold text-white/30">
                 FT
             </span>
         @else
-            <span class="text-[10px] font-bold tracking-widest uppercase text-[#FEF503]">
+            <span class="text-[10px] font-bold text-[#FEF503]">
                 {{ \Carbon\Carbon::parse($match->date_planifie)->format('d/m') }}
             </span>
         @endif
@@ -71,7 +71,7 @@
                         {{ $match->score_exterieur ?? 0 }}
                     </span>
                 </div>
-                <span class="text-[10px] font-bold tracking-wider uppercase mt-1
+                <span class="text-[10px] font-bold mt-1
                              {{ $estLive ? 'text-green-500' : 'text-gray-400' }}">
                     {{ $estLive ? 'En cours' : 'Terminé' }}
                 </span>
@@ -79,7 +79,7 @@
                 <span class="text-2xl font-black text-[#000A67] tracking-wider">
                     {{ \Carbon\Carbon::parse($match->date_planifie)->format('H\hi') }}
                 </span>
-                <span class="text-[10px] text-gray-400 font-medium mt-1 uppercase tracking-wide">
+                <span class="text-[10px] text-gray-400 font-medium mt-1">
                     {{ $match->terrain ?? 'Lieu à définir' }}
                 </span>
             @endif

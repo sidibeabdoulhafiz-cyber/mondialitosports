@@ -33,7 +33,7 @@
                     @endif
                     <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ms-navy via-ms-navy/55 to-ms-navy/0" aria-hidden="true"></div>
 
-                    <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide sm:left-6 sm:top-6 {{ $couleur }}">
+                    <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold sm:left-6 sm:top-6 {{ $couleur }}">
                         @if ($s === 'encours')<span class="size-1.5 animate-pulse rounded-full bg-white" aria-hidden="true"></span>@endif
                         {{ $d['etiquette'] }}
                     </span>
@@ -44,7 +44,7 @@
                             <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center sm:gap-4">
                                 <div class="flex min-w-0 flex-col items-center {{ $joue ? 'gap-2' : 'gap-1.5' }}">
                                     <x-ms.equipe-logo :equipe="$m->equipeDomicile" :taille="$joue ? 'xl' : 'lg'" class="{{ $joue ? 'ring-4' : 'ring-2' }} ring-white/15" />
-                                    <p class="line-clamp-2 font-bold uppercase leading-tight tracking-wide {{ $joue ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs' }}">{{ $m->equipeDomicile?->nom ?? 'À désigner' }}</p>
+                                    <p class="line-clamp-2 font-bold leading-tight {{ $joue ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs' }}">{{ $m->equipeDomicile?->nom ?? 'À désigner' }}</p>
                                 </div>
                                 <div class="px-1">
                                     @if ($joue)
@@ -60,7 +60,7 @@
                                 </div>
                                 <div class="flex min-w-0 flex-col items-center {{ $joue ? 'gap-2' : 'gap-1.5' }}">
                                     <x-ms.equipe-logo :equipe="$m->equipeExterieur" :taille="$joue ? 'xl' : 'lg'" class="{{ $joue ? 'ring-4' : 'ring-2' }} ring-white/15" />
-                                    <p class="line-clamp-2 font-bold uppercase leading-tight tracking-wide {{ $joue ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs' }}">{{ $m->equipeExterieur?->nom ?? 'À désigner' }}</p>
+                                    <p class="line-clamp-2 font-bold leading-tight {{ $joue ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs' }}">{{ $m->equipeExterieur?->nom ?? 'À désigner' }}</p>
                                 </div>
                             </div>
                         @else

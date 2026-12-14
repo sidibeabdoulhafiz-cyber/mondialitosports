@@ -19,7 +19,7 @@ class VisuelPartage
 {
     public const FORMATS = ['lien' => [1200, 630], 'affiche' => [1080, 1350]];
 
-    private const VERSION = 4;   // 4 : affiche de match aux couleurs Mondialito avec buteurs (ResumeMatch)
+    private const VERSION = 6;   // 6 : affiches allégées, étiquettes en casse normale
 
     /** Chemin du fichier JPEG du visuel (créé au besoin), ou null si GD n'est pas disponible. */
     public function match(Fixture $f, string $format = 'lien'): ?string
@@ -29,7 +29,7 @@ class VisuelPartage
 
     public function actualite(Actualite $a, string $format = 'lien'): ?string
     {
-        $empreinte = md5(implode('|', [self::VERSION, $a->titre, $a->categorie, $a->image, $a->published_at, $a->updated_at]));
+        $empreinte = md5(implode('|', [self::VERSION, $a->titre, $a->categorie, $a->image, $a->cadrage, $a->published_at, $a->updated_at]));
 
         return $this->fichier('actualite', $a->id, $format, $empreinte, fn () => $format === 'affiche' ? $this->afficheActualite($a) : $this->lienActualite($a));
     }
@@ -101,6 +101,12 @@ class VisuelPartage
         return ['grand' => 'VS', 'petit' => 'Date à venir', 'direct' => false];
     }
 
+    /** Cadrage choisi pour la photo de l'actualité : 0 = haut (visages), 0.5 = centre, 1 = bas. */
+    private function hautBas(Actualite $a): float
+    {
+        return ['haut' => 0.15, 'centre' => 0.5, 'bas' => 0.85][$a->cadrage ?? 'haut'] ?? 0.15;
+    }
+
     private function phase(Fixture $f): string
     {
         [$phase, $precision] = $f->libellesPhase();
@@ -131,7 +137,7 @@ class VisuelPartage
 
         Gd::logo($im, 48, 34, 74);
         Gd::texte($im, Str::limit($f->tournoi?->nom ?? '', 40), 24, 700, Gd::BLANC, $L - 48, 82, 'd', 0.85);
-        Gd::pastille($im, mb_strtoupper($this->phase($f)), 22, 800, Gd::JAUNE, Gd::NAVY, (int) ($L / 2), 132, 'c');
+        Gd::pastille($im, $this->phase($f), 22, 800, Gd::JAUNE, Gd::NAVY, (int) ($L / 2), 132, 'c');
 
         Gd::rond($im, $dom?->logo, $dom?->nom ?? '?', 265, 318, 176);
         Gd::rond($im, $ext?->logo, $ext?->nom ?? '?', $L - 265, 318, 176);
@@ -190,7 +196,7 @@ class VisuelPartage
 
         Gd::logo($im, (int) ($L / 2), 48, 96, true);
         Gd::texte($im, Str::limit($f->tournoi?->nom ?? '', 44), 30, 700, Gd::BLANC, (int) ($L / 2), 200, 'c', 0.9);
-        Gd::pastille($im, mb_strtoupper($this->phase($f)), 24, 800, Gd::JAUNE, Gd::NAVY, (int) ($L / 2), 222, 'c');
+        Gd::pastille($im, $this->phase($f), 24, 800, Gd::JAUNE, Gd::NAVY, (int) ($L / 2), 222, 'c');
 
         $xg = $vedette ? 200 : 220;
         Gd::rond($im, $dom?->logo, $dom?->nom ?? '?', $xg, $cy, $d);
@@ -242,15 +248,14 @@ class VisuelPartage
         $im = Gd::toile($L, $H);
         Gd::fondMarque($im);
         if ($photo = Gd::charger($a->image)) {
-            Gd::couvrir($im, $photo, 520, 0, $L - 520, $H);
+            Gd::couvrir($im, $photo, 520, 0, $L - 520, $H, $this->hautBas($a));
             Gd::voileH($im, 520, 0, 260, $H, Gd::NAVY, 1, 0);
             Gd::voile($im, 520, $H - 160, $L - 520, 160, Gd::NAVY, 0, 0.7);
             imagefilledrectangle($im, 1192, 0, $L, $H, Gd::c($im, Gd::JAUNE));
         }
         Gd::logo($im, 56, 40, 64);
-        Gd::pastille($im, mb_strtoupper($a->categorie ?: 'Actualité'), 20, 800, Gd::JAUNE, Gd::NAVY, 56, 150);
+        Gd::pastille($im, ($a->categorie ?: 'Actualité'), 20, 800, Gd::JAUNE, Gd::NAVY, 56, 150);
         $this->titre($im, $a->titre, 56, 262, Gd::charger($a->image) ? 640 : 1000, [58, 52, 46, 40, 36], 4);
-        imagefilledrectangle($im, 56, $H - 92, 136, $H - 86, Gd::c($im, Gd::JAUNE));
         Gd::texte($im, ($a->published_at ?? $a->created_at)?->translatedFormat('j F Y') ?? '', 24, 700, Gd::BLANC, 56, $H - 46, 'g', 0.85);
         Gd::texte($im, $this->domaine(), 22, 800, Gd::JAUNE, $L - 48, $H - 46, 'd');
 
@@ -264,7 +269,7 @@ class VisuelPartage
         Gd::fondMarque($im);
         $haut = 0;
         if ($photo = Gd::charger($a->image)) {
-            Gd::couvrir($im, $photo, 0, 0, $L, 760);
+            Gd::couvrir($im, $photo, 0, 0, $L, 760, $this->hautBas($a));
             Gd::voile($im, 0, 0, $L, 200, Gd::NAVY, 0.7, 0);
             Gd::voile($im, 0, 520, $L, 240, Gd::NAVY, 0, 1);
             $haut = 640;
@@ -272,7 +277,7 @@ class VisuelPartage
             $haut = 420;
         }
         Gd::logo($im, 60, 50, 80);
-        Gd::pastille($im, mb_strtoupper($a->categorie ?: 'Actualité'), 24, 800, Gd::JAUNE, Gd::NAVY, 60, $haut + 40);
+        Gd::pastille($im, ($a->categorie ?: 'Actualité'), 24, 800, Gd::JAUNE, Gd::NAVY, 60, $haut + 40);
         $fin = $this->titre($im, $a->titre, 60, $haut + 190, $L - 120, [72, 64, 56, 50, 44], 5);
         Gd::texte($im, ($a->published_at ?? $a->created_at)?->translatedFormat('j F Y') ?? '', 28, 700, Gd::BLANC, 60, min($H - 130, $fin + 90), 'g', 0.85);
         imagefilledrectangle($im, 0, $H - 70, $L, $H, Gd::c($im, Gd::JAUNE));

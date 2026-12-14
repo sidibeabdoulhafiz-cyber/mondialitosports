@@ -1,7 +1,7 @@
 <div class="ms-page">
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-            <h1 class="ms-titre text-4xl sm:text-5xl">Alertes</h1>
+            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">Alertes</h1>
             <p class="mt-3 text-white/80">Coups d’envoi, buts, scores et annonces. Pour les recevoir même quand le site est fermé, activez les alertes sur cet appareil.</p>
             <div class="mt-4"><x-ms.alertes ton="sombre" /></div>
         </div>

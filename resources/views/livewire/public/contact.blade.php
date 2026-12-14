@@ -8,7 +8,7 @@
     <header class="relative overflow-hidden bg-ms-navy text-white">
         <img src="{{ asset('images/logo-blanc.png') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -right-16 top-1/2 w-[420px] max-w-none -translate-y-1/2 opacity-[0.06]">
         <div class="relative mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pb-28 sm:pt-14">
-            <h1 class="ms-titre text-4xl sm:text-5xl">Contact</h1>
+            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">Contact</h1>
             <p class="mt-3 max-w-xl text-white/80 sm:text-lg">
                 Un projet de tournoi, un partenariat, une information à nous transmettre ? Écrivez-nous : nous répondons sous 48 heures.
             </p>
