@@ -1,7 +1,7 @@
 <div class="ms-page">
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">Palmarès</h1>
+            <h1 class="ms-titre text-4xl sm:text-5xl">Palmarès</h1>
             <p class="mt-3 max-w-xl text-white/80 sm:text-lg">Titres et distinctions de chaque édition, validés par l’organisation.</p>
             <label class="mt-5 block max-w-md">
                 <span class="sr-only">Chercher une équipe, un joueur ou un tournoi</span>

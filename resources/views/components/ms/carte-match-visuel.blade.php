@@ -27,7 +27,7 @@
     @endif
     <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ms-navy via-ms-navy/45 to-transparent" aria-hidden="true"></div>
 
-    <span class="inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-[11px] font-bold {{ $couleur }}">
+    <span class="inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide {{ $couleur }}">
         @if ($s === 'encours')<span class="size-1.5 animate-pulse rounded-full bg-white" aria-hidden="true"></span>@endif
         {{ $etiquette }}
     </span>
@@ -49,7 +49,7 @@
             <p class="ms-score text-2xl leading-none sm:text-3xl">{{ $m->date_planifie->format('H:i') }}</p>
             <p class="mt-0.5 text-[11px] font-semibold text-white/75">{{ ucfirst($m->date_planifie->translatedFormat('D j M')) }}</p>
         @endif
-        <p class="mt-1.5 line-clamp-2 text-[13px] font-bold leading-tight sm:text-sm">{{ $dom }} <span class="text-white/55">–</span> {{ $ext }}</p>
+        <p class="mt-1.5 line-clamp-2 text-[13px] font-bold uppercase leading-tight tracking-wide sm:text-sm">{{ $dom }} <span class="text-white/55">–</span> {{ $ext }}</p>
         @if ($phase)<p class="mt-0.5 truncate text-[11px] text-white/65">{{ $phase }}</p>@endif
     </div>
 </a>

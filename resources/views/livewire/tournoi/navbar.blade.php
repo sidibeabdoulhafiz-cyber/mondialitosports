@@ -41,7 +41,7 @@
                         <x-ms.icone-onglet nom="Tournois" epais class="size-5" />
                     </span>
                 @endif
-                <span class="{{ request()->routeIs('tournois.show') ? 'max-md:sr-only ' : '' }}ms-titre min-w-0 truncate text-lg leading-tight text-white md:max-w-[14rem] lg:max-w-[18rem] xl:text-xl">{{ $t->nom }}</span>
+                <span class="ms-titre min-w-0 truncate text-lg leading-tight text-white md:max-w-[14rem] lg:max-w-[18rem] xl:text-xl">{{ $t->nom }}</span>
             </a>
         @else
             <a href="{{ route('accueil') }}" wire:navigate
@@ -195,7 +195,7 @@
         <div x-show="plus" x-cloak x-transition.opacity class="fixed inset-0 -z-10 bg-ms-navy/40" x-on:click="plus = false" aria-hidden="true"></div>
         <div x-show="plus" x-cloak x-transition:enter="transition duration-200" x-transition:enter-start="translate-y-4 opacity-0"
             class="absolute inset-x-2 bottom-[calc(100%+0.5rem)] rounded-3xl bg-white p-2 text-ms-navy shadow-2xl ring-1 ring-ms-ligne" role="menu">
-            @if ($plus->isNotEmpty())<p class="px-3 pb-1 pt-2 text-xs font-bold text-ms-gris">Autres rubriques</p>@endif
+            @if ($plus->isNotEmpty())<p class="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-ms-gris">Autres rubriques</p>@endif
             @foreach ($plus as [$libelle, $url, $nomRoute])
                 @php $actif = request()->routeIs($nomRoute); @endphp
                 <a href="{{ $url }}" wire:navigate role="menuitem" @if ($actif) aria-current="page" @endif

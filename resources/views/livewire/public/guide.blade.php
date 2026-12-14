@@ -7,8 +7,8 @@
     <header class="relative overflow-hidden bg-ms-navy text-white">
         <div class="absolute inset-0 bg-[radial-gradient(120%_120%_at_100%_0%,#0C00FF_0%,#000A67_60%)]" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-            <p class="text-sm font-bold text-ms-jaune">Guide d’utilisation</p>
-            <h1 class="ms-titre mt-2 text-4xl uppercase sm:text-6xl">Profitez de Mondialito Sports</h1>
+            <p class="text-sm font-bold uppercase tracking-wide text-ms-jaune">Guide d’utilisation</p>
+            <h1 class="ms-titre mt-2 text-4xl sm:text-5xl">Profitez de Mondialito Sports</h1>
             <p class="mt-3 max-w-2xl text-lg text-white/85">Suivre les matchs, acheter vos billets, voter, gérer votre équipe : tout est expliqué ici, pas à pas.</p>
             <div class="mt-6 grid gap-2 sm:flex sm:flex-wrap">
                 <a href="{{ route('guide.pdf') }}" class="ms-focus inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ms-jaune px-6 font-bold text-ms-navy hover:brightness-95">

@@ -63,7 +63,7 @@ test('espace président : l’essentiel du règlement du tournoi en cours, pas p
     $e->forceFill(['tournoi_id' => $t->id, 'president_id' => $p->id, 'nom' => 'Lions', 'statut' => 'approuve'])->save();
 
     $this->actingAs($p)->get(route('compte'))->assertOk()
-        ->assertSee('l’essentiel du règlement')->assertSee('Coupe des quartiers')->assertSee('tableau final de 8 équipes')
+        ->assertSee('L’essentiel du règlement · Coupe des quartiers')->assertSee('tableau final de 8 équipes')
         ->assertSee('2 places de repêchage, attribuées par barrage')->assertSee('12 licences offertes, puis 1 500 F CFA la licence (5 au plus) ; 18 joueurs au plus par équipe.');
-    $this->actingAs(User::factory()->create())->get(route('compte'))->assertDontSee('l’essentiel du règlement');
+    $this->actingAs(User::factory()->create())->get(route('compte'))->assertDontSee('L’essentiel du règlement');
 });

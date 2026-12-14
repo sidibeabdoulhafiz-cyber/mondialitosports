@@ -14,7 +14,6 @@ class Actualite extends Model
     protected array $colonnesImages = ['image'];
 
     protected $fillable = [
-        'cadrage',
         'user_id',
         'titre',
         'resume',
@@ -29,12 +28,6 @@ class Actualite extends Model
         'tournoi_id',
         'fixture_id',
     ];
-
-    /** Position CSS de la photo recadrée (object-position) : haut = visages visibles. */
-    public function getPositionImageAttribute(): string
-    {
-        return ['haut' => '50% 18%', 'centre' => '50% 50%', 'bas' => '50% 85%'][$this->cadrage ?? 'haut'] ?? '50% 18%';
-    }
 
     protected $casts = [
         'published_at' => 'datetime',

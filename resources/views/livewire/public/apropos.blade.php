@@ -3,7 +3,7 @@
     <article class="mx-auto max-w-3xl px-5 py-14 sm:px-6 sm:py-20">
 
         <header>
-            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">À propos de Mondialito Sports</h1>
+            <h1 class="ms-titre text-4xl sm:text-5xl">À propos de Mondialito Sports</h1>
             <p class="mt-5 text-xl leading-relaxed text-ms-navy/80">
                 Mondialito Sports est une structure ivoirienne qui fait la promotion du sport. Nous informons, couvrons les compétitions,
                 facilitons la pratique et mettons en valeur celles et ceux qui font vivre le sport, en Côte d’Ivoire, en Afrique et ailleurs.

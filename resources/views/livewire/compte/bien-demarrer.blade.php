@@ -1,7 +1,7 @@
 {{-- Bien démarrer : juste après l'inscription, on guide la personne selon ce qu'elle veut faire. --}}
 <div class="ms-page">
     <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <p class="text-sm font-bold text-ms-bleu">Bien démarrer</p>
+        <p class="text-sm font-bold uppercase tracking-wide text-ms-bleu">Bien démarrer</p>
         <h1 class="ms-titre mt-1 text-3xl sm:text-4xl">Bienvenue {{ $prenom }} ! Que voulez-vous faire ?</h1>
         <p class="mt-2 text-ms-gris">Choisissez, et on vous montre l’essentiel en quelques étapes.</p>
 

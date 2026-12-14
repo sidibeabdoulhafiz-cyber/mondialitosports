@@ -1,7 +1,7 @@
 <div class="ms-page">
     <header class="bg-ms-navy text-white">
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-            <h1 class="ms-titre text-4xl uppercase sm:text-6xl">Tournois</h1>
+            <h1 class="ms-titre text-4xl sm:text-5xl">Tournois</h1>
             <p class="mt-3 max-w-2xl text-white/80">
                 Les compétitions de Mondialito Sports et les tournois que nous organisons ou gérons pour nos partenaires.
             </p>
@@ -12,7 +12,7 @@
     <div class="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
         @if ($competitions->isNotEmpty())
             <section aria-labelledby="t-competitions">
-                <h2 id="t-competitions" class="ms-titre text-3xl uppercase sm:text-5xl">Nos compétitions</h2>
+                <h2 id="t-competitions" class="ms-titre text-3xl sm:text-4xl">Nos compétitions</h2>
                 <p class="mt-2 max-w-2xl text-ms-gris">Nos rendez-vous, d’une édition à l’autre.</p>
                 <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($competitions as $t)
@@ -24,7 +24,7 @@
 
         @if ($organises->isNotEmpty())
             <section aria-labelledby="t-organises">
-                <h2 id="t-organises" class="ms-titre text-3xl uppercase sm:text-5xl">Tournois et challenges</h2>
+                <h2 id="t-organises" class="ms-titre text-3xl sm:text-4xl">Tournois et challenges</h2>
                 <p class="mt-2 max-w-2xl text-ms-gris">Toutes les éditions, tournois et challenges à suivre.</p>
                 <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($organises as $t)

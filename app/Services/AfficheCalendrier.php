@@ -22,7 +22,7 @@ class AfficheCalendrier
 
     public const H = 1754;
 
-    private const VERSION = 2;   // 2 : affiche allégée
+    private const VERSION = 1;
 
     private const HAUT_CORPS = 350;
 
@@ -136,11 +136,12 @@ class AfficheCalendrier
         Gd::fondMarque($haut);
         imagecopy($im, $haut, 0, 0, 0, 0, self::L, 310);
         Gd::logo($im, 70, 44, 78);
-        Gd::texte($im, $poule ? 'Calendrier · '.$poule->nom : 'Calendrier des matchs de poules', 24, 700, Gd::BLANC, self::L - 70, 92, 'd', 0.85);
+        Gd::pastille($im, $poule ? 'CALENDRIER · '.mb_strtoupper($poule->nom) : 'CALENDRIER DES MATCHS DE POULES', 20, 800, Gd::JAUNE, Gd::NAVY, self::L - 70, 58, 'd');
         $tNom = Gd::ajuster($t->nom, self::L - 140, 64, 36, 800);
         Gd::texte($im, $t->nom, $tNom, 800, Gd::BLANC, 70, 212);
         $dates = $t->date_debut ? 'Du '.$t->date_debut->translatedFormat('j F').($t->date_fin ? ' au '.$t->date_fin->translatedFormat('j F Y') : '') : null;
         Gd::texte($im, collect([$dates, $t->ville?->nom])->filter()->implode('  ·  '), 28, 700, Gd::JAUNE, 70, 264);
+        imagefilledrectangle($im, 0, 310, self::L, 318, Gd::c($im, Gd::JAUNE));
 
         // Pied de page
         imagefilledrectangle($im, 0, self::H - 90, self::L, self::H, Gd::c($im, Gd::NAVY));
@@ -153,8 +154,8 @@ class AfficheCalendrier
 
     private function titrePoule(GdImage $im, string $nom, int $y): void
     {
-        Gd::texte($im, $nom, 34, 800, Gd::NAVY, 70, $y + 50);
-        imagefilledrectangle($im, 70, $y + 66, self::L - 70, $y + 67, Gd::c($im, [220, 225, 240]));
+        Gd::pastille($im, mb_strtoupper($nom), 24, 800, Gd::NAVY, Gd::JAUNE, 70, $y + 8);
+        imagefilledrectangle($im, 70, $y + 64, self::L - 70, $y + 65, Gd::c($im, [220, 225, 240]));
     }
 
     private function ligne(GdImage $im, Fixture $f, int $y, bool $fonce): void
@@ -165,22 +166,22 @@ class AfficheCalendrier
         }
         // Quand
         if ($f->date_planifie) {
-            $jour = ucfirst(str_replace('.', '', $f->date_planifie->translatedFormat('D j M')));
-            Gd::texte($im, $jour, 20, 600, [110, 116, 140], 86, $cy - 4);
+            $jour = mb_strtoupper(str_replace('.', '', $f->date_planifie->translatedFormat('D j M')));
+            Gd::texte($im, $jour, 20, 800, Gd::NAVY, 86, $cy - 4);
             Gd::texte($im, $f->date_planifie->format('H\hi'), 26, 800, Gd::BLEU, 86, $cy + 28);
         } else {
-            Gd::texte($im, 'Date', 20, 600, [110, 116, 140], 86, $cy - 4);
+            Gd::texte($im, 'DATE', 20, 800, [110, 116, 140], 86, $cy - 4);
             Gd::texte($im, 'à venir', 24, 700, [110, 116, 140], 86, $cy + 26);
         }
         if ($chg = $f->changementDate()) {
-            Gd::texte($im, $chg['titre'], 15, 700, [180, 83, 9], 200, $cy - 4);
+            Gd::texte($im, mb_strtoupper($chg['titre']), 14, 800, [180, 83, 9], 200, $cy - 4);
         }
         // Qui : domicile à droite du centre-gauche, extérieur à gauche du centre-droit
         $centre = 700;
         $dom = $f->equipeDomicile;
         $ext = $f->equipeExterieur;
-        Gd::rond($im, $dom?->logo, $dom?->nom ?? '?', $centre - 70, $cy, 46, [225, 229, 242]);
-        Gd::rond($im, $ext?->logo, $ext?->nom ?? '?', $centre + 70, $cy, 46, [225, 229, 242]);
+        Gd::rond($im, $dom?->logo, $dom?->nom ?? '?', $centre - 70, $cy, 46);
+        Gd::rond($im, $ext?->logo, $ext?->nom ?? '?', $centre + 70, $cy, 46);
         $s = $f->statut?->value ?? $f->statut;
         $milieu = $s === 'termine' && $f->score_domicile !== null ? $f->score_domicile.'-'.$f->score_exterieur : 'VS';
         Gd::texte($im, $milieu, $milieu === 'VS' ? 20 : 26, 800, $milieu === 'VS' ? [110, 116, 140] : Gd::NAVY, $centre, $cy + 9, 'c');

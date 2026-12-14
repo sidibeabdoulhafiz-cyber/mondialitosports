@@ -43,7 +43,7 @@
         <h2 id="t-verifier" class="font-bold">Vérifier une licence</h2>
         <p class="mt-1 text-sm text-ms-gris">Saisissez le numéro inscrit sur la carte, ou scannez son QR code.</p>
         <input type="search" wire:model.live.debounce.400ms="numero" placeholder="MS-2026-XXXXX" autocomplete="off"
-            class="ms-focus mt-3 block min-h-11 w-full max-w-sm rounded-full border border-ms-ligne bg-white px-4 font-mono">
+            class="ms-focus mt-3 block min-h-11 w-full max-w-sm rounded-full border border-ms-ligne bg-white px-4 font-mono uppercase">
         @if ($trouvee)
             @php $valide = $trouvee->statut->value === 'active' && (! $trouvee->expire_at || $trouvee->expire_at->isFuture()); @endphp
             <a href="{{ route('licences.show', $trouvee->numero_licence) }}" wire:navigate class="ms-focus mt-3 flex max-w-sm items-center justify-between gap-3 rounded-2xl px-4 py-3 {{ $valide ? 'bg-green-50 text-green-900' : 'bg-red-50 text-red-900' }}">

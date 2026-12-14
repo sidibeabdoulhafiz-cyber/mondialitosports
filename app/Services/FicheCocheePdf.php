@@ -114,16 +114,15 @@ class FicheCocheePdf
         $t = $f->tournoi;
         $titre = trim(($t?->nom ?? 'Tournoi').($t?->numero_edition ? ' · '.$t->numero_edition.'e édition' : ''));
         Gd::texte($im, $titre, Gd::ajuster($titre, 1300, 36, 22, 800), 800, self::NAVY, (int) (self::W / 2), 82, 'c');
+        $sous = collect([mb_strtoupper('Fiche de match'), $f->poule?->nom ?? $f->libelleTour(), 'Match n° '.($f->num_match ?: $f->id)])->filter()->implode('   ·   ');
+        Gd::texte($im, $sous, 20, 700, self::GRIS, (int) (self::W / 2), 118, 'c');
         $infos = collect([
-            'Fiche de match',
-            $f->poule?->nom ?? $f->libelleTour(),
-            'Match n° '.($f->num_match ?: $f->id),
             $f->date_planifie ? ucfirst($f->date_planifie->translatedFormat('l j F Y')).' à '.$f->date_planifie->format('H\hi') : 'Date : ____________',
             $f->terrain ? 'Lieu : '.$f->terrain : 'Lieu : ______________',
             'Arbitre : '.($f->arbitre ? trim($f->arbitre->prenom.' '.$f->arbitre->nom) : '______________'),
             $f->gestionnaire ? 'Gestionnaire : '.$f->gestionnaire->name : null,
-        ])->filter()->implode('   ·   ');
-        Gd::texte($im, $infos, Gd::ajuster($infos, 1600, 21, 14, 500), 500, self::ENCRE, (int) (self::W / 2), 134, 'c');
+        ])->filter()->implode('     ');
+        Gd::texte($im, $infos, Gd::ajuster($infos, 1500, 20, 14, 500), 500, self::ENCRE, (int) (self::W / 2), 154, 'c');
         // QR code de cette impression (relu sur la photo)
         $png = QrPng::donnees('MSFICHE:'.$code, 150);
         if ($png && ($qr = @imagecreatefromstring($png))) {
@@ -155,10 +154,8 @@ class FicheCocheePdf
         $equipes = [[$f->equipeDomicile, 60], [$f->equipeExterieur, 60 + $colW + $gap]];
         $listes = array_map(fn ($e) => $this->joueurs($f, $e[0]), $equipes);
         // Espacement selon l'effectif le plus long : peu de joueurs = lignes hautes, gros caractères, grandes cases
-        // + 2 lignes libres (joueur ajouté le jour du match, écrit à la main) tant qu'il reste de la place
-        $plusLong = max(array_map(fn ($l) => $l->count(), $listes));
-        $lignes = max(10, min(self::MAX_LIGNES, $plusLong + 2));
-        $hLigne = (int) min(104, floor(($bas - ($haut + 112)) / $lignes));
+        $lignes = max(8, min(self::MAX_LIGNES, max(array_map(fn ($l) => $l->count(), $listes))));
+        $hLigne = (int) min(86, floor(($bas - ($haut + 112)) / $lignes));
         $b = (int) max(22, min(34, $hLigne - 18));
         foreach ($equipes as $i => [$e, $x0]) {
             $this->colonne($im, $f, $e, $listes[$i], $x0, $haut, $colW, $hLigne, $b, $lignes, $cases);
@@ -224,17 +221,6 @@ class FicheCocheePdf
                 imagefilledrectangle($im, $x0, $y, $x0 + $w, $y + $hLigne - 1, Gd::c($im, [248, 249, 252]));
             }
             $cy = $y + (int) ($hLigne / 2);
-            if (! $ligne && $i >= $joueurs->count() && $joueurs->isNotEmpty()) {
-                // Ligne libre : numéro et nom à écrire, mêmes cases (non relues par la photo)
-                imageline($im, $x0 + 64, $cy + 12, $xLic - 30, $cy + 12, Gd::c($im, self::TRAIT));
-                foreach ($groupes as [, $k, $n, $gx]) {
-                    for ($c = 0; $c < $n; $c++) {
-                        $bx = $gx + $c * $pas;
-                        $by = $cy - (int) ($b / 2);
-                        imagerectangle($im, $bx, $by, $bx + $b, $by + $b, Gd::c($im, self::TRAIT));
-                    }
-                }
-            }
             if ($ligne) {
                 ['joueur' => $j, 'licence' => $l] = $ligne;
                 Gd::texte($im, $j->dorsard !== null ? (string) $j->dorsard : '–', $tNom, 800, self::NAVY, $x0 + 26, $cy + (int) ($tNom * 0.36), 'c');
