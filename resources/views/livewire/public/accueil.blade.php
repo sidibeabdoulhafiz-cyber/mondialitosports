@@ -190,18 +190,18 @@
             <div class="mt-6 grid grid-cols-1 gap-3 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                 @foreach ([
                     ['Média sportif', 'Site d’information, réseaux sociaux, vidéos, reportages et interviews : l’actualité de toutes les disciplines.',
-                        'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'],
+                        'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z', route('actualites')],
                     ['Couverture d’événements', 'Couverture médiatique des compétitions organisées par les clubs, associations et promoteurs.',
-                        'M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'],
+                        'M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', route('services.couverture-mediatique')],
                     ['Production audiovisuelle', 'Interviews, émissions, reportages et contenus sportifs pour le web et les réseaux.',
-                        'M3 7h12v10H3zM15 10l6-3v10l-6-3'],
+                        'M3 7h12v10H3zM15 10l6-3v10l-6-3', route('services.couverture-mediatique')],
                     ['Promotion sportive', 'Visibilité des clubs, des sportifs, des sportives et des compétitions auprès du public et des partenaires.',
-                        'M3 10v4h3l7 5V5L6 10H3Zm14-2a5 5 0 0 1 0 8m2-11a9 9 0 0 1 0 14'],
+                        'M3 10v4h3l7 5V5L6 10H3Zm14-2a5 5 0 0 1 0 8m2-11a9 9 0 0 1 0 14', route('services.partenariat-sponsoring')],
                     ['Organisation de compétitions', 'Nos propres événements (Mondialito, KO Mondialito, Veteran Ligue) et l’accompagnement de vos tournois.',
-                        'M7 4h10v3a5 5 0 0 1-10 0V4Zm5 8v4m-4 4h8M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3'],
+                        'M7 4h10v3a5 5 0 0 1-10 0V4Zm5 8v4m-4 4h8M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3', route('services.organisation-de-tournois')],
                     ['Sport business', 'Partenariats, sponsoring et mise en relation entre entreprises et acteurs du sport.',
-                        'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12H3zM3 12h18m-9-1v2'],
-                ] as $i => [$titre, $texte, $icone])
+                        'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12H3zM3 12h18m-9-1v2', route('services.partenariat-sponsoring')],
+                ] as $i => [$titre, $texte, $icone, $lien])
                     <article class="group relative flex items-start gap-4 overflow-hidden rounded-2xl bg-white p-4 ring-1 ring-ms-ligne transition duration-300 sm:block sm:rounded-3xl sm:p-7 sm:hover:-translate-y-1 sm:hover:shadow-[0_18px_40px_-20px_rgba(0,10,103,.35)] sm:hover:ring-ms-bleu/30">
                         <span class="pointer-events-none absolute -right-8 -top-8 hidden size-28 rounded-full bg-ms-ciel transition duration-300 group-hover:scale-125 sm:block" aria-hidden="true"></span>
                         <span class="ms-titre pointer-events-none absolute right-5 top-4 hidden text-sm text-ms-bleu/50 sm:block" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
@@ -209,7 +209,7 @@
                             <svg class="size-6 sm:size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icone }}"/></svg>
                         </span>
                         <div class="relative min-w-0">
-                            <h3 class="text-base font-bold sm:mt-5 sm:text-lg">{{ $titre }}</h3>
+                            <h3 class="text-base font-bold sm:mt-5 sm:text-lg"><a href="{{ $lien }}" wire:navigate class="ms-focus after:absolute after:inset-0">{{ $titre }}</a></h3>
                             <p class="mt-1 text-sm leading-relaxed text-ms-gris sm:mt-2">{{ $texte }}</p>
                         </div>
                     </article>

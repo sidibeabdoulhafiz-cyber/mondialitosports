@@ -81,6 +81,9 @@ Route::get('/visuels/match/{fixture}/{format}.jpg', [VisuelController::class, 'm
 Route::get('/visuels/match/{fixture}/resume.pdf', [VisuelController::class, 'resume'])->whereNumber('fixture')->middleware('throttle:30,1')->name('visuels.match.resume');
 Route::get('/visuels/actualite/{actualite}/{format}.jpg', [VisuelController::class, 'actualite'])->whereNumber('actualite')->whereIn('format', ['lien', 'affiche'])->name('visuels.actualite');
 Route::get('/a-propos', Apropos::class)->name('apropos');
+foreach (array_keys(\App\Support\PagesServices::PAGES) as $service) {
+    Route::get('/'.$service, \App\Livewire\Public\Service::class)->defaults('page', $service)->name('services.'.$service);
+}
 Route::get('/historique', Historique::class)->name('historique');
 Route::get('/palmares', Palmares::class)->name('palmares');
 Route::get('/alertes', Alertes::class)->name('alertes');

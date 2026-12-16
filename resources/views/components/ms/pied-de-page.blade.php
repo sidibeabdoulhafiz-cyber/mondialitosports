@@ -67,7 +67,9 @@
                     <li><a href="{{ route('connexion') }}" x-data x-bind:href="@js(route('connexion')) + '?retour=' + encodeURIComponent(window.location.href)" class="{{ $lien }}">Se connecter</a></li>
                     <li><a href="{{ route('connexion', ['creer' => 1]) }}" x-data x-bind:href="@js(route('connexion', ['creer' => 1])) + '&retour=' + encodeURIComponent(window.location.href)" class="{{ $lien }}">Créer un compte</a></li>
                 @endif
-                <li><a href="{{ route('contact') }}" wire:navigate class="{{ $lien }}">Organiser un tournoi avec nous</a></li>
+                <li><a href="{{ route('services.organisation-de-tournois') }}" wire:navigate class="{{ $lien }}">Organisation de tournois</a></li>
+                <li><a href="{{ route('services.couverture-mediatique') }}" wire:navigate class="{{ $lien }}">Couverture médiatique</a></li>
+                <li><a href="{{ route('services.partenariat-sponsoring') }}" wire:navigate class="{{ $lien }}">Partenariat et sponsoring</a></li>
                 @if ($actif)
                     <li><a href="{{ route('tournois.schema', $actif) }}" wire:navigate class="{{ $lien }}">Comment se joue le tournoi</a></li>
                 @endif
