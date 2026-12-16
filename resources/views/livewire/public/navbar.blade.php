@@ -20,7 +20,7 @@
     $plusActif = $plus->contains(fn ($l) => $l[2]);
 @endphp
 <div class="contents">
-<header class="sticky top-0 z-50 bg-ms-navy text-white">
+<header data-nosnippet class="sticky top-0 z-50 bg-ms-navy text-white">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-ms-navy">Aller au contenu</a>
     <div class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 pt-[env(safe-area-inset-top)] sm:h-[72px] sm:px-6 lg:gap-2 xl:h-20 xl:max-w-[1320px] xl:gap-5 2xl:max-w-[1520px] 2xl:gap-8">
         <a href="{{ route('accueil') }}" wire:navigate class="ms-focus shrink-0 rounded-md" aria-label="Mondialito Sports · accueil">
@@ -83,7 +83,7 @@
 </header>
 
 {{-- Téléphone : onglets en bas de l'écran, comme une application --}}
-<nav x-data="{ plus: false }" x-on:keydown.escape.window="plus = false"
+<nav data-nosnippet x-data="{ plus: false }" x-on:keydown.escape.window="plus = false"
     class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ms-navy/97 pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-8px_24px_-12px_rgba(0,10,103,.6)] backdrop-blur lg:hidden"
     aria-label="Navigation principale">
     <div x-show="plus" x-cloak x-transition.opacity class="fixed inset-0 -z-10 bg-ms-navy/40" x-on:click="plus = false" aria-hidden="true"></div>

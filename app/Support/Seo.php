@@ -104,7 +104,7 @@ class Seo
                     'name' => static::SITE,
                     'alternateName' => ['Mondialito', 'Mondialito Sports Côte d’Ivoire'],
                     'url' => $racine,
-                    'logo' => ['@type' => 'ImageObject', 'url' => asset('images/logo-noir.png')],
+                    'logo' => ['@type' => 'ImageObject', 'url' => url(\App\Support\IconeSite::url('application-512.png')), 'width' => 512, 'height' => 512],
                     'image' => asset('images/partage-defaut.jpg'),
                     'description' => static::IDENTITE,
                     'slogan' => 'Le média qui fait vivre le sport.',

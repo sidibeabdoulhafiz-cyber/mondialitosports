@@ -12,7 +12,8 @@
 <link rel="alternate" type="application/rss+xml" title="Mondialito Sports | Actualités" href="{{ route('actualites.flux') }}">
 
 <meta property="og:site_name" content="{{ \App\Support\Seo::SITE }}">
-<meta property="og:locale" content="fr_FR">
+<meta property="og:locale" content="fr_CI">
+<meta name="application-name" content="{{ \App\Support\Seo::SITE }}">
 <meta property="og:type" content="{{ \App\Support\Seo::type() }}">
 <meta property="og:title" content="{{ $seoTitre }}">
 <meta property="og:description" content="{{ $seoDescription }}">

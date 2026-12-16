@@ -13,7 +13,7 @@
     $lien = 'ms-focus rounded hover:text-white';
     $titre = 'text-sm font-bold uppercase tracking-wide text-white';
 @endphp
-<footer {{ $attributes->class('bg-ms-navy text-white/75') }}>
+<footer data-nosnippet {{ $attributes->class('bg-ms-navy text-white/75') }}>
     <div class="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-8">
         {{-- Marque --}}
         <div>
