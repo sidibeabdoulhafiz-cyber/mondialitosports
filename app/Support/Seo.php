@@ -80,9 +80,64 @@ class Seo
         return static::$type;
     }
 
+    /** Zones privées (compte, billets, paiements, gestion, connexion) : jamais indexées, même si la page l'oublie. */
+    public const CHEMINS_PRIVES = [
+        'admin', 'admin/*', 'mon-espace', 'mon-espace/*', 'mes-billets/*', 'bien-demarrer', 'gestion-matchs', 'gestion-matchs/*',
+        'controle', 'controle/*', 'paiement/*', 'justificatifs/*', 'licence/*', 'se-connecter', 'confirmer-mon-adresse',
+        'login', 'register', 'forgot-password', 'reset-password/*', 'verify-email*', 'confirm-password', 'dashboard', 'settings*',
+    ];
+
     public static function indexable(): bool
     {
-        return static::$indexable && app()->isProduction();
+        return static::$indexable && app()->isProduction() && ! request()->is(...self::CHEMINS_PRIVES);
+    }
+
+    /** Bloc schema.org Service : un métier de Mondialito Sports, rattaché à l'organisation. */
+    public static function service(string $nom, string $description, string $url): array
+    {
+        return [
+            '@type' => 'Service',
+            'name' => $nom,
+            'serviceType' => $nom,
+            'description' => $description,
+            'url' => $url,
+            'inLanguage' => 'fr',
+            'provider' => ['@id' => rtrim(url('/'), '/').'/#organisation'],
+            'areaServed' => [
+                ['@type' => 'City', 'name' => 'Toumodi'],
+                ['@type' => 'Country', 'name' => 'Côte d’Ivoire'],
+            ],
+            'availableChannel' => ['@type' => 'ServiceChannel', 'serviceUrl' => route('contact')],
+        ];
+    }
+
+    /**
+     * Bloc FAQPage. Les mêmes questions doivent être affichées sur la page (Google l'exige).
+     *
+     * @param  array<int, array{0: string, 1: string}>  $questions
+     */
+    public static function faq(array $questions): array
+    {
+        return [
+            '@type' => 'FAQPage',
+            'mainEntity' => array_map(fn ($q) => [
+                '@type' => 'Question', 'name' => $q[0],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $q[1]],
+            ], $questions),
+        ];
+    }
+
+    /** @param  array<string, string>  $etapes  libellé => url */
+    public static function filAriane(array $etapes): array
+    {
+        $i = 0;
+
+        return [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => array_map(function ($libelle, $url) use (&$i) {
+                return ['@type' => 'ListItem', 'position' => ++$i, 'name' => $libelle, 'item' => $url];
+            }, array_keys($etapes), $etapes),
+        ];
     }
 
     /** @return array<int, array<string, mixed>> */

@@ -5,6 +5,7 @@
         ['Tournois', route('tournois'), request()->routeIs('tournois', 'tournois.*')],
         ...($billetsEnVente ? [['Billetterie', route('tournois.billets', $tournoiActif), false]] : []),
         ...($voteOuvert ? [['Votes', route('tournois.votes', $tournoiActif), false]] : []),
+        ['Nos services', route('services.organisation-de-tournois'), request()->routeIs('services.*')],
         ['À propos', route('apropos'), request()->routeIs('apropos')],
         ['Contact', route('contact'), request()->routeIs('contact')],
     ];

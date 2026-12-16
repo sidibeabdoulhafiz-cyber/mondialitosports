@@ -106,11 +106,17 @@ class SeoController extends Controller
         return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
     }
 
+    /** Zones privées fermées aux robots (compte, billets, paiements, gestion des matchs, connexion). */
+    public const ROBOTS_INTERDITS = [
+        '/admin', '/mon-espace', '/mes-billets/', '/bien-demarrer', '/gestion-matchs', '/controle', '/paiement/',
+        '/justificatifs/', '/licence/', '/se-connecter', '/confirmer-mon-adresse', '/dashboard', '/settings', '/login', '/register', '/webhooks/',
+    ];
+
     public function robots(): Response
     {
         // Hors production (local, test), on demande aux robots de ne rien indexer.
         $contenu = app()->isProduction()
-            ? "User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /settings\nDisallow: /login\nDisallow: /register\n\nSitemap: ".route('sitemap')."\n"
+            ? "User-agent: *\nAllow: /\n".collect(self::ROBOTS_INTERDITS)->map(fn ($c) => 'Disallow: '.$c)->implode("\n")."\n\nSitemap: ".route('sitemap')."\n"
             : "User-agent: *\nDisallow: /\n";
 
         return response($contenu, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
