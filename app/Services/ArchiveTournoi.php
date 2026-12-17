@@ -4,15 +4,22 @@ namespace App\Services;
 
 use App\Models\But;
 use App\Models\Carton;
+use App\Models\Classement;
 use App\Models\Croisement;
+use App\Models\DecisionQualification;
+use App\Models\Distinction;
 use App\Models\Equipe;
 use App\Models\Fixture;
 use App\Models\Joueur;
+use App\Models\JournalCompetition;
 use App\Models\Phase;
 use App\Models\Poule;
+use App\Models\Qualification;
+use App\Models\Tirage;
 use App\Models\Tournoi;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -320,7 +327,7 @@ class ArchiveTournoi
         $this->reparerPoules($t);
         foreach (Poule::where('tournoi_id', $t->id)->get() as $p) {
             // Lignes d'équipes qui ne sont plus dans cette poule : retirées
-            \App\Models\Classement::where('poule_id', $p->id)->whereNotIn('equipe_id', Equipe::where('poule_id', $p->id)->select('id'))->delete();
+            Classement::where('poule_id', $p->id)->whereNotIn('equipe_id', Equipe::where('poule_id', $p->id)->select('id'))->delete();
             $r = app(ClassementService::class)->recalculer($p);
             if (! ($r['success'] ?? true)) {
                 Log::warning('Classement non recalculé', ['poule' => $p->id, 'message' => $r['message'] ?? null]);
@@ -385,7 +392,7 @@ class ArchiveTournoi
             return;
         }
         $premier = Phase::where('tournoi_id', $t->id)->whereNotIn('type', ['groupes', 'troisieme_place'])->orderBy('ordre')->first();
-        \App\Models\Qualification::where('tournoi_id', $t->id)->delete();
+        Qualification::where('tournoi_id', $t->id)->delete();
         if (! $premier) {
             return;
         }
@@ -393,7 +400,7 @@ class ArchiveTournoi
         // Le tableau final dit qui s'est qualifié : une qualifiée passe toujours devant une non-qualifiée de sa poule
         // (scores incomplets, départage inconnu…). Entre elles, l'ordre calculé avec les scores est gardé.
         foreach (Poule::where('tournoi_id', $t->id)->pluck('id') as $pouleId) {
-            $lignes = \App\Models\Classement::where('poule_id', $pouleId)->orderBy('rang')->get()
+            $lignes = Classement::where('poule_id', $pouleId)->orderBy('rang')->get()
                 ->sortBy(fn ($c) => [$ids->contains($c->equipe_id) ? 0 : 1, $c->rang])->values();
             foreach ($lignes as $i => $c) {
                 if ((int) $c->rang !== $i + 1) {
@@ -402,13 +409,13 @@ class ArchiveTournoi
             }
         }
         foreach (Equipe::whereIn('id', $ids)->whereNotNull('poule_id')->get() as $e) {
-            \App\Models\Qualification::create(['tournoi_id' => $t->id, 'equipe_id' => $e->id, 'poule_id' => $e->poule_id,
-                'rang' => \App\Models\Classement::where('poule_id', $e->poule_id)->where('equipe_id', $e->id)->value('rang') ?? 1, 'type' => 'direct']);
+            Qualification::create(['tournoi_id' => $t->id, 'equipe_id' => $e->id, 'poule_id' => $e->poule_id,
+                'rang' => Classement::where('poule_id', $e->poule_id)->where('equipe_id', $e->id)->value('rang') ?? 1, 'type' => 'direct']);
         }
     }
 
     /** Supprime définitivement une édition passée et tout ce qu'elle contient (jamais un tournoi « vivant »). */
-    public function supprimer(Tournoi $t, \App\Models\User $par): void
+    public function supprimer(Tournoi $t, User $par): void
     {
         abort_unless($t->est_archive, 403);
         DB::transaction(function () use ($t) {
@@ -417,12 +424,12 @@ class ArchiveTournoi
             But::whereIn('fixture_id', $fixtures)->delete();
             Carton::whereIn('fixture_id', $fixtures)->delete();
             Croisement::where('tournoi_id', $t->id)->delete();
-            \App\Models\Qualification::where('tournoi_id', $t->id)->delete();
-            \App\Models\Classement::where('tournoi_id', $t->id)->delete();
-            \App\Models\Distinction::where('tournoi_id', $t->id)->delete();
-            \App\Models\Tirage::where('tournoi_id', $t->id)->delete();
-            \App\Models\DecisionQualification::where('tournoi_id', $t->id)->delete();
-            \App\Models\JournalCompetition::where('tournoi_id', $t->id)->delete();
+            Qualification::where('tournoi_id', $t->id)->delete();
+            Classement::where('tournoi_id', $t->id)->delete();
+            Distinction::where('tournoi_id', $t->id)->delete();
+            Tirage::where('tournoi_id', $t->id)->delete();
+            DecisionQualification::where('tournoi_id', $t->id)->delete();
+            JournalCompetition::where('tournoi_id', $t->id)->delete();
             Fixture::whereIn('id', $fixtures)->delete();
             Joueur::whereIn('equipe_id', $equipes)->delete();
             $t->forceFill(['champion_id' => null])->save();
@@ -452,7 +459,7 @@ class ArchiveTournoi
      * Matchs terminés dont les buteurs ne couvrent pas encore le score (forfaits exclus) : [['match', 'manque', 'dom', 'ext'], …].
      * Chaque but doit avoir son buteur (classement des buteurs, carrières) ; l'édition n'est publiée qu'une fois tout attribué.
      */
-    public function butsAAttribuer(Tournoi $t): \Illuminate\Support\Collection
+    public function butsAAttribuer(Tournoi $t): Collection
     {
         return Fixture::with(['equipeDomicile', 'equipeExterieur', 'phase', 'poule', 'buts'])->where('tournoi_id', $t->id)->where('statut', 'termine')
             ->where(fn ($q) => $q->whereNull('forfait')->orWhere('forfait', ''))->whereNotNull('score_domicile')->whereNotNull('score_exterieur')
@@ -527,7 +534,23 @@ class ArchiveTournoi
             throw new \InvalidArgumentException($manque.' but(s) sans buteur : attribuez-les avant de publier (étape « Publier »).');
         }
         $this->finaliser($t);
-        $t->forceFill(['statut' => 'termine'])->save();
+        // Publier suffit : l'édition entre dans l'historique, avec son palmarès tiré des résultats (avant : deux autres
+        // écrans à passer, « historique » dans la fiche du tournoi et validation dans Palmarès, sinon rien ne s'affichait)
+        $t->forceFill(['statut' => 'termine', 'historique_publie' => true])->save();
+        $this->palmares($t->fresh(), $par);
         Log::info('Tournoi passé publié', ['tournoi' => $t->id, 'par' => $par->id]);
+    }
+
+    /**
+     * Palmarès d'une édition passée, recalculé à chaque publication : champion, finaliste, 3e et meilleur(s) buteur(s)
+     * d'après les résultats, validés aussitôt. Les autres distinctions (meilleur joueur, fair-play…) ne sont pas touchées.
+     */
+    public function palmares(Tournoi $t, User $par): void
+    {
+        $palmares = app(PalmaresService::class);
+        Distinction::where('tournoi_id', $t->id)->whereIn('type', ['champion', 'finaliste', 'troisieme', 'meilleur_buteur'])->delete();
+        $palmares->proposer($t);
+        Distinction::where('tournoi_id', $t->id)->whereIn('type', ['champion', 'finaliste', 'troisieme', 'meilleur_buteur'])
+            ->get()->each(fn ($d) => $palmares->valider($d, $par));
     }
 }

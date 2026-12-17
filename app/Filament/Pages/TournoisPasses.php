@@ -430,7 +430,7 @@ class TournoisPasses extends Page
         return Action::make('publier')->label(fn () => $this->tournoi()?->statut?->value === 'brouillon' ? 'Publier cette édition' : 'Déjà publiée : recalculer')
             ->icon(Heroicon::OutlinedGlobeAlt)->color('success')->disabled(fn () => ! Fixture::where('tournoi_id', $this->tournoiId)->exists())
             ->requiresConfirmation()
-            ->modalDescription('L’édition devient visible sur le site comme un tournoi terminé : poules, classements, tableau final, matchs, buteurs, statistiques. Aucune alerte et aucun e-mail ne sont envoyés.')
+            ->modalDescription('L’édition devient visible sur le site comme un tournoi terminé : poules, classements, tableau final, matchs, buteurs, statistiques. Elle entre dans l’historique et le palmarès (champion, finaliste, 3e, meilleur buteur). Aucune alerte et aucun e-mail ne sont envoyés.')
             // Buts sans buteur : l'administrateur choisit (rien d'imposé)
             ->schema(fn () => ($n = $manque()) ? [
                 Radio::make('buteurs')->label($n.' but(s) n’ont pas encore de buteur. Que faire ?')->required()->default('inconnu')
@@ -453,7 +453,7 @@ class TournoisPasses extends Page
                     Notification::make()->danger()->title('Publication impossible')->body($e->getMessage())->persistent()->send();
                     $action->cancel();
                 }
-                Notification::make()->success()->title('Édition publiée.')->body('Palmarès : Compétition → Palmarès → « Proposer depuis les résultats ».')->send();
+                Notification::make()->success()->title('Édition publiée.')->body('Elle est dans l’historique du site, avec son palmarès (champion, finaliste, 3e, meilleur buteur) tiré des résultats.')->send();
             });
     }
 

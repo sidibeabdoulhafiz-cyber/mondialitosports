@@ -14,8 +14,8 @@
                 $buteurs = $t->distinctions->where('type', 'meilleur_buteur');
             @endphp
             <article class="ms-carte overflow-hidden sm:flex" wire:key="h-{{ $t->id }}">
-                @if ($t->image_couverture)
-                    <img src="{{ asset('storage/'.$t->image_couverture) }}" alt="" class="h-44 w-full object-cover sm:h-auto sm:w-64" loading="lazy">
+                @if ($t->photo_couverture)
+                    <img src="{{ asset('storage/'.$t->photo_couverture) }}" alt="" class="h-44 w-full object-cover sm:h-auto sm:w-64" loading="lazy">
                 @endif
                 <div class="min-w-0 flex-1 space-y-3 p-5">
                     <div>
