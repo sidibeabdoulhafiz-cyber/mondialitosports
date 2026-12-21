@@ -21,6 +21,10 @@ final class Fetes
     /** Décor à afficher maintenant : « nouvel-an », « noel » ou aucun. Le Nouvel An passe avant Noël. */
     public static function enCours(): ?string
     {
+        // Feuille de style absente du dossier web (recopie oubliée) : sans elle, les dessins s'étaleraient dans la page
+        if (! is_file(public_path('css/fetes.css'))) {
+            return null;
+        }
         $jour = (int) now()->format('md');
 
         return match (true) {

@@ -43,3 +43,9 @@ test('l’administrateur règle les décors dans les paramètres', function () {
         ->call('enregistrer')->assertHasNoErrors();
     expect(Fetes::mode('decor_noel'))->toBe('non')->and(Fetes::mode('decor_nouvel_an'))->toBe('oui');
 });
+
+test('feuille de style absente du dossier web : aucun décor plutôt qu’une page cassée', function () {
+    $this->travelTo('2026-12-20 10:00');
+    app()->usePublicPath(sys_get_temp_dir().'/ms-sans-fetes');
+    expect(Fetes::enCours())->toBeNull();
+});
