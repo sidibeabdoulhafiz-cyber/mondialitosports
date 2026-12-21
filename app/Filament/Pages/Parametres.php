@@ -55,6 +55,8 @@ class Parametres extends Page
         foreach (array_keys(Reglages::CHAMPS) as $cle) {
             $valeurs[$cle] = str_starts_with($cle, 'push_auto_') ? Reglages::valeur($cle) !== '0' : Reglages::valeur($cle);
         }
+        $valeurs['decor_noel'] = \App\Support\Fetes::mode('decor_noel');
+        $valeurs['decor_nouvel_an'] = \App\Support\Fetes::mode('decor_nouvel_an');
         $this->form->fill($valeurs);
     }
 
@@ -138,6 +140,15 @@ class Parametres extends Page
                     Toggle::make('push_auto_matchs')->label('Coup d’envoi et score final'),
                     Toggle::make('push_auto_tournois')->label('Inscriptions ouvertes'),
                     Toggle::make('push_auto_suivi')->label('Buts et cartons (personnes qui suivent le tournoi)'),
+                ]),
+            Section::make('Décors de fête')->icon(Heroicon::OutlinedSparkles)->columns(2)
+                ->description('Affichés sur la page d’accueil. « Automatique » : le décor apparaît et disparaît tout seul aux dates indiquées.')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('decor_noel')->label('Noël : guirlande, neige et traîneau')->selectablePlaceholder(false)->required()
+                        ->options(['auto' => 'Automatique (du 15 au 31 décembre)', 'oui' => 'Activé', 'non' => 'Désactivé']),
+                    \Filament\Forms\Components\Select::make('decor_nouvel_an')->label('Nouvel An : écran « Bonne année » et confettis')->selectablePlaceholder(false)->required()
+                        ->options(['auto' => 'Automatique (du 1er au 7 janvier)', 'oui' => 'Activé', 'non' => 'Désactivé'])
+                        ->helperText('S’il est affiché, il remplace le décor de Noël.'),
                 ]),
             Section::make('E-mails')->icon(Heroicon::OutlinedEnvelope)
                 ->description('Réglé dans le fichier .env du serveur (la clé Brevo n’apparaît jamais ici). Bouton « Envoyer un e-mail d’essai » en haut de la page.')

@@ -28,6 +28,9 @@ final class Parametres
         'push_auto_matchs' => 'mondialito.push.auto.matchs',
         'push_auto_tournois' => 'mondialito.push.auto.tournois',
         'push_auto_suivi' => 'mondialito.push.auto.suivi',
+        // Décors de fête de l'accueil : auto, oui ou non
+        'decor_noel' => 'mondialito.fetes.noel',
+        'decor_nouvel_an' => 'mondialito.fetes.nouvel_an',
         // E-mails (Réglages → E-mails)
         'mail_expediteur' => 'mail.from.address',
         'mail_nom' => 'mail.from.name',
