@@ -24,6 +24,27 @@ class Offre extends Component
         abort_unless($offre->est_active, 404);
         $this->offre = $offre->load(['tournoi', 'fixture.equipeDomicile', 'fixture.equipeExterieur']);
         $this->titulaires = [(string) auth()->user()?->name];
+        $this->reprendreSaisie();
+    }
+
+    private function cleSaisie(): string
+    {
+        return 'achat_billets.'.$this->offre->id;
+    }
+
+    /** Retour de la connexion : le nombre de billets et les noms déjà tapés sont remis en place. */
+    private function reprendreSaisie(): void
+    {
+        $saisie = session($this->cleSaisie());
+        if (! is_array($saisie)) {
+            return;
+        }
+        $this->quantite = (int) $saisie['quantite'];
+        $this->titulaires = $saisie['titulaires'];
+        $this->changerQuantite(0);   // des places ont pu partir entre-temps
+        if (trim($this->titulaires[0]) === '') {
+            $this->titulaires[0] = (string) auth()->user()?->name;
+        }
     }
 
     /** Ajuste la liste des noms au nombre de billets choisi. */
@@ -44,6 +65,11 @@ class Offre extends Component
     {
         $user = auth()->user();
         if (! $user) {
+            $this->updatedQuantite();
+            session()->put($this->cleSaisie(), [
+                'quantite' => $this->quantite,
+                'titulaires' => array_map(fn ($n) => is_string($n) ? mb_substr($n, 0, 120) : '', array_values($this->titulaires)),
+            ]);
             session()->put('url.intended', route('billetterie.offre', $this->offre));
 
             return $this->redirectRoute('login');
@@ -64,6 +90,7 @@ class Offre extends Component
         RateLimiter::hit($cle, 300);
 
         $commande = $billetterie->commander($this->offre, $user, $this->quantite, $this->titulaires);
+        session()->forget($this->cleSaisie());
 
         if ($commande->statut === 'payee') {
             session()->flash('succes', 'Vos billets sont prêts. Présentez le QR code à l’entrée.');

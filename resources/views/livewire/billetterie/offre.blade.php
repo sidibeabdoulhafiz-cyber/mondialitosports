@@ -87,6 +87,7 @@
                     <button type="submit" class="ms-focus w-full rounded-full bg-ms-bleu px-6 py-3.5 font-bold text-white hover:bg-ms-navy disabled:opacity-60" wire:loading.attr="disabled">
                         @auth {{ $offre->prix === 0 ? 'Obtenir mes billets' : 'Réserver et payer' }} @else Se connecter pour réserver @endauth
                     </button>
+                    @guest<p class="text-center text-xs text-ms-gris">Vos billets et les noms saisis seront gardés pendant la connexion.</p>@endguest
                 </form>
             @endif
         </section>

@@ -233,6 +233,14 @@ Route::middleware(['auth', AdresseConfirmee::class])->group(function () {
         return redirect()->route('paiements.suivi', $paiement);
     })->name('paiements.retour');
     Route::get('/mes-billets/{ticket}', Billet::class)->name('billets.show');
+    // Tous les billets valides de la même commande, un par page
+    Route::get('/mes-billets/{ticket}/imprimer', function (\App\Models\Ticket $ticket) {
+        abort_unless(auth()->user()->can('voir', $ticket), 404);
+        $billets = $ticket->commande->tickets()->where('statut', 'valide')->orderBy('id')
+            ->with(['offre.tournoi', 'offre.fixture.equipeDomicile', 'offre.fixture.equipeExterieur'])->get();
+
+        return response()->view('billets.imprimer', compact('ticket', 'billets'))->header('Cache-Control', 'no-store, private');
+    })->name('billets.imprimer');
 
     // Gestionnaires de match : feuilles des matchs qui leur sont confiés (mission §7)
     Route::get('/gestion-matchs', MesMatchs::class)->name('gestion.matchs');

@@ -45,7 +45,10 @@
             </div>
         </article>
 
-        <button type="button" onclick="window.print()" class="ms-focus mt-5 w-full rounded-full px-6 py-3 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-white print:hidden">Imprimer ou enregistrer en PDF</button>
+        @if ($total > 1 && $valides > 0)
+            <a href="{{ route('billets.imprimer', $ticket) }}" target="_blank" rel="noopener" class="ms-focus mt-5 block w-full rounded-full bg-ms-navy px-6 py-3 text-center text-sm font-semibold text-white hover:bg-ms-bleu print:hidden">{{ $valides > 1 ? 'Imprimer les '.$valides.' billets, un par page' : 'Imprimer le billet encore valide' }}</a>
+        @endif
+        <button type="button" onclick="window.print()" class="ms-focus mt-3 w-full rounded-full px-6 py-3 text-sm font-semibold ring-1 ring-ms-ligne hover:bg-white print:hidden">{{ $total > 1 ? 'Imprimer seulement ce billet' : 'Imprimer ou enregistrer en PDF' }}</button>
         <p class="mt-3 text-center text-xs text-ms-gris print:hidden">Astuce : faites une capture d’écran du billet pour l’avoir même sans connexion.</p>
     </div>
 </div>

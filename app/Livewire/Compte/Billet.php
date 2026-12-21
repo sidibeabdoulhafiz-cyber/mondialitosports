@@ -31,6 +31,7 @@ class Billet extends Component
         return view('livewire.compte.billet', [
             'position' => $i + 1,
             'total' => $freres->count(),
+            'valides' => $this->ticket->commande->tickets()->where('statut', 'valide')->count(),
             'precedent' => $i > 0 ? $freres[$i - 1] : null,
             'suivant' => $i < $freres->count() - 1 ? $freres[$i + 1] : null,
         ]);
